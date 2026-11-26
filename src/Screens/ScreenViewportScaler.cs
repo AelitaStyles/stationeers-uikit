@@ -1,0 +1,225 @@
+// Copyright (c) 2026 Aelita Styles
+// SPDX-License-Identifier: MIT
+
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Stationeers.UiKit;
+
+/// <summary>
+/// Controls how <see cref="ScreenViewportScaler"/> maps a physical WorldSpace screen to virtual UI units.
+/// </summary>
+public enum ScreenScaleMode {
+	/// <summary>
+	/// Normalises the shorter screen axis to <see cref="ScreenViewportScaler.ReferenceSize"/>.
+	/// Oversized consoles magnify the same layout for long-range legibility.
+	/// </summary>
+	FitReference,
+
+	/// <summary>
+	/// Scales virtual size from physical world size (<see cref="ScreenViewportScaler.PixelsPerMeter"/>),
+	/// floored at <see cref="ScreenViewportScaler.ReferenceSize"/> so small screens stay readable while
+	/// larger screens (such as 2×2 or 3×3 LargeConsoleMod displays) get more layout space.
+	/// </summary>
+	PhysicalDensity
+}
+
+/// <summary>
+/// Scales an inner screen viewport whenever its parent
+/// <see cref="Assets.Scripts.Objects.Electrical.Computer"/>,
+/// <see cref="Assets.Scripts.Objects.Electrical.Console"/>, or
+/// <see cref="Assets.Scripts.Objects.Electrical.Laptop"/> <see cref="Canvas"/> resizes it,
+/// including oversized or non-square screens from mods such as LargeConsoleMod and ModularConsolesReloaded.
+/// </summary>
+public sealed class ScreenViewportScaler : UIBehaviour {
+	/// <summary>Inner layout root whose size and uniform scale are managed by this component.</summary>
+	public RectTransform Viewport;
+
+	/// <summary>Scaling strategy used to compute the virtual viewport dimensions.</summary>
+	public ScreenScaleMode ScaleMode = ScreenScaleMode.FitReference;
+
+	/// <summary>
+	/// Virtual size in UI units for the shorter screen axis in <see cref="ScreenScaleMode.FitReference"/>,
+	/// and the minimum floor for the shorter axis in <see cref="ScreenScaleMode.PhysicalDensity"/>.
+	/// </summary>
+	public float ReferenceSize = 400f;
+
+	/// <summary>
+	/// Target virtual UI units per world metre when <see cref="ScaleMode"/> is <see cref="ScreenScaleMode.PhysicalDensity"/>.
+	/// Calibrated so a vanilla 1×1 Console (~0.47 m) maps to ~400×400 while a 3×3 LargeConsoleMod maps to ~1200×1200.
+	/// </summary>
+	public float PixelsPerMeter = 850f;
+
+	/// <summary>Current virtual <c>(width, height)</c> of <see cref="Viewport"/> in UI units.</summary>
+	public Vector2 VirtualSize { get; private set; }
+
+	/// <summary>Measured physical <c>(width, height)</c> of the host screen in world metres.</summary>
+	public Vector2 PhysicalSizeMeters { get; private set; }
+
+	private Vector2 _lastLossyScale;
+
+	/// <summary>
+	/// Invoked with the updated virtual <c>(width, height)</c> whenever the viewport scale changes,
+	/// allowing screens to adapt layouts for wide, portrait, or large multi-tile consoles.
+	/// </summary>
+	public event Action<Vector2> OnViewportResized;
+
+	/// <inheritdoc />
+	protected override void OnEnable() {
+		base.OnEnable();
+		EnsureCanvasShaderChannels();
+		UpdateViewportScale();
+	}
+
+	/// <inheritdoc />
+	protected override void OnTransformParentChanged() {
+		base.OnTransformParentChanged();
+		EnsureCanvasShaderChannels();
+		UpdateViewportScale();
+	}
+
+	/// <inheritdoc />
+	protected override void OnRectTransformDimensionsChange() {
+		base.OnRectTransformDimensionsChange();
+		UpdateViewportScale();
+	}
+
+	private void LateUpdate() {
+		if (Application.isBatchMode) return;
+
+		Vector3 lossy = transform.lossyScale;
+		Vector2 xy = new(lossy.x, lossy.y);
+		if (xy != _lastLossyScale) {
+			UpdateViewportScale();
+		}
+	}
+
+	private void EnsureCanvasShaderChannels() {
+		Canvas canvas = GetComponentInParent<Canvas>();
+		if (canvas != null) {
+			canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+		}
+	}
+
+	internal void UpdateViewportScale() {
+		if (Viewport == null || ReferenceSize <= 1f || transform is not RectTransform rootRect) {
+			return;
+		}
+
+		Rect bounds = rootRect.rect;
+		if (bounds.width <= 1f || bounds.height <= 1f) {
+			return;
+		}
+
+		Vector3 lossy = rootRect.lossyScale;
+		_lastLossyScale = new Vector2(lossy.x, lossy.y);
+		PhysicalSizeMeters = new Vector2(
+			bounds.width * Mathf.Abs(lossy.x),
+			bounds.height * Mathf.Abs(lossy.y)
+		);
+
+		float targetShortAxis = ReferenceSize;
+		if (ScaleMode == ScreenScaleMode.PhysicalDensity && PixelsPerMeter > 1f) {
+			float shortPhysical = Mathf.Min(PhysicalSizeMeters.x, PhysicalSizeMeters.y);
+			targetShortAxis = Mathf.Max(ReferenceSize, shortPhysical * PixelsPerMeter);
+		}
+
+		float shortBounds = Mathf.Min(bounds.width, bounds.height);
+		float scale = shortBounds / targetShortAxis;
+		Vector2 virtualSize = new(bounds.width / scale, bounds.height / scale);
+
+		Viewport.anchorMin = new Vector2(0.5f, 0.5f);
+		Viewport.anchorMax = new Vector2(0.5f, 0.5f);
+		Viewport.pivot = new Vector2(0.5f, 0.5f);
+		Viewport.anchoredPosition = Vector2.zero;
+		Viewport.localScale = new Vector3(scale, scale, 1f);
+		Viewport.sizeDelta = virtualSize;
+
+		if (virtualSize != VirtualSize) {
+			VirtualSize = virtualSize;
+			OnViewportResized?.Invoke(virtualSize);
+		}
+
+		RefreshBezelSurfaces();
+	}
+
+	/// <summary>
+	/// Updates physical bezel margins, concentric corner radii, and glass overlays for all
+	/// <see cref="ScreenBezelSurface"/> elements inside <see cref="Viewport"/> across 1×1, 2×2, and 3×3 consoles.
+	/// </summary>
+	public void RefreshBezelSurfaces() {
+		if (Viewport == null) return;
+		Vector2 virtualSize = Viewport.sizeDelta;
+		if (virtualSize.x <= 1f || virtualSize.y <= 1f) return;
+
+		Canvas canvas = GetComponentInParent<Canvas>();
+		float ppuScale = canvas != null && canvas.referencePixelsPerUnit > 1f
+			? canvas.referencePixelsPerUnit / 100f
+			: 1f;
+
+		bool isConsole = GetComponentInParent<Assets.Scripts.Objects.Electrical.Console>() != null;
+		float insetX = 0f;
+		float insetY = 0f;
+		float targetRadius = 6f;
+
+		if (isConsole) {
+			float physW = Mathf.Max(0.25f, PhysicalSizeMeters.x > 0.01f ? PhysicalSizeMeters.x : 0.368f);
+			float physH = Mathf.Max(0.25f, PhysicalSizeMeters.y > 0.01f ? PhysicalSizeMeters.y : 0.368f);
+			float shortPhysical = Mathf.Min(physW, physH);
+			float shortVirtual = Mathf.Min(virtualSize.x, virtualSize.y);
+
+			// Calibrated directly from rendered 1x1, 2x2, and 3x3 glass-pocket geometry:
+			// Recessed glass pocket has a ~53.0 mm corner arc; targeting a uniform ~10.0 mm glass
+			// border on all 4 sides yields a concentric 43.0 mm (53.0 - 10.0 mm) screen corner arc.
+			float addXMeters;
+			float addYMeters;
+			if (shortPhysical < 0.60f) {
+				addXMeters = 0.0025f;
+				addYMeters = 0.0015f;
+			} else if (shortPhysical < 1.15f) {
+				addXMeters = 0.0046f;
+				addYMeters = 0.0046f;
+			} else {
+				addXMeters = 0.0076f;
+				addYMeters = 0.0062f;
+			}
+
+			insetX = (addXMeters / physW) * virtualSize.x;
+			insetY = (addYMeters / physH) * virtualSize.y;
+
+			const float concentricRadiusMeters = 0.0430f;
+			targetRadius = Mathf.Clamp((concentricRadiusMeters / shortPhysical) * shortVirtual, 4f, 64f);
+		}
+
+		float multiplier = (38f / targetRadius) * ppuScale;
+		Sprite rounded = ScreenAssets.RoundedSurface;
+
+		ScreenBezelSurface[] surfaces = Viewport.GetComponentsInChildren<ScreenBezelSurface>(includeInactive: true);
+		for (int i = 0; i < surfaces.Length; i++) {
+			if (surfaces[i].transform is RectTransform rect) {
+				rect.offsetMin = new Vector2(insetX, insetY);
+				rect.offsetMax = new Vector2(-insetX, -insetY);
+			}
+			if (surfaces[i].TryGetComponent(out Image image) && image.sprite == rounded) {
+				image.pixelsPerUnitMultiplier = multiplier;
+			}
+		}
+
+		bool showGlass = !Application.isBatchMode
+			&& canvas != null
+			&& canvas.renderMode == RenderMode.WorldSpace
+			&& PhysicalSizeMeters.x > 0.05f && PhysicalSizeMeters.x < 10f
+			&& PhysicalSizeMeters.y > 0.05f && PhysicalSizeMeters.y < 10f;
+		float glassW = Mathf.Max(1f, virtualSize.x - 2f * insetX);
+		float glassH = Mathf.Max(1f, virtualSize.y - 2f * insetY);
+		ScreenGlassOverlay[] glassOverlays = Viewport.GetComponentsInChildren<ScreenGlassOverlay>(includeInactive: true);
+		for (int i = 0; i < glassOverlays.Length; i++) {
+			glassOverlays[i].SetVisible(showGlass);
+			if (showGlass) {
+				glassOverlays[i].UpdateGeometry(glassW, glassH, targetRadius);
+			}
+		}
+	}
+}
