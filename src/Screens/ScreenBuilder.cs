@@ -93,7 +93,7 @@ public static class ScreenBuilder {
 
 		// Real 3D PBR matte LCD glass pane positioned slightly in front of the WorldSpace UI so
 		// scene lighting and reflections create a soft anti-glare sheen across the display.
-		if (!Application.isBatchMode) {
+		if (!UiPrimitives.IsHeadless) {
 			GameObject glassGo = UiPrimitives.CreateChild(viewport.transform, "LcdGlassOverlay", typeof(RectTransform));
 			LayoutElement glassLayout = glassGo.AddComponent<LayoutElement>();
 			glassLayout.ignoreLayout = true;
@@ -266,6 +266,214 @@ public static class ScreenBuilder {
 	}
 
 	/// <summary>
+	/// Creates a coloured section sub-heading label with configurable font size and height.
+	/// </summary>
+	public static TextMeshProUGUI CreateSectionHeader(
+		Transform parent,
+		string text,
+		Color color,
+		float fontSize = 13f,
+		float height = 20f
+	) {
+		TextMeshProUGUI label = UiPrimitives.CreateLabel(parent, text ?? string.Empty, fontSize, color, FontStyles.Bold);
+		label.characterSpacing = 0.6f;
+		label.enableWordWrapping = false;
+		label.overflowMode = TextOverflowModes.Ellipsis;
+		label.raycastTarget = false;
+		UiPrimitives.SetFixedHeight(label.gameObject.AddComponent<LayoutElement>(), height, flexibleWidth: 1f);
+		return label;
+	}
+
+	/// <summary>
+	/// Creates a collapsible section header with a chevron toggle button and returns its vertical body container.
+	/// </summary>
+	public static Transform CreateCollapsibleSection(
+		Transform parent,
+		RectTransform layoutRoot,
+		string title,
+		bool defaultExpanded = true,
+		float headerHeight = 24f
+	) {
+		string safeTitle = title ?? string.Empty;
+		GameObject headerRow = CreateRow(parent, $"Sec_{safeTitle}", height: headerHeight, spacing: 6f);
+
+		TextMeshProUGUI hdr = UiPrimitives.CreateLabel(headerRow.transform, safeTitle, 13f, ScreenTheme.TextPrimary, FontStyles.Bold);
+		hdr.characterSpacing = 0.5f;
+		hdr.enableWordWrapping = false;
+		hdr.overflowMode = TextOverflowModes.Ellipsis;
+		hdr.raycastTarget = false;
+		UiPrimitives.SetFixedHeight(hdr.gameObject.AddComponent<LayoutElement>(), headerHeight, flexibleWidth: 1f);
+
+		GameObject body = null;
+		bool expanded = defaultExpanded;
+		Button toggleBtn = null;
+		toggleBtn = ScreenButtonBuilder.CreateIconButton(
+			headerRow.transform,
+			"Toggle",
+			expanded ? ScreenAssets.ChevronDown : ScreenAssets.ChevronRight,
+			() => ScreenButtonBuilder.SetIcon(toggleBtn, ToggleCollapsibleBody(body, layoutRoot, ref expanded)),
+			size: Mathf.Max(18f, headerHeight - 2f)
+		);
+
+		body = CreateCollapsibleBody(parent, $"SecBody_{safeTitle}", new RectOffset(0, 0, 6, 10), expanded);
+		return body.transform;
+	}
+
+	/// <summary>
+	/// Creates a self-contained collapsible pane with a full-width clickable header bar and right-aligned chevron.
+	/// Top-level panes (<paramref name="nested"/> = <c>false</c>) sit inside a bordered well card; nested panes
+	/// (<paramref name="nested"/> = <c>true</c>) render a compact header bar with a vertical left guide rail on the body.
+	/// </summary>
+	public static (RectTransform header, Transform body) CreateCollapsiblePane(
+		Transform parent,
+		RectTransform layoutRoot,
+		string title,
+		bool defaultExpanded = true,
+		bool nested = false
+	) {
+		string safeTitle = title ?? string.Empty;
+		GameObject pane;
+		if (!nested) {
+			pane = UiPrimitives.CreateChild(
+				parent,
+				$"Pane_{safeTitle}",
+				typeof(RectTransform),
+				typeof(Image),
+				typeof(VerticalLayoutGroup),
+				typeof(LayoutElement)
+			);
+			UiPrimitives.ConfigureSlicedImage(pane.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
+			UiPrimitives.ConfigureVerticalLayout(pane.GetComponent<VerticalLayoutGroup>(), spacing: 0f, padding: new RectOffset(1, 1, 1, 1));
+		} else {
+			pane = UiPrimitives.CreateChild(
+				parent,
+				$"SubPane_{safeTitle}",
+				typeof(RectTransform),
+				typeof(VerticalLayoutGroup),
+				typeof(LayoutElement)
+			);
+			UiPrimitives.ConfigureVerticalLayout(pane.GetComponent<VerticalLayoutGroup>(), spacing: 0f);
+		}
+		pane.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+		float headerHeight = nested ? 26f : 28f;
+		float chevronSize = nested ? 11f : 12f;
+		float titleSize = nested ? 12f : 13f;
+
+		GameObject headerGo = UiPrimitives.CreateChild(
+			pane.transform,
+			"Header",
+			typeof(RectTransform),
+			typeof(Image),
+			typeof(Button),
+			typeof(LayoutElement)
+		);
+		Image headerBg = UiPrimitives.ConfigureSlicedImage(headerGo.GetComponent<Image>(), ScreenAssets.FlatFill, Color.white);
+		UiPrimitives.SetFixedHeight(headerGo.GetComponent<LayoutElement>(), headerHeight, flexibleWidth: 1f);
+
+		TextMeshProUGUI titleLbl = UiPrimitives.CreateLabel(
+			headerGo.transform, safeTitle, titleSize, ScreenTheme.TextPrimary, FontStyles.Bold);
+		titleLbl.enableWordWrapping = false;
+		titleLbl.overflowMode = TextOverflowModes.Ellipsis;
+		titleLbl.raycastTarget = false;
+		UiPrimitives.StretchFull(titleLbl.rectTransform, new Vector2(10f, 2f), new Vector2(-28f, -2f));
+
+		bool expanded = defaultExpanded;
+		Image chevronImg = UiPrimitives.CreateAnchoredIcon(
+			headerGo.transform,
+			"Icon",
+			anchorX: 1f,
+			xOffset: -9f,
+			size: chevronSize,
+			expanded ? ScreenAssets.ChevronDown : ScreenAssets.ChevronRight,
+			ScreenTheme.TextMuted
+		);
+
+		GameObject bodyGo = CreateCollapsibleBody(
+			pane.transform,
+			"Body",
+			nested ? new RectOffset(14, 6, 8, 10) : new RectOffset(12, 12, 10, 12),
+			expanded
+		);
+		bodyGo.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+		if (nested) {
+			GameObject rail = UiPrimitives.CreateChild(bodyGo.transform, "GuideRail", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+			rail.GetComponent<LayoutElement>().ignoreLayout = true;
+			UiPrimitives.ConfigureSlicedImage(
+				rail.GetComponent<Image>(),
+				ScreenAssets.FlatFill,
+				UiTheme.WithAlpha(ScreenTheme.PanelBorder, 0.45f),
+				raycastTarget: false
+			);
+			RectTransform railRect = rail.GetComponent<RectTransform>();
+			railRect.anchorMin = new Vector2(0f, 0f);
+			railRect.anchorMax = new Vector2(0f, 1f);
+			railRect.pivot = new Vector2(0f, 0.5f);
+			railRect.offsetMin = new Vector2(3f, 4f);
+			railRect.offsetMax = new Vector2(5f, -4f);
+		}
+
+		UiPrimitives.ConfigureButton(
+			headerGo.GetComponent<Button>(),
+			headerBg,
+			ScreenTheme.RowColors,
+			() => {
+				Sprite chevron = ToggleCollapsibleBody(bodyGo, layoutRoot, ref expanded);
+				if (chevronImg != null) {
+					chevronImg.sprite = chevron;
+				}
+			}
+		);
+		ScreenAudio.Attach(headerGo);
+
+		return (pane.GetComponent<RectTransform>(), bodyGo.transform);
+	}
+
+	/// <summary>
+	/// Creates the vertical body container for a collapsible section or pane.
+	/// </summary>
+	private static GameObject CreateCollapsibleBody(Transform parent, string name, RectOffset padding, bool expanded) {
+		GameObject body = UiPrimitives.CreateChild(
+			parent,
+			name,
+			typeof(RectTransform),
+			typeof(VerticalLayoutGroup),
+			typeof(LayoutElement)
+		);
+		UiPrimitives.ConfigureVerticalLayout(body.GetComponent<VerticalLayoutGroup>(), spacing: 8f, padding: padding);
+		body.SetActive(expanded);
+		return body;
+	}
+
+	/// <summary>
+	/// Flips <paramref name="expanded"/>, toggles <paramref name="body"/>, rebuilds layouts,
+	/// and returns the matching chevron sprite.
+	/// </summary>
+	internal static Sprite ToggleCollapsibleBody(GameObject body, RectTransform layoutRoot, ref bool expanded) {
+		expanded = !expanded;
+		if (body != null) {
+			body.SetActive(expanded);
+			if (expanded && body.TryGetComponent(out RectTransform bodyRect)) {
+				LayoutRebuilder.ForceRebuildLayoutImmediate(bodyRect);
+			}
+		}
+		if (layoutRoot != null) {
+			LayoutRebuilder.ForceRebuildLayoutImmediate(layoutRoot);
+		}
+		return expanded ? ScreenAssets.ChevronDown : ScreenAssets.ChevronRight;
+	}
+
+	/// <summary>
+	/// Adds an invisible fixed-height spacer inside a vertical layout container.
+	/// </summary>
+	public static GameObject CreateSpacer(Transform parent, float height) {
+		GameObject spacer = UiPrimitives.CreateChild(parent, "Spacer", typeof(RectTransform), typeof(LayoutElement));
+		UiPrimitives.SetFixedHeight(spacer.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
+		return spacer;
+	}
+
+	/// <summary>
 	/// Creates a full-face rounded surface inside <paramref name="viewport"/> whose margin and corner
 	/// radius automatically match the physical bezel geometry across 1×1, 2×2, and 3×3 consoles.
 	/// </summary>
@@ -305,6 +513,9 @@ public static class ScreenBuilder {
 		return (surfaceRect, background);
 	}
 
+	/// <summary>
+	/// Sets a fixed height when <paramref name="height"/> is positive, or stretches flexibly otherwise.
+	/// </summary>
 	internal static void ConfigureFlexibleHeight(LayoutElement layoutElement, float height) {
 		layoutElement.flexibleWidth = 1f;
 		if (height > 0f) {

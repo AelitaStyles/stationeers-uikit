@@ -36,6 +36,7 @@ public static class ScreenButtonBuilder {
 
 		Button button = UiPrimitives.ConfigureButton(
 			child.GetComponent<Button>(), background, ScreenTheme.InteractiveColors(variant), onClick);
+		ScreenAudio.Attach(child);
 
 		UiPrimitives.SetFixedSize(child.GetComponent<LayoutElement>(), width, height);
 
@@ -94,6 +95,7 @@ public static class ScreenButtonBuilder {
 
 		Button button = UiPrimitives.ConfigureButton(
 			pad.GetComponent<Button>(), background, ScreenTheme.InteractiveColors(variant), onClick);
+		ScreenAudio.Attach(pad);
 
 		LayoutElement layoutElement = pad.GetComponent<LayoutElement>();
 		if (width > 0f) {
@@ -212,6 +214,7 @@ public static class ScreenButtonBuilder {
 			badge.UpdateVisual(isOn);
 			onChanged?.Invoke(isOn);
 		});
+		ScreenAudio.Attach(row);
 
 		return toggle;
 	}
@@ -258,6 +261,7 @@ public static class ScreenButtonBuilder {
 
 		Button button = UiPrimitives.ConfigureButton(
 			tab.GetComponent<Button>(), background, ScreenTheme.TabColors(active: false), onClick);
+		ScreenAudio.Attach(tab);
 
 		LayoutElement layoutElement = tab.GetComponent<LayoutElement>();
 		layoutElement.preferredWidth = width;
@@ -324,6 +328,7 @@ public static class ScreenButtonBuilder {
 
 		Button button = UiPrimitives.ConfigureButton(
 			child.GetComponent<Button>(), background, ScreenTheme.InteractiveColors(variant), onClick);
+		ScreenAudio.Attach(child);
 
 		UiPrimitives.SetFixedSize(child.GetComponent<LayoutElement>(), size, size);
 
@@ -337,6 +342,20 @@ public static class ScreenButtonBuilder {
 		return button;
 	}
 
+	/// <summary>
+	/// Updates the icon sprite on an icon button created by <see cref="CreateIconButton"/>.
+	/// </summary>
+	public static void SetIcon(Button iconButton, Sprite iconSprite) {
+		if (iconButton == null) return;
+		Transform iconTransform = iconButton.transform.Find("Icon");
+		if (iconTransform != null && iconTransform.TryGetComponent(out Image icon)) {
+			icon.sprite = iconSprite;
+		}
+	}
+
+	/// <summary>
+	/// Finds the primary title label on <paramref name="button"/>, falling back to any child TMP label.
+	/// </summary>
 	private static TextMeshProUGUI FindTitleLabel(Button button) {
 		if (button == null) return null;
 		Transform titleTransform = button.transform.Find(TitleLabelName);
@@ -345,6 +364,9 @@ public static class ScreenButtonBuilder {
 			: button.GetComponentInChildren<TextMeshProUGUI>(true);
 	}
 
+	/// <summary>
+	/// Creates an auto-sizing centred text line inside a two-line action pad.
+	/// </summary>
 	private static TextMeshProUGUI CreatePadStackLine(
 		Transform parent,
 		string name,
@@ -370,9 +392,15 @@ public static class ScreenButtonBuilder {
 /// so <see cref="ScreenButtonBuilder.SetToggleState"/> can keep it in sync on network updates.
 /// </summary>
 internal sealed class ScreenToggleBadge : MonoBehaviour {
+	/// <summary>Status pill background graphic.</summary>
 	public Image PillBg;
+
+	/// <summary>Status pill text label.</summary>
 	public TextMeshProUGUI PillText;
 
+	/// <summary>
+	/// Updates the pill colour and <c>ON</c> / <c>OFF</c> text to match <paramref name="isOn"/>.
+	/// </summary>
 	public void UpdateVisual(bool isOn) {
 		ScreenDisplayBuilder.SetStatusBadge(
 			PillBg, PillText, isOn ? "ON" : "OFF", isOn ? ScreenVariant.Success : ScreenVariant.Neutral);

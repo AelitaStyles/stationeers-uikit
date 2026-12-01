@@ -31,14 +31,21 @@ public sealed class TextPromptModal : ModalWindowBase {
 	private bool _isMultiLine;
 	private bool _isMarkdown;
 	private Action<string> _onConfirm;
+	private Action _onCancel;
+	private Action<string> _onValueChanged;
 	private Component _owner;
 	private bool _hasOwner;
 
 	/// <inheritdoc />
 	protected override string InputStateKey => "StationeersUiKit_TextPrompt";
 
+	/// <summary>
+	/// <c>true</c> while the text prompt modal is currently open.
+	/// </summary>
+	public static bool IsOpen => _instance != null && _instance.IsModalInputAcquired;
+
 	/// <inheritdoc />
-	protected override void OnEscapePressed() => Close();
+	protected override void OnEscapePressed() => CancelAndClose();
 
 	/// <inheritdoc />
 	protected override void OnSubmitPressed() {
@@ -80,24 +87,52 @@ public sealed class TextPromptModal : ModalWindowBase {
 		bool multiLine = false,
 		bool markdown = false,
 		int characterLimit = 0,
-		Component owner = null
+		Component owner = null,
+		TMP_InputField.ContentType contentType = TMP_InputField.ContentType.Standard,
+		Action onCancel = null,
+		Action<string> onValueChanged = null,
+		bool selectAll = false
 	) {
+		if (UiPrimitives.IsHeadless) return;
 		EnsureInstance();
-		_instance.OpenInternal(title, initialValue, onConfirm, placeholder, multiLine, markdown, characterLimit, owner);
+		_instance.OpenInternal(
+			title,
+			initialValue,
+			onConfirm,
+			placeholder,
+			multiLine,
+			markdown,
+			characterLimit,
+			owner,
+			contentType,
+			onCancel,
+			onValueChanged,
+			selectAll
+		);
 	}
 
 	/// <summary>
-	/// Closes the prompt modal if currently open.
+	/// Closes the prompt modal silently without invoking cancel or confirm callbacks.
 	/// </summary>
 	public static void Close() {
 		if (_instance == null) return;
 		_instance._onConfirm = null;
+		_instance._onCancel = null;
+		_instance._onValueChanged = null;
 		_instance._owner = null;
 		_instance._hasOwner = false;
 		if (_instance._modalRoot != null) {
 			_instance._modalRoot.SetActive(false);
 		}
 		_instance.ReleaseModalInput();
+	}
+
+	/// <summary>
+	/// Cancels and closes the prompt modal if open, invoking any registered cancel callback.
+	/// </summary>
+	public static void Cancel() {
+		if (_instance == null || !_instance.IsModalInputAcquired) return;
+		_instance.CancelAndClose();
 	}
 
 	/// <summary>
@@ -110,6 +145,19 @@ public sealed class TextPromptModal : ModalWindowBase {
 		}
 	}
 
+	/// <summary>
+	/// Closes any open prompt and destroys the persistent modal host on plugin unload.
+	/// </summary>
+	public static void Shutdown() {
+		if (_instance == null) return;
+		Close();
+		Destroy(_instance.gameObject);
+		_instance = null;
+	}
+
+	/// <summary>
+	/// Lazily creates the persistent singleton modal host and rebuilds its UI if destroyed.
+	/// </summary>
 	private static void EnsureInstance() {
 		if (_instance != null) {
 			if (_instance._modalRoot == null) {
@@ -123,6 +171,9 @@ public sealed class TextPromptModal : ModalWindowBase {
 		_instance.BuildUi();
 	}
 
+	/// <summary>
+	/// Constructs the modal window hierarchy with single-line, multi-line, and Markdown toolbar controls.
+	/// </summary>
 	private void BuildUi() {
 		var (root, panel) = ModalBuilder.Create("StationeersUiKit_TextPromptModal", SingleLineWidth, 200f, autoFitHeight: true);
 		_modalRoot = root;
@@ -132,6 +183,7 @@ public sealed class TextPromptModal : ModalWindowBase {
 
 		// Single-line input
 		_singleInput = InputFieldBuilder.Create(panel, "Enter text...", characterLimit: 0, height: 40f, multiLine: false);
+		_singleInput.onValueChanged.AddListener(HandleValueChanged);
 
 		// Multi-line container (with optional live Markdown toolbar + in-place rendering)
 		_multiContainer = ModalBuilder.CreateSection(panel, "MultiLineContainer", spacing: 8f);
@@ -145,13 +197,17 @@ public sealed class TextPromptModal : ModalWindowBase {
 		UiPrimitives.AddFlexSpacer(_markdownToolbar.transform);
 
 		_multiInput = InputFieldBuilder.Create(_multiContainer.transform, "Enter text...", characterLimit: 0, height: 260f, multiLine: true);
+		_multiInput.onValueChanged.AddListener(HandleValueChanged);
 		_liveMarkdown = _multiInput.gameObject.AddComponent<MarkdownLiveInput>();
 		_liveMarkdown.IsEnabled = false;
 
-		ModalBuilder.CreateCancelConfirmFooter(panel, Close, ConfirmAndClose);
+		ModalBuilder.CreateCancelConfirmFooter(panel, CancelAndClose, ConfirmAndClose);
 		_modalRoot.SetActive(false);
 	}
 
+	/// <summary>
+	/// Configures mode, width, placeholder, content type, and initial value, then displays and focuses the modal.
+	/// </summary>
 	private void OpenInternal(
 		string title,
 		string initialValue,
@@ -160,15 +216,21 @@ public sealed class TextPromptModal : ModalWindowBase {
 		bool multiLine,
 		bool markdown,
 		int characterLimit,
-		Component owner
+		Component owner,
+		TMP_InputField.ContentType contentType,
+		Action onCancel,
+		Action<string> onValueChanged,
+		bool selectAll
 	) {
 		_isMultiLine = multiLine || markdown;
 		_isMarkdown = markdown;
 		_onConfirm = onConfirm;
+		_onCancel = onCancel;
+		_onValueChanged = onValueChanged;
 		_owner = owner;
 		_hasOwner = owner != null;
 
-		_titleLabel.text = (title ?? "ENTER TEXT").ToUpperInvariant();
+		_titleLabel.text = (string.IsNullOrWhiteSpace(title) ? "ENTER TEXT" : title).ToUpperInvariant();
 
 		float targetWidth = _isMultiLine ? MultiLineWidth : SingleLineWidth;
 		_panelRect.sizeDelta = new Vector2(targetWidth, _panelRect.sizeDelta.y);
@@ -183,6 +245,7 @@ public sealed class TextPromptModal : ModalWindowBase {
 
 		string startText = initialValue ?? string.Empty;
 		TMP_InputField activeField = _isMultiLine ? _multiInput : _singleInput;
+		activeField.contentType = _isMultiLine ? TMP_InputField.ContentType.Standard : contentType;
 		activeField.characterLimit = Mathf.Max(0, characterLimit);
 		InputFieldBuilder.SetPlaceholder(activeField, placeholder ?? "Enter text...");
 		activeField.SetTextWithoutNotify(startText);
@@ -196,9 +259,27 @@ public sealed class TextPromptModal : ModalWindowBase {
 		}
 
 		AcquireModalInput();
-		SetCaret(activeField, activeField.text.Length);
+		if (selectAll && activeField.text.Length > 0) {
+			activeField.ActivateInputField();
+			activeField.Select();
+			activeField.stringPosition = activeField.text.Length;
+			activeField.selectionStringAnchorPosition = 0;
+			activeField.selectionStringFocusPosition = activeField.text.Length;
+		} else {
+			SetCaret(activeField, activeField.text.Length);
+		}
 	}
 
+	/// <summary>
+	/// Forwards live input changes to the caller's optional value-changed callback.
+	/// </summary>
+	private void HandleValueChanged(string value) {
+		_onValueChanged?.Invoke(value);
+	}
+
+	/// <summary>
+	/// Wraps the current selection (or inserts delimiters at the caret) in the multi-line Markdown field.
+	/// </summary>
 	private void WrapSelection(string prefix, string suffix) {
 		if (_multiInput == null) return;
 		string text = _multiInput.text ?? string.Empty;
@@ -220,6 +301,9 @@ public sealed class TextPromptModal : ModalWindowBase {
 		SetCaret(_multiInput, Mathf.Clamp(newCaret, 0, _multiInput.text.Length));
 	}
 
+	/// <summary>
+	/// Prepends <paramref name="prefix"/> to the line containing the caret in the multi-line Markdown field.
+	/// </summary>
 	private void InsertLinePrefix(string prefix) {
 		if (_multiInput == null) return;
 		string text = _multiInput.text ?? string.Empty;
@@ -235,6 +319,9 @@ public sealed class TextPromptModal : ModalWindowBase {
 		SetCaret(_multiInput, Mathf.Clamp(caret + prefix.Length, 0, _multiInput.text.Length));
 	}
 
+	/// <summary>
+	/// Focuses <paramref name="field"/> and places both caret and selection anchors at <paramref name="position"/>.
+	/// </summary>
 	private static void SetCaret(TMP_InputField field, int position) {
 		field.ActivateInputField();
 		field.stringPosition = position;
@@ -242,6 +329,18 @@ public sealed class TextPromptModal : ModalWindowBase {
 		field.selectionStringFocusPosition = position;
 	}
 
+	/// <summary>
+	/// Closes the modal and invokes any registered cancel callback.
+	/// </summary>
+	private void CancelAndClose() {
+		Action callback = _onCancel;
+		Close();
+		callback?.Invoke();
+	}
+
+	/// <summary>
+	/// Strips trailing zero-width spaces, closes the modal, and invokes the confirm callback.
+	/// </summary>
 	private void ConfirmAndClose() {
 		if (_hasOwner && (_owner == null || !_owner.gameObject.activeInHierarchy)) {
 			Close();

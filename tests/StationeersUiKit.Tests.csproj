@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<IsPackable>false</IsPackable>
+		<Nullable>disable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+		<PackageReference Include="xunit" Version="2.9.3" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="3.0.2">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Include="../src/Core/UiTheme.cs" Link="Source/UiTheme.cs" />
+		<Compile Include="../src/Core/UiTextFormatter.cs" Link="Source/UiTextFormatter.cs" />
+		<Compile Include="../src/Core/PixelDrawing.cs" Link="Source/PixelDrawing.cs" />
+		<Compile Include="../src/Screens/ScreenInlineTextOps.cs" Link="Source/ScreenInlineTextOps.cs" />
+	</ItemGroup>
+</Project>

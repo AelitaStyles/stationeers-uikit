@@ -193,6 +193,9 @@ public static class ModalBuilder {
 		return ButtonBuilder.Create(footer.transform, "Confirm", onConfirm, height: 36f, width: 150f);
 	}
 
+	/// <summary>
+	/// Creates a child container with a <see cref="VerticalLayoutGroup"/> and <see cref="LayoutElement"/>.
+	/// </summary>
 	private static GameObject CreateVerticalContainer(Transform parent, string name, float spacing) {
 		GameObject container = UiPrimitives.CreateChild(
 			parent, name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));

@@ -16,6 +16,8 @@ public static class UiAssets {
 	private static Sprite _windowShadow;
 	private static Sprite _panelSurface;
 	private static Sprite _buttonSurface;
+	private static Sprite _primaryButtonSurface;
+	private static Sprite _positiveButtonSurface;
 	private static Sprite _recessedSurface;
 	private static Sprite _dropdownPopupSurface;
 	private static Sprite _tabFill;
@@ -47,6 +49,12 @@ public static class UiAssets {
 
 	/// <summary>9-sliced diagonal gradient surface for raised buttons, dropdowns, and icon tiles.</summary>
 	public static Sprite ButtonSurface        { get { EnsureLoaded(); return _buttonSurface; } }
+
+	/// <summary>9-sliced Stationeers orange diagonal gradient surface for primary action buttons.</summary>
+	public static Sprite PrimaryButtonSurface  { get { EnsureLoaded(); return _primaryButtonSurface; } }
+
+	/// <summary>9-sliced Stationeers green diagonal gradient surface for positive action buttons.</summary>
+	public static Sprite PositiveButtonSurface { get { EnsureLoaded(); return _positiveButtonSurface; } }
 
 	/// <summary>9-sliced recessed well surface for scroll areas and text inputs.</summary>
 	public static Sprite RecessedSurface      { get { EnsureLoaded(); return _recessedSurface; } }
@@ -132,6 +140,10 @@ public static class UiAssets {
 			96, 96, 9, 1, UiTheme.PanelTopLeft, UiTheme.PanelBottomRight, UiTheme.PanelRim);
 		_buttonSurface = ProceduralSprites.CreateDiagonalGradient(
 			64, 64, 6, 1, UiTheme.ButtonTopLeft, UiTheme.ButtonBottomRight, UiTheme.ButtonRim);
+		_primaryButtonSurface = ProceduralSprites.CreateDiagonalGradient(
+			64, 64, 6, 1, UiTheme.PrimaryButtonTopLeft, UiTheme.PrimaryButtonBottomRight, UiTheme.PrimaryButtonRim);
+		_positiveButtonSurface = ProceduralSprites.CreateDiagonalGradient(
+			64, 64, 6, 1, UiTheme.PositiveButtonTopLeft, UiTheme.PositiveButtonBottomRight, UiTheme.PositiveButtonRim);
 		_recessedSurface = ProceduralSprites.CreateRecessedSurface(
 			64, 64, 6, UiTheme.RecessedTopLeft, UiTheme.RecessedBottomRight);
 		_dropdownPopupSurface = ProceduralSprites.CreateRounded(

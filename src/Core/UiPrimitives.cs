@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using Assets.Scripts;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +14,11 @@ namespace Stationeers.UiKit;
 /// <see cref="RectTransform"/>, <see cref="Image"/>, and <see cref="LayoutElement"/> setup.
 /// </summary>
 public static class UiPrimitives {
+	/// <summary>
+	/// <c>true</c> when running on a headless/dedicated server where visuals, cameras, and input modals must not run.
+	/// </summary>
+	internal static bool IsHeadless => GameManager.IsBatchMode || Application.isBatchMode;
+
 	/// <summary>
 	/// Disabled uGUI <see cref="Navigation"/> preset so buttons, toggles, and scrollbars do not
 	/// stay stuck in the Selected visual state after pointer clicks or drags.
@@ -387,6 +393,9 @@ public static class UiPrimitives {
 		return image;
 	}
 
+	/// <summary>
+	/// Creates a clickable colour swatch cell with a 2 px border frame and inset solid fill.
+	/// </summary>
 	internal static Image CreateColorSwatchCell(
 		Transform parent,
 		string name,

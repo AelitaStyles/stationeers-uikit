@@ -1,0 +1,170 @@
+// Copyright (c) 2026 Aelita Styles
+// SPDX-License-Identifier: MIT
+
+using System;
+using Assets.Scripts.Inventory;
+using Assets.Scripts.Objects.Items;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Stationeers.UiKit;
+
+/// <summary>
+/// Helpers for hosting interactive WorldSpace UIKit screens inside handheld <see cref="Tablet"/>
+/// cartridges: screen creation, non-destructive hiding of cloned vanilla cartridge UI children,
+/// canvas sharpness setup, and Alt-click <see cref="GraphicRaycaster"/> toggling.
+/// </summary>
+public static class TabletScreenHost {
+	/// <summary>
+	/// Creates a WorldSpace UIKit screen inside <paramref name="parent"/> tailored for a handheld Tablet,
+	/// including the matte LCD glass overlay.
+	/// </summary>
+	public static (GameObject root, RectTransform content) CreateScreen(
+		Transform parent,
+		string name = "TabletScreen",
+		ScreenStyle style = ScreenStyle.Terminal,
+		float referenceSize = 380f,
+		ScreenScaleMode scaleMode = ScreenScaleMode.FitReference
+	) {
+		if (parent == null) {
+			throw new ArgumentNullException(nameof(parent));
+		}
+
+		return ScreenBuilder.Create(
+			name,
+			style,
+			referenceSize: referenceSize,
+			parent: parent,
+			scaleMode: scaleMode
+		);
+	}
+
+	/// <summary>
+	/// Hides existing child UI elements under <paramref name="rect"/> via <see cref="CanvasGroup"/>
+	/// without destroying GameObjects, keeping serialised vanilla cartridge references intact.
+	/// </summary>
+	public static void SoftHideChildren(RectTransform rect) {
+		if (rect == null) {
+			return;
+		}
+
+		for (int i = 0; i < rect.childCount; i++) {
+			Transform child = rect.GetChild(i);
+			if (child == null) {
+				continue;
+			}
+
+			CanvasGroup cg = child.GetComponent<CanvasGroup>();
+			if (cg == null) {
+				cg = child.gameObject.AddComponent<CanvasGroup>();
+			}
+			cg.alpha = 0f;
+			cg.interactable = false;
+			cg.blocksRaycasts = false;
+		}
+	}
+
+	/// <summary>
+	/// Locates the WorldSpace <see cref="Canvas"/> hosting <paramref name="tablet"/>'s screen.
+	/// </summary>
+	public static Canvas ResolveCanvas(Tablet tablet) {
+		if (tablet == null || tablet.Screen == null) {
+			return null;
+		}
+		Canvas canvas = tablet.Screen.GetComponentInParent<Canvas>();
+		return canvas != null ? canvas : tablet.Screen.GetComponentInChildren<Canvas>(true);
+	}
+
+	/// <summary>
+	/// Enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> and ensures a minimum
+	/// <see cref="CanvasScaler.dynamicPixelsPerUnit"/> on <paramref name="tablet"/>'s WorldSpace
+	/// canvas so small handheld TMP glyphs stay crisp.
+	/// </summary>
+	public static void ConfigureCanvasSharpness(Tablet tablet, float minDynamicPixelsPerUnit = 4f) {
+		if (UiPrimitives.IsHeadless) {
+			return;
+		}
+		Canvas canvas = ResolveCanvas(tablet);
+		if (canvas == null) {
+			return;
+		}
+
+		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+		CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
+		if (scaler != null && scaler.dynamicPixelsPerUnit < minDynamicPixelsPerUnit) {
+			scaler.dynamicPixelsPerUnit = minDynamicPixelsPerUnit;
+		}
+	}
+
+	/// <summary>
+	/// Enables or disables a <see cref="GraphicRaycaster"/> on <paramref name="tablet"/>'s WorldSpace
+	/// canvas for pointer interaction, binding <see cref="Canvas.worldCamera"/> to <see cref="Camera.main"/>.
+	/// Returns <c>true</c> if the raycaster is enabled after this call.
+	/// </summary>
+	public static bool SetRaycasterEnabled(
+		Tablet tablet,
+		bool enabled,
+		ref Canvas cachedCanvas,
+		ref GraphicRaycaster cachedRaycaster
+	) {
+		if (UiPrimitives.IsHeadless) {
+			return false;
+		}
+		if (!enabled) {
+			if (cachedRaycaster != null && cachedRaycaster.enabled) {
+				cachedRaycaster.enabled = false;
+			}
+			return false;
+		}
+
+		if (cachedCanvas == null) {
+			cachedCanvas = ResolveCanvas(tablet);
+		}
+		if (cachedCanvas == null) {
+			return false;
+		}
+
+		Camera mainCam = Camera.main;
+		if (mainCam != null && cachedCanvas.worldCamera != mainCam) {
+			cachedCanvas.worldCamera = mainCam;
+		}
+
+		if (cachedRaycaster == null) {
+			cachedRaycaster = cachedCanvas.GetComponent<GraphicRaycaster>();
+			if (cachedRaycaster == null) {
+				cachedRaycaster = cachedCanvas.gameObject.AddComponent<GraphicRaycaster>();
+			}
+		}
+
+		if (!cachedRaycaster.enabled) {
+			cachedRaycaster.enabled = true;
+		}
+		return true;
+	}
+
+	/// <summary>
+	/// Temporarily hides or restores the HUD centre-dot crosshair (<see cref="InventoryManager.UiCursor"/>)
+	/// while the player is zoomed into a handheld Tablet screen.
+	/// </summary>
+	public static void SetCrosshairHidden(bool hidden, ref bool hidCrosshair) {
+		if (UiPrimitives.IsHeadless) {
+			hidCrosshair = false;
+			return;
+		}
+		GameObject uiCursor = InventoryManager.Instance != null ? InventoryManager.Instance.UiCursor : null;
+		if (hidden) {
+			if (uiCursor != null && uiCursor.activeSelf) {
+				uiCursor.SetActive(false);
+				hidCrosshair = true;
+			}
+			return;
+		}
+
+		if (hidCrosshair) {
+			if (uiCursor != null) {
+				uiCursor.SetActive(true);
+			}
+			hidCrosshair = false;
+		}
+	}
+}

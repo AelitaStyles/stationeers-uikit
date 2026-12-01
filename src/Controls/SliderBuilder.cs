@@ -114,9 +114,11 @@ public static class SliderBuilder {
 		valueLabel.text = formatter(slider.value);
 
 		slider.onValueChanged.AddListener(value => {
+			UiAudio.PlaySliderTick();
 			valueLabel.text = formatter(value);
 			onChanged?.Invoke(value);
 		});
+		UiAudio.Attach(sliderRoot, playClick: false, playHover: true);
 
 		return (slider, valueLabel);
 	}

@@ -54,6 +54,9 @@ public sealed class ScrollEdgeCues : MonoBehaviour {
 		UpdateCue(BottomCueImage, ref _bottomAlpha, targetBottom, step);
 	}
 
+	/// <summary>
+	/// Smoothly steps <paramref name="alpha"/> towards <paramref name="target"/> and toggles <paramref name="cue"/> visibility.
+	/// </summary>
 	private static void UpdateCue(Image cue, ref float alpha, float target, float step) {
 		if (cue == null) return;
 		alpha = Mathf.MoveTowards(alpha, target, step);

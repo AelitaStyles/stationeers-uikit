@@ -7,6 +7,20 @@ using UnityEngine.UI;
 namespace Stationeers.UiKit;
 
 /// <summary>
+/// Visual style variants for modal buttons built with <see cref="ButtonBuilder.Create"/>.
+/// </summary>
+public enum ButtonStyle {
+	/// <summary>Standard raised dark-slate button.</summary>
+	Default,
+
+	/// <summary>Stationeers orange primary action button.</summary>
+	Primary,
+
+	/// <summary>Stationeers green positive action button.</summary>
+	Positive
+}
+
+/// <summary>
 /// Vanilla Stationeers UI colour palette and shared <see cref="ColorBlock"/> presets.
 /// </summary>
 public static class UiTheme {
@@ -67,6 +81,24 @@ public static class UiTheme {
 	/// <summary>Raised button 1 px outer rim colour.</summary>
 	public static readonly Color ButtonRim         = Rgb(94, 94, 110, 0.90f);
 
+	/// <summary>Primary orange button gradient top-left colour.</summary>
+	public static readonly Color PrimaryButtonTopLeft      = Rgb(255, 110, 26, 0.99f);
+
+	/// <summary>Primary orange button gradient bottom-right colour.</summary>
+	public static readonly Color PrimaryButtonBottomRight  = Rgb(240, 82, 8, 0.99f);
+
+	/// <summary>Primary orange button 1 px outer rim colour.</summary>
+	public static readonly Color PrimaryButtonRim          = Rgb(255, 182, 138, 0.92f);
+
+	/// <summary>Positive green button gradient top-left colour.</summary>
+	public static readonly Color PositiveButtonTopLeft     = Rgb(0, 200, 88, 0.99f);
+
+	/// <summary>Positive green button gradient bottom-right colour.</summary>
+	public static readonly Color PositiveButtonBottomRight = Rgb(0, 139, 60, 0.99f);
+
+	/// <summary>Positive green button 1 px outer rim colour.</summary>
+	public static readonly Color PositiveButtonRim         = Rgb(128, 224, 162, 0.90f);
+
 	/// <summary>Recessed well gradient top-left colour.</summary>
 	public static readonly Color RecessedTopLeft     = Rgb(38, 38, 45, 0.99f);
 
@@ -126,10 +158,10 @@ public static class UiTheme {
 
 	/// <summary>State colours for checkbox boxes.</summary>
 	public static readonly ColorBlock CheckboxColors = CreateColorBlock(
-		normal: Rgb(32, 32, 38, 0.98f),
-		highlighted: Rgb(82, 85, 96, 1.00f),
+		normal: Rgb(22, 23, 28, 0.98f),
+		highlighted: Rgb(76, 80, 92, 1.00f),
 		pressed: AccentOrange,
-		disabled: Rgb(32, 32, 38, 0.40f),
+		disabled: Rgb(22, 23, 28, 0.40f),
 		fadeDuration: 0.04f
 	);
 

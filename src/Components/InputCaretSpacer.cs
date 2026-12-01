@@ -41,6 +41,9 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 
 	private void OnDestroy() => Canvas.willRenderCanvases -= OnWillRenderCanvases;
 
+	/// <summary>
+	/// Pads the caret or selection highlight quads once per mesh rebuild before canvas rendering.
+	/// </summary>
 	private void OnWillRenderCanvases() {
 		if (_input == null || !_input.isFocused || !isActiveAndEnabled) return;
 
@@ -59,9 +62,9 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 			return;
 		}
 
-		bool hasSelection = _input.selectionAnchorPosition != _input.selectionFocusPosition;
+		bool hasSelection = _input.selectionStringAnchorPosition != _input.selectionStringFocusPosition;
 		if (!hasSelection) {
-			float xShift = IsAtLineStart(_input.text, _input.caretPosition) ? 0f : CaretOffsetX;
+			float xShift = IsAtLineStart(_input.text, _input.stringPosition) ? 0f : CaretOffsetX;
 			PadQuad(verts, 0, xShift, xShift, -CaretPadY, CaretPadY);
 		} else {
 			for (int i = 0; i < vertCount; i += 4) {
@@ -75,6 +78,9 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 		_lastPaddedVerts = verts;
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> if <paramref name="verts"/> matches the last padded snapshot to avoid compounding offsets.
+	/// </summary>
 	private bool MatchesLastPadded(Vector3[] verts) {
 		if (_lastPaddedVerts == null || _lastPaddedVerts.Length != verts.Length) {
 			return false;
@@ -87,6 +93,9 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 		return true;
 	}
 
+	/// <summary>
+	/// Expands or shifts a 4-vertex quad starting at <paramref name="offset"/> by the given edge deltas.
+	/// </summary>
 	private static void PadQuad(Vector3[] verts, int offset, float dLeft, float dRight, float dBottom, float dTop) {
 		float minX = verts[offset].x;
 		float maxX = minX;
@@ -112,6 +121,9 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> when <paramref name="caretPos"/> is at column 0 or immediately after a newline.
+	/// </summary>
 	private static bool IsAtLineStart(string text, int caretPos) {
 		if (string.IsNullOrEmpty(text) || caretPos <= 0) return true;
 		int prevIndex = Mathf.Min(caretPos - 1, text.Length - 1);

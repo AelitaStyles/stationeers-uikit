@@ -156,12 +156,42 @@ public static class ProceduralSprites {
 	/// <summary>
 	/// Creates an upward-pointing white triangle icon for step-scroll controls.
 	/// </summary>
-	public static Sprite CreateTriangleUp(int size) => CreateTriangle(size, pointUp: true);
+	public static Sprite CreateTriangleUp(int size) => CreateTriangle(size, vertical: true, pointPositive: true);
 
 	/// <summary>
 	/// Creates a downward-pointing white triangle icon for dropdown triggers and step-scroll controls.
 	/// </summary>
-	public static Sprite CreateTriangleDown(int size) => CreateTriangle(size, pointUp: false);
+	public static Sprite CreateTriangleDown(int size) => CreateTriangle(size, vertical: true, pointPositive: false);
+
+	/// <summary>
+	/// Creates a left-pointing white triangle icon for navigation back buttons.
+	/// </summary>
+	public static Sprite CreateTriangleLeft(int size) => CreateTriangle(size, vertical: false, pointPositive: false);
+
+	/// <summary>
+	/// Creates a right-pointing white triangle icon for navigation forward buttons.
+	/// </summary>
+	public static Sprite CreateTriangleRight(int size) => CreateTriangle(size, vertical: false, pointPositive: true);
+
+	/// <summary>
+	/// Creates a crisp white house silhouette icon for Home navigation buttons.
+	/// </summary>
+	public static Sprite CreateHome(int size) {
+		ValidateDimensions(size, size);
+		Color[] pixels = new Color[size * size];
+		for (int y = 0; y < size; y++) {
+			float ny = (y + 0.5f) / size;
+			for (int x = 0; x < size; x++) {
+				float nx = (x + 0.5f) / size;
+				bool inRoof = ny >= 0.50f && ny <= 0.86f && Mathf.Abs(nx - 0.5f) <= (0.875f - ny) * 1.12f;
+				bool inWalls = ny >= 0.16f && ny <= 0.52f && nx >= 0.22f && nx <= 0.78f;
+				bool inDoor = ny >= 0.16f && ny <= 0.39f && nx >= 0.41f && nx <= 0.59f;
+				pixels[y * size + x] = (inRoof || inWalls) && !inDoor ? Color.white : Color.clear;
+			}
+		}
+
+		return BakeSprite(size, size, pixels);
+	}
 
 	/// <summary>
 	/// Creates an anti-aliased white diagonal cross icon for clear and close buttons.
@@ -282,7 +312,7 @@ public static class ProceduralSprites {
 				if (ny >= 0.72f && ny <= 0.80f && nx >= 0.20f && nx <= 0.80f) {
 					solid = true;
 				}
-				// Bin body (slightly tapered toward bottom)
+				// Bin body (slightly tapered towards bottom)
 				if (ny >= 0.14f && ny <= 0.67f) {
 					float t = (ny - 0.14f) / (0.67f - 0.14f);
 					float halfW = Mathf.Lerp(0.22f, 0.27f, t);
@@ -337,17 +367,22 @@ public static class ProceduralSprites {
 		return BakeSprite(size, size, pixels);
 	}
 
-	private static Sprite CreateTriangle(int size, bool pointUp) {
+	/// <summary>
+	/// Rasterises an anti-aliased white triangle pointing along the vertical or horizontal axis.
+	/// </summary>
+	private static Sprite CreateTriangle(int size, bool vertical, bool pointPositive) {
 		ValidateDimensions(size, size);
 		Color[] pixels = new Color[size * size];
 		for (int y = 0; y < size; y++) {
 			float ny = (y + 0.5f) / size;
-			float t = pointUp ? (0.82f - ny) / 0.64f : (ny - 0.18f) / 0.64f;
-			float halfSpan = Mathf.Lerp(0f, 0.42f, Mathf.Clamp01(t));
 			for (int x = 0; x < size; x++) {
-				float nx = Mathf.Abs((x + 0.5f) / size - 0.5f);
-				float dist = nx - halfSpan;
-				float alpha = (ny >= 0.18f && ny <= 0.82f)
+				float nx = (x + 0.5f) / size;
+				float along = vertical ? ny : nx;
+				float across = Mathf.Abs((vertical ? nx : ny) - 0.5f);
+				float t = pointPositive ? (0.82f - along) / 0.64f : (along - 0.18f) / 0.64f;
+				float halfSpan = Mathf.Lerp(0f, 0.42f, Mathf.Clamp01(t));
+				float dist = across - halfSpan;
+				float alpha = (along >= 0.18f && along <= 0.82f)
 					? Mathf.Clamp01(0.5f - dist * size * 0.8f)
 					: 0f;
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
@@ -357,6 +392,9 @@ public static class ProceduralSprites {
 		return BakeSprite(size, size, pixels);
 	}
 
+	/// <summary>
+	/// Rasterises a 9-sliced rounded rectangle with caller-supplied fill and border colour samplers.
+	/// </summary>
 	private static Sprite CreateRoundedRect(
 		int width,
 		int height,
@@ -395,12 +433,18 @@ public static class ProceduralSprites {
 		return BakeSprite(width, height, pixels, border);
 	}
 
+	/// <summary>
+	/// Returns the Euclidean distance from pixel <c>(x, y)</c> to the inner rounded-corner box.
+	/// </summary>
 	private static float RoundedCornerDistance(int x, int y, int width, int height, float radius) {
 		float dx = Mathf.Max(0f, Mathf.Max(radius - x - 0.5f, x + 0.5f - (width - radius)));
 		float dy = Mathf.Max(0f, Mathf.Max(radius - y - 0.5f, y + 0.5f - (height - radius)));
 		return Mathf.Sqrt(dx * dx + dy * dy);
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> if pixel <c>(x, y)</c> lies inside the rounded rectangle's border stroke.
+	/// </summary>
 	private static bool IsOnRoundedBorder(int x, int y, int width, int height, float radius, float dist, int borderWidth) =>
 		borderWidth > 0 && (
 			dist > radius - borderWidth ||
@@ -410,17 +454,49 @@ public static class ProceduralSprites {
 			y >= height - borderWidth
 		);
 
+	/// <summary>
+	/// Returns the shortest distance from <paramref name="point"/> to the line segment <paramref name="start"/>–<paramref name="end"/>.
+	/// </summary>
 	private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end) {
 		Vector2 segment = end - start;
 		float t = Mathf.Clamp01(Vector2.Dot(point - start, segment) / Mathf.Max(0.0001f, segment.sqrMagnitude));
 		return Vector2.Distance(point, start + segment * t);
 	}
 
+	/// <summary>
+	/// Creates a smooth radial white glow sprite fading to transparent at the edges,
+	/// intended to be tinted as a subtle studio backlight behind dark icons.
+	/// </summary>
+	public static Sprite CreateRadialGlow(int size) {
+		ValidateDimensions(size, size);
+		Color[] pixels = new Color[size * size];
+		float half = size * 0.5f;
+		for (int y = 0; y < size; y++) {
+			float dy = (y + 0.5f - half) / half;
+			for (int x = 0; x < size; x++) {
+				float dx = (x + 0.5f - half) / half;
+				float d = Mathf.Sqrt(dx * dx + dy * dy);
+				float t = Mathf.Clamp01(1f - d);
+				// Gentle plateau at centre with smooth fade to zero at the edge so hollow icons stay balanced.
+				float alpha = t * t * (3f - 2f * t);
+				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+			}
+		}
+
+		return BakeSprite(size, size, pixels);
+	}
+
+	/// <summary>
+	/// Throws <see cref="ArgumentOutOfRangeException"/> if either sprite dimension is non-positive.
+	/// </summary>
 	private static void ValidateDimensions(int width, int height) {
 		if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width), "Sprite width must be positive.");
 		if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height), "Sprite height must be positive.");
 	}
 
+	/// <summary>
+	/// Uploads <paramref name="pixels"/> to a non-readable, scene-persistent <see cref="Texture2D"/>.
+	/// </summary>
 	private static Texture2D BakeTexture(int width, int height, Color[] pixels, TextureWrapMode wrapMode) {
 		Texture2D texture = new(width, height, TextureFormat.RGBA32, false) {
 			hideFlags = HideFlags.HideAndDontSave,
@@ -432,6 +508,9 @@ public static class ProceduralSprites {
 		return texture;
 	}
 
+	/// <summary>
+	/// Bakes <paramref name="pixels"/> into a <see cref="Sprite"/> with an optional 9-slice border.
+	/// </summary>
 	private static Sprite BakeSprite(int width, int height, Color[] pixels, Vector4? border = null) {
 		Texture2D texture = BakeTexture(width, height, pixels, TextureWrapMode.Clamp);
 		Rect rect = new(0, 0, width, height);
@@ -443,6 +522,9 @@ public static class ProceduralSprites {
 		return sprite;
 	}
 
+	/// <summary>
+	/// Clamps 9-slice border insets so opposing slices never overlap across the texture dimensions.
+	/// </summary>
 	private static Vector4 ClampBorder(Vector4 border, int width, int height) {
 		float left = Mathf.Max(0f, border.x);
 		float bottom = Mathf.Max(0f, border.y);

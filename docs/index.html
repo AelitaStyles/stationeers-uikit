@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Overview | Stationeers UI Kit</title>
+	<meta name="description" content="Code-only uGUI library for Stationeers BepInEx and StationeersLaunchPad mods: 2D gameplay modals, vanilla-styled controls, and interactive 3D WorldSpace screens.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html" aria-current="page">Overview</a></li>
+					<li><a href="./modals-controls.html">Modals &amp; Controls</a></li>
+					<li><a href="./screens.html">WorldSpace Screens</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#modules">Modules</a></li>
+				<li><a href="#installation">Installation</a></li>
+				<li><a href="#quick-start-modal">Quick start: 2D modal</a></li>
+				<li><a href="#quick-start-screen">Quick start: console screen</a></li>
+				<li><a href="#gotchas">Stationeers UI gotchas</a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Stationeers UI Kit</h1>
+				<p class="lead">
+					Code-only uGUI (<code>UnityEngine.UI</code> + <code>TextMeshPro</code>) library for Stationeers
+					BepInEx and StationeersLaunchPad mods. Builds vanilla-styled 2D modals and interactive 3D
+					WorldSpace screens for Computers, Consoles, Laptops, Tablets, and Helmet Visors using procedural
+					sprites and materials, with no AssetBundles required. Imported as an MSBuild <code>.props</code> file
+					so the C# sources compile straight into your mod DLL, with no extra Workshop dependency and no
+					BepInEx assembly version clashes.
+				</p>
+			</section>
+
+			<section aria-labelledby="modules">
+				<h2 id="modules">Modules</h2>
+				<div tabindex="0" role="region" aria-labelledby="modules-caption" class="table-wrapper">
+					<table>
+						<caption id="modules-caption">Modules in Stationeers.UiKit</caption>
+						<thead>
+							<tr>
+								<th scope="col">Area</th>
+								<th scope="col">Key types</th>
+								<th scope="col">Reference</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Area">2D Modals</td>
+								<td data-label="Key types"><code><a href="./modals-controls.html#modal-window-base">ModalWindowBase</a></code>, <code><a href="./modals-controls.html#modal-builder">ModalBuilder</a></code>, <code><a href="./modals-controls.html#confirm-modal">ConfirmModal</a></code>, <code><a href="./modals-controls.html#text-prompt-modal">TextPromptModal</a></code></td>
+								<td data-label="Reference"><a href="./modals-controls.html#modals">Modals &amp; Controls</a></td>
+							</tr>
+							<tr>
+								<td data-label="Area">2D Controls &amp; Components</td>
+								<td data-label="Key types"><code><a href="./modals-controls.html#button-builder">ButtonBuilder</a></code>, <code><a href="./modals-controls.html#input-field-builder">InputFieldBuilder</a></code>, <code><a href="./modals-controls.html#dropdown-slider-scroll-tile">DropdownBuilder</a></code>, <code>SliderBuilder</code>, <code>ScrollAreaBuilder</code>, <code>TileBuilder</code>, <code><a href="./modals-controls.html#components">MarkdownLiveInput</a></code></td>
+								<td data-label="Reference"><a href="./modals-controls.html#controls">Modals &amp; Controls</a></td>
+							</tr>
+							<tr>
+								<td data-label="Area">Core Theme, Sprites &amp; Pixels</td>
+								<td data-label="Key types"><code><a href="./modals-controls.html#ui-theme">UiTheme</a></code>, <code><a href="./modals-controls.html#ui-assets-audio">UiAssets</a></code>, <code>UiAudio</code>, <code><a href="./modals-controls.html#core-primitives">UiPrimitives</a></code>, <code>UiTextFormatter</code>, <code><a href="./modals-controls.html#procedural-sprites">ProceduralSprites</a></code>, <code><a href="./modals-controls.html#procedural-icon-canvas">ProceduralIconCanvas</a></code>, <code><a href="./modals-controls.html#pixel-drawing">PixelDrawing</a></code></td>
+								<td data-label="Reference"><a href="./modals-controls.html#core-theme-assets">Modals &amp; Controls</a></td>
+							</tr>
+							<tr>
+								<td data-label="Area">WorldSpace Screens</td>
+								<td data-label="Key types"><code><a href="./screens.html#screen-builder">ScreenBuilder</a></code>, <code><a href="./screens.html#screen-layout">ScreenLayoutBuilder</a></code>, <code><a href="./screens.html#screen-display">ScreenDisplayBuilder</a></code>, <code>ScreenGauge</code>, <code><a href="./screens.html#screen-buttons">ScreenButtonBuilder</a></code>, <code><a href="./screens.html#screen-inputs">ScreenInputBuilder</a></code>, <code><a href="./screens.html#screen-inline-input">ScreenInlineInput</a></code>, <code><a href="./screens.html#screen-lists">ScreenListBuilder</a></code></td>
+								<td data-label="Reference"><a href="./screens.html">WorldSpace Screens</a></td>
+							</tr>
+							<tr>
+								<td data-label="Area">Scaling, Tablets, Visors &amp; IK</td>
+								<td data-label="Key types"><code><a href="./screens.html#scaling-glass">ScreenViewportScaler</a></code>, <code>ScreenGlassOverlay</code>, <code><a href="./screens.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens.html#screen-theme-assets-audio">ScreenTheme</a></code>, <code>ScreenAssets</code>, <code>ScreenAudio</code></td>
+								<td data-label="Reference"><a href="./screens.html#scaling-glass">WorldSpace Screens</a></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="installation">
+				<h2 id="installation">Installation</h2>
+				<p>
+					Clone <code>stationeers-uikit</code> beside your mod repository (or as a git submodule), then
+					import <code>StationeersUiKit.props</code> in your <code>.csproj</code> with a
+					<code>BeforeBuild</code> check:
+				</p>
+<pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+	&lt;PropertyGroup&gt;
+		&lt;StationeersUiKitDir Condition="'$(StationeersUiKitDir)' == ''"&gt;../stationeers-uikit&lt;/StationeersUiKitDir&gt;
+		&lt;!-- Krafs.Publicizer and MonoMod.Utils both define IgnoresAccessChecksToAttribute. --&gt;
+		&lt;NoWarn&gt;$(NoWarn);CS0436&lt;/NoWarn&gt;
+	&lt;/PropertyGroup&gt;
+
+	&lt;Import Project="$(StationeersUiKitDir)/StationeersUiKit.props"
+	        Condition="Exists('$(StationeersUiKitDir)/StationeersUiKit.props')" /&gt;
+
+	&lt;Target Name="CheckStationeersUiKit" BeforeTargets="BeforeBuild"&gt;
+		&lt;Error Condition="!Exists('$(StationeersUiKitDir)/StationeersUiKit.props')"
+		       Text="Could not find StationeersUiKit at '$(StationeersUiKitDir)'. Clone stationeers-uikit beside this repo or pass -p:StationeersUiKitDir=/path/to/stationeers-uikit." /&gt;
+	&lt;/Target&gt;
+&lt;/Project&gt;</code></pre>
+
+				<h3>Required assembly references</h3>
+				<p>Target <code>net48</code> with <code>&lt;LangVersion&gt;latest&lt;/LangVersion&gt;</code> and reference:</p>
+				<ul>
+					<li><code>Assembly-CSharp.dll</code> publicised via <code>Krafs.Publicizer</code> (needed for private vanilla fields such as <code>InputWindow._singleLineInputField</code>, <code>InputWindow._multiLineInputField</code>, and <code>KeyMap._Cancel</code>).</li>
+					<li><code>UnityEngine.UI.dll</code> and <code>Unity.TextMeshPro.dll</code> from Stationeers' <code>rocketstation_Data/Managed/</code> directory.</li>
+				</ul>
+				<div class="callout callout-tip">
+					<span class="callout-title">Headless dedicated servers</span>
+					<p>
+						<code>TextPromptModal.Show</code>, <code>UiAudio.Attach</code>, <code>ScreenAudio.Attach</code>,
+						<code>ScreenGlassOverlay.SetVisible</code>, and <code>VisorOverlayHost.TryCreate</code> guard
+						against <code>GameManager.IsBatchMode</code>. Still skip building unnecessary UI hierarchies
+						when running in batch mode.
+					</p>
+				</div>
+			</section>
+
+			<section aria-labelledby="quick-start-modal">
+				<h2 id="quick-start-modal">Quick start: 2D modal</h2>
+				<p>
+					Subclass <code>ModalWindowBase</code> so Stationeers unlocks the mouse cursor, blocks gameplay
+					hotkeys, and handles Escape/Enter on key release:
+				</p>
+<pre><code class="language-csharp">using Stationeers.UiKit;
+using TMPro;
+using UnityEngine;
+
+public sealed class RenameBeaconModal : ModalWindowBase {
+	protected override string InputStateKey =&gt; "MyMod_RenameBeacon";
+	protected override void OnEscapePressed() =&gt; Hide();
+	protected override void OnSubmitPressed() =&gt; ApplyAndClose();
+
+	private GameObject _root;
+	private TMP_InputField _nameInput;
+
+	private void BuildUi() {
+		var (root, content) = ModalBuilder.Create("MyMod_RenameModal", 520f, 300f, autoFitHeight: true);
+		_root = root;
+
+		ModalBuilder.CreateHeader(content, "RENAME BEACON");
+		ModalBuilder.CreateSectionHeader(content, "BEACON LABEL");
+		_nameInput = InputFieldBuilder.Create(content, "Enter beacon name...", characterLimit: 64);
+
+		ModalBuilder.CreateCancelConfirmFooter(content, Hide, ApplyAndClose);
+		_root.SetActive(false);
+	}
+
+	public void Show(string currentName) {
+		if (_root == null) BuildUi();
+		_nameInput.text = currentName ?? string.Empty;
+		_root.SetActive(true);
+		_root.transform.SetAsLastSibling();
+		AcquireModalInput();
+		_nameInput.ActivateInputField();
+	}
+
+	public void Hide() {
+		if (_root != null) _root.SetActive(false);
+		ReleaseModalInput();
+	}
+
+	private void ApplyAndClose() {
+		string value = _nameInput.text.Trim();
+		// Apply value to your world object or send network RPC here.
+		Hide();
+	}
+}</code></pre>
+			</section>
+
+			<section aria-labelledby="quick-start-screen">
+				<h2 id="quick-start-screen">Quick start: console screen</h2>
+				<p>
+					Mount screens onto a <code>Circuitboard</code> (or <code>Motherboard</code>) with
+					<code>ScreenBuilder.Mount</code>. Stationeers displays <code>Screens[0]</code> as the live
+					screen and <code>Screens[1]</code> when a Data Disk is inserted for setup:
+				</p>
+<pre><code class="language-csharp">using Assets.Scripts.Objects.Items;
+using Stationeers.UiKit;
+using TMPro;
+using UnityEngine.UI;
+
+public sealed class AirlockControlBoard : Circuitboard {
+	private TextMeshProUGUI _pressureValue;
+	private Button _cyclePad;
+
+	// Standalone/cloned circuitboards with no vanilla linked devices must override these
+	// so the host Console does not show a red error light.
+	public override bool IsOperable =&gt; true;
+	public override bool IsError =&gt; false;
+
+	public override void Awake() {
+		// Screens[0]: Live Wall Console face
+		var (_, live) = ScreenBuilder.Mount(this, "LiveScreen", ScreenStyle.Console);
+		ScreenBuilder.CreateHeader(live, "AIRLOCK", muted: true);
+		(_, _pressureValue, _) = ScreenDisplayBuilder.CreateReadout(
+			live, "PRESSURE", "101.3", "kPa", height: 150f);
+		_cyclePad = ScreenButtonBuilder.CreateActionPad(
+			live, "CYCLE AIRLOCK", OnCycleClicked, ScreenVariant.Light);
+
+		// Screens[1]: Data-Disk configuration screen
+		var (_, setup) = ScreenBuilder.Mount(this, "SetupScreen", ScreenStyle.Setup);
+		ScreenBuilder.CreateHeader(setup, "AIRLOCK SETUP");
+		var (_, listContent, _, _) = ScreenListBuilder.Create(setup);
+		ScreenListBuilder.CreateItem(listContent, "Active Vent", OnVentSelected, selected: true);
+
+		base.Awake();
+	}
+
+	private void OnCycleClicked() { /* toggle cycle */ }
+	private void OnVentSelected() { /* bind device */ }
+}</code></pre>
+			</section>
+
+			<section aria-labelledby="gotchas">
+				<h2 id="gotchas">Stationeers UI gotchas</h2>
+				<div tabindex="0" role="region" aria-labelledby="gotchas-caption" class="table-wrapper">
+					<table>
+						<caption id="gotchas-caption">Stationeers UI invariants and UI Kit mitigations</caption>
+						<thead>
+							<tr>
+								<th scope="col">Gotcha</th>
+								<th scope="col">Vanilla behaviour</th>
+								<th scope="col">UI Kit solution</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Gotcha">Cursor unlocking</td>
+								<td data-label="Vanilla behaviour">
+									<code>MouseModeController.Check()</code> forces <code>CursorManager.SetCursor(true)</code>
+									every frame unless an active <code>IModal</code> with <code>UnlockCursor =&gt; true</code>
+									is registered. Setting <code>Cursor.lockState = CursorLockMode.None</code> directly is
+									overwritten immediately.
+								</td>
+								<td data-label="UI Kit solution">
+									Subclass <code>ModalWindowBase</code> and call <code>AcquireModalInput()</code> /
+									<code>ReleaseModalInput()</code> to register with <code>MouseModeController</code> and
+									<code>KeyManager</code>.
+								</td>
+							</tr>
+							<tr>
+								<td data-label="Gotcha"><code>UnityEngine.UI.Mask</code> collision</td>
+								<td data-label="Vanilla behaviour">
+									Stationeers defines <code>Assets.Scripts.Mask</code>. An unqualified <code>Mask</code>
+									reference either fails to compile or resolves to the wrong type.
+								</td>
+								<td data-label="UI Kit solution">
+									Always qualify <code>UnityEngine.UI.Mask</code> explicitly (or use
+									<code>ScreenLayoutBuilder.CreateMaskedSurface</code> / <code>TileBuilder.CreatePicture</code>).
+								</td>
+							</tr>
+							<tr>
+								<td data-label="Gotcha"><code>TMP_InputField</code> cloning</td>
+								<td data-label="Vanilla behaviour">
+									Adding <code>TMP_InputField</code> at runtime onto an active <code>GameObject</code> breaks
+									caret rendering and <code>Ctrl+V</code> paste. Leaving <code>parseCtrlCharacters = true</code>
+									collapses literal <code>\n</code>/<code>\t</code> and drifts <code>characterInfo</code>;
+									<code>caretPosition</code> clamps to stale <code>textInfo.characterCount - 1</code>.
+								</td>
+								<td data-label="UI Kit solution">
+									<code>InputFieldBuilder.Create</code> clones <code>InputWindow.Instance._singleLineInputField</code>
+									/ <code>_multiLineInputField</code>, replaces the blurred root graphic with an opaque
+									<code>CleanInputBg</code>, sets <code>parseCtrlCharacters = false</code>, attaches
+									<code>InputCaretSpacer</code>, and uses <code>stringPosition</code> /
+									<code>selectionStringAnchorPosition</code>.
+								</td>
+							</tr>
+							<tr>
+								<td data-label="Gotcha"><code>KeyInputState.Typing</code> &amp; Escape key-up</td>
+								<td data-label="Vanilla behaviour">
+									Closing a modal on Escape <code>KeyDown</code> releases <code>KeyInputState.Typing</code>
+									early, letting the subsequent <code>KeyUp</code> open the pause menu.
+									<code>InventoryManager.ManagerUpdate()</code> also polls hotkeys (chat, HUD toggle)
+									ignoring <code>KeyInputState.Typing</code>.
+								</td>
+								<td data-label="UI Kit solution">
+									<code>ModalWindowBase</code> binds <code>KeyMap._Cancel</code> on <code>InputPhase.Up</code>,
+									defers close to <code>LateUpdate()</code>, swallows Cancel/Submit when a dropdown or higher
+									vanilla modal is open, and sets <code>InventoryManager.EnablePlayerKeys = false</code> while open.
+								</td>
+							</tr>
+							<tr>
+								<td data-label="Gotcha"><code>IsOperable</code> &amp; Console error light</td>
+								<td data-label="Vanilla behaviour">
+									<code>Motherboard.IsOperable</code> checks <code>LinkedDevices.Count &gt; 0</code>.
+									Standalone or cloned circuitboards without linked devices trigger the console's red error
+									indicator, and saved worlds can preserve <code>Error == 1</code>.
+								</td>
+								<td data-label="UI Kit solution">
+									Override <code>IsOperable =&gt; true</code> and <code>IsError =&gt; false</code> on custom
+									circuitboards, and call <code>HostConsole.CheckStatus()</code> after mount/load to clear
+									saved error flags.
+								</td>
+							</tr>
+							<tr>
+								<td data-label="Gotcha">WorldSpace raycasts &amp; scaling</td>
+								<td data-label="Vanilla behaviour">
+									<code>Computer.OnChildEnterInventory</code> mounts <code>Motherboard.Screens</code> at
+									<code>localScale = 1</code> with zeroed offsets (non-stretched roots collapse to
+									<code>0×0</code>). Legacy console canvases can lack <code>TexCoord1</code>, and 3D clicks
+									require <code>MyGraphicsRaycaster</code> on popup templates.
+								</td>
+								<td data-label="UI Kit solution">
+									<code>ScreenBuilder.Mount</code> stretches roots via <code>UiPrimitives.StretchFull</code>,
+									<code>ScreenViewportScaler</code> enables <code>AdditionalCanvasShaderChannels.TexCoord1</code>,
+									and <code>ScreenInputBuilder.CreateDropdown</code> pre-attaches <code>MyGraphicsRaycaster</code>.
+								</td>
+							</tr>
+							<tr>
+								<td data-label="Gotcha">Fonts, shadows &amp; scrollbars</td>
+								<td data-label="Vanilla behaviour">
+									Copying <code>InputWindow.Instance.TitleText.fontSharedMaterial</code> onto 12–16 px text
+									distorts glyphs with headline dilation. <code>ScrollbarVisibility.AutoHideAndExpandViewport</code>
+									zeroes viewport offsets every frame. uGUI children draw over parent images.
+								</td>
+								<td data-label="UI Kit solution">
+									Use <code>UiAssets.ApplyFont</code> (default SDF material + integer sizes),
+									<code>ScrollbarVisibility.AutoHide</code> with explicit offsets, and
+									<code>UiPrimitives.AddFramedSurface</code> (shadow at sibling 0, background at sibling 1).
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; Namespace <code>Stationeers.UiKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

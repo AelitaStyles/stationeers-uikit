@@ -65,7 +65,9 @@ public static class InputFieldBuilder {
 
 		ConfigureField(input, placeholder, characterLimit, multiLine);
 
-		LayoutElement layoutElement = clone.GetComponent<LayoutElement>() ?? clone.AddComponent<LayoutElement>();
+		if (!clone.TryGetComponent(out LayoutElement layoutElement)) {
+			layoutElement = clone.AddComponent<LayoutElement>();
+		}
 		UiPrimitives.SetFixedHeight(layoutElement, height, flexibleWidth: 1f);
 
 		return input;
@@ -75,7 +77,7 @@ public static class InputFieldBuilder {
 	/// Updates the dim placeholder text on an existing <see cref="TMP_InputField"/>.
 	/// </summary>
 	public static void SetPlaceholder(TMP_InputField input, string placeholder) {
-		if (input?.placeholder is TMP_Text placeholderText) {
+		if (input != null && input.placeholder is TMP_Text placeholderText && placeholderText != null) {
 			placeholderText.text = placeholder ?? string.Empty;
 		}
 	}
@@ -96,6 +98,9 @@ public static class InputFieldBuilder {
 			input.transform, "SearchIcon", anchorX: 0f, xOffset: 9f, size: 15f, UiAssets.SearchIcon, UiTheme.TextMuted);
 	}
 
+	/// <summary>
+	/// Replaces inherited <see cref="InputWindow"/> UnityEvents with fresh instances so cloned inputs do not fire vanilla callbacks.
+	/// </summary>
 	private static void ResetEvents(TMP_InputField input) {
 		input.onValueChanged = new TMP_InputField.OnChangeEvent();
 		input.onEndEdit = new TMP_InputField.SubmitEvent();
@@ -104,6 +109,9 @@ public static class InputFieldBuilder {
 		input.onDeselect = new TMP_InputField.SelectionEvent();
 	}
 
+	/// <summary>
+	/// Configures caret styling, viewport margins, text formatting, and placeholder on a cloned <see cref="TMP_InputField"/>.
+	/// </summary>
 	private static void ConfigureField(TMP_InputField input, string placeholder, int characterLimit, bool multiLine) {
 		TextAlignmentOptions alignment = multiLine ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft;
 		float verticalPadding = multiLine ? 6f : 2f;
@@ -146,6 +154,9 @@ public static class InputFieldBuilder {
 		input.ForceLabelUpdate();
 	}
 
+	/// <summary>
+	/// Returns the input's existing placeholder <see cref="TMP_Text"/>, creating one inside the text viewport if missing.
+	/// </summary>
 	private static TMP_Text EnsurePlaceholder(TMP_InputField input) {
 		if (input.placeholder is TMP_Text existing) {
 			return existing;
@@ -164,6 +175,9 @@ public static class InputFieldBuilder {
 		return created;
 	}
 
+	/// <summary>
+	/// Applies consistent typography, margins, and control-character parsing settings to input text and placeholder labels.
+	/// </summary>
 	private static void ConfigureText(TMP_Text text, Color color, bool multiLine, TextAlignmentOptions alignment) {
 		text.fontSize = FontSize;
 		text.enableAutoSizing = false;

@@ -29,10 +29,13 @@ public enum ScreenVariant {
 	/// <summary>Muted dark-slate fill.</summary>
 	Neutral,
 
+	/// <summary>Stationeers Orange accent fill for primary call-to-action buttons.</summary>
+	Accent,
+
 	/// <summary>Bright off-white fill with dark text for high-visibility console buttons.</summary>
 	Light,
 
-	/// <summary>Cyan-blue fill for info or active-link states.</summary>
+	/// <summary>Stationeers steel-blue fill for info or active-link states.</summary>
 	Info,
 
 	/// <summary>Green fill for powered, ready, or linked states.</summary>
@@ -101,11 +104,14 @@ public static class ScreenTheme {
 	/// <summary>Muted slate fill for <see cref="ScreenVariant.Neutral"/>.</summary>
 	public static readonly Color VariantNeutral   = UiTheme.Rgb(78, 81, 88);
 
+	/// <summary>Stationeers Orange fill for <see cref="ScreenVariant.Accent"/>.</summary>
+	public static readonly Color VariantAccent    = UiTheme.AccentOrange;
+
 	/// <summary>High-visibility off-white fill for <see cref="ScreenVariant.Light"/>.</summary>
 	public static readonly Color VariantLight     = UiTheme.Rgb(238, 240, 244);
 
-	/// <summary>Cyan-blue fill for <see cref="ScreenVariant.Info"/>.</summary>
-	public static readonly Color VariantInfo      = UiTheme.Rgb(30, 134, 212);
+	/// <summary>Stationeers steel-blue fill for <see cref="ScreenVariant.Info"/>.</summary>
+	public static readonly Color VariantInfo      = UiTheme.Rgb(16, 82, 142);
 
 	/// <summary>Industrial green fill for <see cref="ScreenVariant.Success"/>.</summary>
 	public static readonly Color VariantSuccess   = UiTheme.Rgb(26, 152, 36);
@@ -165,6 +171,7 @@ public static class ScreenTheme {
 	/// Returns the matched background fill and foreground text colours for <paramref name="variant"/>.
 	/// </summary>
 	public static (Color fill, Color text) GetVariantColors(ScreenVariant variant) => variant switch {
+		ScreenVariant.Accent  => (VariantAccent, TextPrimary),
 		ScreenVariant.Light   => (VariantLight, TextDark),
 		ScreenVariant.Info    => (VariantInfo, TextPrimary),
 		ScreenVariant.Success => (VariantSuccess, TextPrimary),

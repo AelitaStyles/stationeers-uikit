@@ -25,17 +25,27 @@ internal sealed class ScreenGlassOverlay : MonoBehaviour {
 
 	private void OnTransformParentChanged() => HideIfDetached();
 
+	/// <summary>
+	/// Disables the glass renderer whenever this screen is not mounted under a <see cref="Canvas"/>.
+	/// </summary>
 	private void HideIfDetached() {
 		if (_renderer != null && GetComponentInParent<Canvas>() == null) {
 			_renderer.enabled = false;
 		}
 	}
 
+	/// <summary>
+	/// Lazily attaches and configures the <see cref="MeshFilter"/> and <see cref="MeshRenderer"/> for the glass pane.
+	/// </summary>
 	private void EnsureComponents() {
 		if (_filter != null) return;
 
-		_filter = GetComponent<MeshFilter>() ?? gameObject.AddComponent<MeshFilter>();
-		_renderer = GetComponent<MeshRenderer>() ?? gameObject.AddComponent<MeshRenderer>();
+		if (!TryGetComponent(out _filter)) {
+			_filter = gameObject.AddComponent<MeshFilter>();
+		}
+		if (!TryGetComponent(out _renderer)) {
+			_renderer = gameObject.AddComponent<MeshRenderer>();
+		}
 		_renderer.sharedMaterial = ScreenAssets.MatteLcdMaterial;
 		_renderer.shadowCastingMode = ShadowCastingMode.Off;
 		_renderer.receiveShadows = false;
@@ -54,16 +64,22 @@ internal sealed class ScreenGlassOverlay : MonoBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Shows or hides the 3D matte glass pane, ignoring calls on headless servers.
+	/// </summary>
 	public void SetVisible(bool visible) {
-		if (Application.isBatchMode) return;
+		if (UiPrimitives.IsHeadless) return;
 		EnsureComponents();
 		if (_renderer != null) {
 			_renderer.enabled = visible && _renderer.sharedMaterial != null;
 		}
 	}
 
+	/// <summary>
+	/// Rebuilds the rounded-rectangle glass mesh when dimensions or corner radius change.
+	/// </summary>
 	public void UpdateGeometry(float width, float height, float cornerRadius) {
-		if (Application.isBatchMode || width <= 0f || height <= 0f) return;
+		if (UiPrimitives.IsHeadless || width <= 0f || height <= 0f) return;
 		EnsureComponents();
 
 		float radius = Mathf.Clamp(cornerRadius, 0f, Mathf.Min(width, height) * 0.5f);
@@ -86,6 +102,9 @@ internal sealed class ScreenGlassOverlay : MonoBehaviour {
 		BuildRoundedRectMesh(_mesh, width, height, radius);
 	}
 
+	/// <summary>
+	/// Populates <paramref name="mesh"/> with a triangle-fan rounded rectangle facing <c>-Z</c>.
+	/// </summary>
 	private static void BuildRoundedRectMesh(Mesh mesh, float width, float height, float radius) {
 		float halfWidth = width * 0.5f;
 		float halfHeight = height * 0.5f;
@@ -104,7 +123,7 @@ internal sealed class ScreenGlassOverlay : MonoBehaviour {
 		tangents[0] = new Vector4(1f, 0f, 0f, 1f);
 		uvs[0] = new Vector2(0.5f, 0.5f);
 
-		// Clockwise perimeter starting at top-right so the triangle fan faces -Z (toward the viewer).
+		// Clockwise perimeter starting at top-right so the triangle fan faces -Z (towards the viewer).
 		float[] cx = { halfWidth - radius, halfWidth - radius, -halfWidth + radius, -halfWidth + radius };
 		float[] cy = { halfHeight - radius, -halfHeight + radius, -halfHeight + radius, halfHeight - radius };
 		float[] startDeg = { 90f, 0f, -90f, -180f };

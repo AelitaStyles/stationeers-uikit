@@ -99,6 +99,9 @@ public static class UiTextFormatter {
 		return sb.ToString();
 	}
 
+	/// <summary>
+	/// Converts inline <c>**bold**</c> and <c>*italic*</c> spans into TMP tags, optionally retaining muted delimiters.
+	/// </summary>
 	private static void AppendInline(StringBuilder sb, string text, bool inPlace) {
 		int len = text.Length;
 		int pos = 0;
@@ -134,6 +137,9 @@ public static class UiTextFormatter {
 		}
 	}
 
+	/// <summary>
+	/// Finds the next standalone <c>*</c> delimiter (not part of <c>**</c>) starting at <paramref name="startIndex"/>.
+	/// </summary>
 	private static int FindClosingSingleAsterisk(string text, int startIndex) {
 		int len = text.Length;
 		for (int i = startIndex; i < len; i++) {
@@ -147,12 +153,18 @@ public static class UiTextFormatter {
 		return -1;
 	}
 
+	/// <summary>
+	/// Appends a slice of <paramref name="text"/> while escaping literal <c>&lt;</c> characters for TMP.
+	/// </summary>
 	private static void AppendEscaped(StringBuilder sb, string text, int start, int count) {
 		for (int i = 0; i < count; i++) {
 			AppendEscapedChar(sb, text[start + i]);
 		}
 	}
 
+	/// <summary>
+	/// Appends a single character, wrapping <c>&lt;</c> in <c>&lt;noparse&gt;</c> so user text cannot inject TMP tags.
+	/// </summary>
 	private static void AppendEscapedChar(StringBuilder sb, char c) {
 		if (c == '<') {
 			sb.Append("<noparse><</noparse>");

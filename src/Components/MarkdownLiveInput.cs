@@ -37,7 +37,9 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 			_enabled = value;
 			_lastRaw = null;
 			_lastFormatted = null;
-			_input ??= GetComponent<TMP_InputField>();
+			if (_input == null) {
+				_input = GetComponent<TMP_InputField>();
+			}
 			if (_input != null) {
 				_input.richText = _enabled;
 				if (_input.textComponent != null) {
@@ -128,6 +130,9 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Subscribes to <see cref="TMP_Text.OnPreRenderText"/> on the active text component so character indices are remapped before render.
+	/// </summary>
 	private void EnsureTextSubscription() {
 		TMP_Text current = _input != null ? _input.textComponent : null;
 		if (_subscribedText == current) return;
@@ -138,6 +143,9 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Unsubscribes from the currently tracked <see cref="TMP_Text.OnPreRenderText"/> callback.
+	/// </summary>
 	private void UnsubscribeText() {
 		if (_subscribedText != null) {
 			_subscribedText.OnPreRenderText -= RemapCharacterIndices;
@@ -145,6 +153,9 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Remaps every rendered glyph's <c>characterInfo.index</c> 1-to-1 with raw text positions so caret and selection stay aligned.
+	/// </summary>
 	private void RemapCharacterIndices(TMP_TextInfo info) {
 		if (!_enabled || info == null || info.characterInfo == null) {
 			return;

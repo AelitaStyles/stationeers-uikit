@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,9 +42,9 @@ public static class ScreenListBuilder {
 		wellLayout.flexibleHeight = 1f;
 
 		float pad = showFrame ? 6f : 0f;
-		float rightInset = showFrame ? -16f : (autoHideStepButtons ? 0f : -12f);
+		float expandedRight = showFrame ? -16f : -12f;
 		RectTransform viewport = UiPrimitives.CreateScrollViewport(
-			well.transform, new Vector2(pad, pad), new Vector2(rightInset, -pad));
+			well.transform, new Vector2(pad, pad), new Vector2(-pad, -pad));
 
 		GameObject contentObject = UiPrimitives.CreateChild(
 			viewport, "Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
@@ -69,11 +70,12 @@ public static class ScreenListBuilder {
 		Button stepDown = ScreenButtonBuilder.CreateIconButton(
 			sideColumn.transform, "StepDown", ScreenAssets.ChevronDown, () => StepScroll(scroll, -1f));
 
+		ScrollGutterAutoLayout autoLayout = wrapper.AddComponent<ScrollGutterAutoLayout>();
+		autoLayout.Scroll = scroll;
+		autoLayout.CollapsedRightOffset = -pad;
+		autoLayout.ExpandedRightOffset = expandedRight;
 		if (autoHideStepButtons) {
-			ScreenScrollStepAutoHide autoHide = wrapper.AddComponent<ScreenScrollStepAutoHide>();
-			autoHide.Scroll = scroll;
-			autoHide.StepColumn = sideColumn;
-			autoHide.CollapseScrollbarGutter = !showFrame;
+			autoLayout.StepColumn = sideColumn;
 			sideColumn.SetActive(false);
 		}
 
@@ -151,6 +153,9 @@ public static class ScreenListBuilder {
 		return button;
 	}
 
+	/// <summary>
+	/// Builds the shared list item row frame, button, and text label, optionally reserving a left icon slot.
+	/// </summary>
 	private static Button CreateItemCore(
 		Transform listContent,
 		string text,
@@ -172,6 +177,7 @@ public static class ScreenListBuilder {
 			selected ? ScreenTheme.InteractiveColors(ScreenVariant.Success) : ScreenTheme.RowColors,
 			onClick
 		);
+		ScreenAudio.Attach(row);
 
 		UiPrimitives.SetFixedHeight(row.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
 
@@ -188,6 +194,9 @@ public static class ScreenListBuilder {
 		return button;
 	}
 
+	/// <summary>
+	/// Fits an icon with the given width-to-height aspect ratio inside a square <paramref name="boxSize"/> frame.
+	/// </summary>
 	private static Vector2 FitIconSize(float boxSize, float aspect) {
 		if (aspect <= 0.001f || float.IsNaN(aspect) || float.IsInfinity(aspect)) {
 			return new Vector2(boxSize, boxSize);
@@ -197,6 +206,9 @@ public static class ScreenListBuilder {
 			: new Vector2(boxSize * aspect, boxSize);
 	}
 
+	/// <summary>
+	/// Anchors an icon <see cref="RectTransform"/> centred inside the left icon slot of a list row.
+	/// </summary>
 	private static void ConfigureIconRect(RectTransform rect, float boxSize, Vector2 fittedSize) {
 		rect.anchorMin = new Vector2(0f, 0.5f);
 		rect.anchorMax = new Vector2(0f, 0.5f);
@@ -215,6 +227,136 @@ public static class ScreenListBuilder {
 			: ScreenTheme.RowColors;
 	}
 
+	/// <summary>
+	/// Updates the <see cref="Sprite"/> icon on a list item row created with the <see cref="Sprite"/> overload of <see cref="CreateItem"/>.
+	/// </summary>
+	public static void SetItemIcon(Button item, Sprite icon) {
+		ScreenButtonBuilder.SetIcon(item, icon);
+	}
+
+	/// <summary>
+	/// Lays out <paramref name="items"/> in balanced 2-column rows, adding a trailing spacer when the last row has a single item.
+	/// When <paramref name="isWide"/> is provided, compact items are paired in 2 columns up top and any wide items
+	/// are rendered cleanly as full-width single-column rows underneath.
+	/// </summary>
+	public static void CreateTwoColumnGrid<T>(
+		Transform parent,
+		IReadOnlyList<T> items,
+		string rowPrefix,
+		float rowHeight,
+		float spacing,
+		Action<Transform, T> renderCell,
+		int maxItems = int.MaxValue,
+		Predicate<T> isWide = null
+	) {
+		if (items == null || items.Count == 0 || renderCell == null) return;
+
+		int limit = Math.Min(items.Count, maxItems);
+		if (isWide == null) {
+			for (int i = 0; i < limit; i += 2) {
+				GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
+				renderCell(row.transform, items[i]);
+				if (i + 1 < limit) {
+					renderCell(row.transform, items[i + 1]);
+				} else {
+					CreateGridSpacer(row.transform);
+				}
+			}
+			return;
+		}
+
+		List<T> compact = new(limit);
+		List<T> wide = new();
+		for (int i = 0; i < limit; i++) {
+			T item = items[i];
+			if (isWide(item)) {
+				wide.Add(item);
+			} else {
+				compact.Add(item);
+			}
+		}
+
+		for (int i = 0; i < compact.Count; i += 2) {
+			GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
+			renderCell(row.transform, compact[i]);
+			if (i + 1 < compact.Count) {
+				renderCell(row.transform, compact[i + 1]);
+			} else {
+				CreateGridSpacer(row.transform);
+			}
+		}
+
+		for (int i = 0; i < wide.Count; i++) {
+			GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_Wide_{i}", height: rowHeight, spacing: spacing);
+			renderCell(row.transform, wide[i]);
+		}
+	}
+
+	/// <summary>
+	/// Creates a flexible-width clickable card suitable for a 2-column grid row.
+	/// </summary>
+	public static Button CreateGridCard(
+		Transform rowParent,
+		string title,
+		Sprite icon,
+		Action onClick,
+		float height = 30f,
+		float fontSize = 13f,
+		Color? iconColor = null
+	) {
+		Button btn = icon != null
+			? CreateItem(rowParent, title, icon, onClick, height: height, iconColor: iconColor)
+			: CreateItem(rowParent, title, onClick, height: height);
+
+		btn.interactable = onClick != null;
+		TextMeshProUGUI lbl = btn.GetComponentInChildren<TextMeshProUGUI>();
+		if (lbl != null) {
+			lbl.fontSize = fontSize;
+		}
+		LayoutElement le = btn.GetComponent<LayoutElement>();
+		if (le != null) {
+			le.minWidth = 0f;
+			le.preferredWidth = 0f;
+			le.flexibleWidth = 1f;
+		}
+		return btn;
+	}
+
+	/// <summary>
+	/// Adds an invisible flexible spacer cell to balance an odd-length 2-column row.
+	/// </summary>
+	public static void CreateGridSpacer(Transform rowParent) {
+		GameObject spacer = UiPrimitives.AddFlexSpacer(rowParent);
+		LayoutElement le = spacer.GetComponent<LayoutElement>();
+		le.minWidth = 0f;
+		le.preferredWidth = 0f;
+	}
+
+	/// <summary>
+	/// Scrolls <paramref name="scroll"/> vertically so the top edge of <paramref name="target"/>
+	/// (including children nested inside sub-containers) sits flush with the top of the viewport.
+	/// </summary>
+	public static void ScrollToChild(ScrollRect scroll, RectTransform target) {
+		if (scroll == null || scroll.content == null || scroll.viewport == null || target == null || !target.gameObject.activeInHierarchy) {
+			return;
+		}
+
+		float contentHeight = scroll.content.rect.height;
+		float viewportHeight = scroll.viewport.rect.height;
+		float scrollable = contentHeight - viewportHeight;
+		if (scrollable <= 1f) {
+			return;
+		}
+
+		Vector3 targetTopWorld = target.TransformPoint(new Vector3(0f, target.rect.yMax, 0f));
+		Vector3 localPos = scroll.content.InverseTransformPoint(targetTopWorld);
+		float distanceFromTop = scroll.content.rect.yMax - localPos.y;
+		scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - (distanceFromTop / scrollable));
+	}
+
+	/// <summary>
+	/// Creates a flat right-anchored vertical scrollbar styled for in-game screens.
+	/// </summary>
 	internal static Scrollbar CreateFlatScrollbar(Transform parent, float width, float inset) =>
 		UiPrimitives.CreateVerticalScrollbar(
 			parent, width, inset,
@@ -222,6 +364,9 @@ public static class ScreenListBuilder {
 			ScreenAssets.FlatFill, ScreenTheme.ScrollbarHandleColors
 		);
 
+	/// <summary>
+	/// Advances <paramref name="scroll"/> vertically by 75% of one viewport page in <paramref name="direction"/>.
+	/// </summary>
 	private static void StepScroll(ScrollRect scroll, float direction) {
 		if (scroll == null || scroll.content == null || scroll.viewport == null) return;
 		float overflow = scroll.content.rect.height - scroll.viewport.rect.height;
@@ -229,51 +374,5 @@ public static class ScreenListBuilder {
 
 		float pageStep = Mathf.Clamp(scroll.viewport.rect.height * 0.75f / overflow, 0.05f, 1f);
 		scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + direction * pageStep);
-	}
-}
-
-/// <summary>
-/// Shows or hides a <see cref="ScreenListBuilder"/> step-button column based on whether the scroll content overflows.
-/// </summary>
-internal sealed class ScreenScrollStepAutoHide : MonoBehaviour {
-	public ScrollRect Scroll;
-	public GameObject StepColumn;
-	public bool CollapseScrollbarGutter;
-
-	private float _lastContentHeight = -1f;
-	private float _lastViewportHeight = -1f;
-	private bool _lastScrollbarVisible;
-
-	private void OnEnable() {
-		_lastContentHeight = -1f;
-		_lastViewportHeight = -1f;
-		_lastScrollbarVisible = false;
-	}
-
-	private void LateUpdate() {
-		if (Scroll == null || StepColumn == null || Scroll.content == null || Scroll.viewport == null) return;
-		float contentH = Scroll.content.rect.height;
-		float viewportH = Scroll.viewport.rect.height;
-		bool scrollbarVisible = Scroll.verticalScrollbar != null && Scroll.verticalScrollbar.gameObject.activeSelf;
-		if (Mathf.Approximately(contentH, _lastContentHeight)
-			&& Mathf.Approximately(viewportH, _lastViewportHeight)
-			&& scrollbarVisible == _lastScrollbarVisible) {
-			return;
-		}
-		_lastContentHeight = contentH;
-		_lastViewportHeight = viewportH;
-		_lastScrollbarVisible = scrollbarVisible;
-
-		bool needsScroll = viewportH > 1f && contentH > viewportH + 4f;
-		if (StepColumn.activeSelf != needsScroll) {
-			StepColumn.SetActive(needsScroll);
-		}
-		if (CollapseScrollbarGutter) {
-			float targetRight = (needsScroll || scrollbarVisible) ? -12f : 0f;
-			Vector2 max = Scroll.viewport.offsetMax;
-			if (!Mathf.Approximately(max.x, targetRight)) {
-				Scroll.viewport.offsetMax = new Vector2(targetRight, max.y);
-			}
-		}
 	}
 }

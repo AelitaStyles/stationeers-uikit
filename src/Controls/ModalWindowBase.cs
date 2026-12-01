@@ -6,6 +6,7 @@ using Assets.Scripts;
 using Assets.Scripts.Inventory;
 using Assets.Scripts.UI;
 using Assets.Scripts.Util;
+using HarmonyLib;
 using InputSystem;
 using TMPro;
 using UI;
@@ -58,6 +59,21 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 	/// </summary>
 	protected bool IsTopModal => _openModals.Count > 0 && ReferenceEquals(_openModals[_openModals.Count - 1], this);
 
+	/// <summary>
+	/// <c>true</c> while any UIKit modal or <see cref="ScreenInlineInput"/> currently holds input focus.
+	/// </summary>
+	public static bool IsAnyModalOpen {
+		get {
+			PruneDestroyedModals();
+			return _openModals.Count > 0;
+		}
+	}
+
+	private static bool IsVanillaInputWindowOpen =>
+		InputSourceCode.InputState == InputPanelState.Waiting
+		|| InputWindow.InputState == InputPanelState.Waiting
+		|| InputPrefabs.InputState == InputPanelState.Waiting;
+
 	private static bool IsAlertOpen =>
 		AlertPanel.Instance != null && AlertPanel.Instance.AlertWindow != null && AlertPanel.Instance.AlertWindow.activeInHierarchy;
 
@@ -68,10 +84,28 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		Singleton<ConfirmationPanel>.Instance != null && Singleton<ConfirmationPanel>.Instance.gameObject.activeInHierarchy;
 
 	/// <summary>
+	/// Returns <c>true</c> if any UIKit modal, vanilla modal or window, or non-Alt unlocked cursor is currently active.
+	/// Useful for deferring startup popups until the player is not interacting with another window.
+	/// </summary>
+	public static bool IsAnyModalOrCursorActive() {
+		PruneDestroyedModals();
+		return _openModals.Count > 0
+			|| InputWindowBase.IsInputWindow
+			|| Stationpedia.IsOpen
+			|| ConsoleWindow.IsOpen
+			|| (Cursor.visible && !MouseModeController.AltKeyDown)
+			|| IsAlertOpen
+			|| IsPromptOpen
+			|| IsConfirmationOpen;
+	}
+
+	/// <summary>
 	/// Unlocks the cursor, claims typing input, and pushes this modal onto the open stack.
 	/// Call when showing the modal.
 	/// </summary>
 	protected void AcquireModalInput() {
+		if (UiPrimitives.IsHeadless) return;
+
 		if (IsModalInputAcquired) {
 			PruneDestroyedModals();
 			_openModals.Remove(this);
@@ -118,6 +152,7 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 			EventSystem.current.SetSelectedGameObject(null);
 		}
 
+		PruneDestroyedModals();
 		RestorePlayerKeysIfEmpty();
 	}
 
@@ -188,6 +223,9 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		ReleaseModalInput();
 	}
 
+	/// <summary>
+	/// Binds Cancel key down/up callbacks once per <see cref="KeyMap._Cancel"/> instance.
+	/// </summary>
 	private static void EnsureCancelBindings() {
 		KeyWrap cancelKey = KeyMap._Cancel;
 		if (cancelKey == null || ReferenceEquals(_boundCancelKey, cancelKey)) return;
@@ -196,40 +234,54 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		_boundCancelKey = cancelKey;
 	}
 
+	/// <summary>
+	/// Registers a one-time scene-unload listener so open modals close cleanly on disconnect or exit.
+	/// </summary>
 	private static void EnsureSceneUnloadHook() {
 		if (_sceneUnloadHooked) return;
 		SceneManager.sceneUnloaded += OnAnySceneUnloaded;
 		_sceneUnloadHooked = true;
 	}
 
+	/// <summary>
+	/// Closes and releases all open modals when a Unity scene unloads, guaranteeing player keys are restored.
+	/// </summary>
 	private static void OnAnySceneUnloaded(Scene scene) {
 		if (_openModals.Count == 0) return;
 
 		List<ModalWindowBase> snapshot = new(_openModals);
-		for (int i = snapshot.Count - 1; i >= 0; i--) {
-			ModalWindowBase modal = snapshot[i];
-			if (modal == null) continue;
-			modal.OnSceneUnloaded();
-			if (modal != null && modal.IsModalInputAcquired) {
-				modal.ReleaseModalInput();
+		try {
+			for (int i = snapshot.Count - 1; i >= 0; i--) {
+				ModalWindowBase modal = snapshot[i];
+				if (modal == null) continue;
+				modal.OnSceneUnloaded();
+				if (modal != null && modal.IsModalInputAcquired) {
+					modal.ReleaseModalInput();
+				}
 			}
+		} finally {
+			PruneDestroyedModals();
+			RestorePlayerKeysIfEmpty();
 		}
-
-		PruneDestroyedModals();
-		RestorePlayerKeysIfEmpty();
 	}
 
+	/// <summary>
+	/// Latches Cancel key-up suppression when Escape is pressed while a dropdown is expanded.
+	/// </summary>
 	private static void OnCancelKeyDown() {
 		if (_openModals.Count == 0) return;
 
 		// EventSystem closes expanded TMP_Dropdowns on KeyDown; swallow the matching KeyUp
 		// so Escape dismisses only the dropdown and not the whole modal.
-		if (_dropdownWasOpen) {
+		if (_dropdownWasOpen || HasOpenDropdown()) {
 			_swallowNextCancelUp = true;
 			_dropdownWasOpen = false;
 		}
 	}
 
+	/// <summary>
+	/// Queues Cancel handling for <see cref="LateUpdate"/> so typing state stays active for the full input frame.
+	/// </summary>
 	private static void OnCancelKeyUp() {
 		if (_openModals.Count == 0) return;
 
@@ -238,6 +290,9 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		_pendingCancelUp = true;
 	}
 
+	/// <summary>
+	/// Processes a deferred Cancel key release against higher vanilla modals or the topmost UIKit modal.
+	/// </summary>
 	private static void DispatchCancelKeyUp() {
 		PruneDestroyedModals();
 		if (_openModals.Count == 0) {
@@ -258,7 +313,9 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		}
 	}
 
-	// Mirrors InventoryManager.CancelKeyActions priority for vanilla modals opened over ours.
+	/// <summary>
+	/// Cancels any higher-priority vanilla modal open above ours, mirroring <c>InventoryManager.CancelKeyActions</c>.
+	/// </summary>
 	private static bool TryCancelHigherVanillaModal() {
 		if (IsAlertOpen) {
 			AlertPanel.Instance.DisableAlertPanel();
@@ -278,22 +335,28 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 			Stationpedia.Cancel();
 			return true;
 		}
-		if (InputWindowBase.IsInputWindow) {
+		if (IsVanillaInputWindowOpen) {
 			InputWindowBase.Cancel();
 			return true;
 		}
 		return InventoryManager.ShowMenu || ConsoleWindow.IsOpen;
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> if any vanilla popup, console, or menu is currently open above UIKit modals.
+	/// </summary>
 	private static bool IsHigherVanillaModalOpen() =>
 		ConsoleWindow.IsOpen
 		|| Stationpedia.IsOpen
-		|| InputWindowBase.IsInputWindow
+		|| IsVanillaInputWindowOpen
 		|| InventoryManager.ShowMenu
 		|| IsAlertOpen
 		|| IsPromptOpen
 		|| IsConfirmationOpen;
 
+	/// <summary>
+	/// Removes destroyed modal instances from the open stack.
+	/// </summary>
 	private static void PruneDestroyedModals() {
 		for (int i = _openModals.Count - 1; i >= 0; i--) {
 			if (_openModals[i] == null) {
@@ -302,12 +365,18 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		}
 	}
 
+	/// <summary>
+	/// Restores <see cref="InventoryManager.EnablePlayerKeys"/> and transient key latches once no modals remain open.
+	/// </summary>
 	private static void RestorePlayerKeysIfEmpty() {
 		if (_openModals.Count > 0) return;
 		InventoryManager.EnablePlayerKeys = _savedEnablePlayerKeys;
 		ResetTransientKeyState();
 	}
 
+	/// <summary>
+	/// Clears transient dropdown and key-release latches.
+	/// </summary>
 	private static void ResetTransientKeyState() {
 		_dropdownWasOpen = false;
 		_swallowNextCancelUp = false;
@@ -315,6 +384,9 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		_pendingCancelUp = false;
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> when an expanded <see cref="TMP_Dropdown"/> blocker is active on the modal canvas.
+	/// </summary>
 	private static bool HasOpenDropdown() {
 		Canvas modalCanvas = ModalBuilder.ModalCanvas;
 		if (modalCanvas == null) return false;
@@ -329,6 +401,9 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		return false;
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> if the currently selected EventSystem object is a multi-line <see cref="TMP_InputField"/>.
+	/// </summary>
 	private static bool IsFocusedInputMultiLine() {
 		if (EventSystem.current == null) return false;
 		GameObject selected = EventSystem.current.currentSelectedGameObject;
@@ -336,4 +411,29 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		TMP_InputField inputField = selected.GetComponent<TMP_InputField>();
 		return inputField != null && inputField.lineType != TMP_InputField.LineType.SingleLine;
 	}
+}
+
+/// <summary>
+/// Reports open UIKit modals and <see cref="ScreenInlineInput"/> fields as active input windows so
+/// vanilla <c>KeyWrap.InvokeEvent</c> and <c>InventoryManager</c> slot/seat hotkey polling
+/// (<c>1</c>–<c>6</c>, <c>Shift+1</c> <c>!</c>, <c>[</c>/<c>]</c>, <c>V</c>) stay suppressed while typing,
+/// even when <see cref="Cursor.visible"/> is <c>false</c> on stationary WorldSpace screens.
+/// </summary>
+[HarmonyPatch]
+internal static class ModalInputWindowPatch {
+	[HarmonyPatch(typeof(InputWindowBase), nameof(InputWindowBase.IsInputWindow), MethodType.Getter)]
+	[HarmonyPostfix]
+	private static void IsInputWindowPostfix(ref bool __result) {
+		if (!__result && ModalWindowBase.IsAnyModalOpen) {
+			__result = true;
+		}
+	}
+
+	[HarmonyPatch(typeof(InventoryManager), "CheckDisplaySlotInput")]
+	[HarmonyPrefix]
+	private static bool CheckDisplaySlotInputPrefix() => !ModalWindowBase.IsAnyModalOpen;
+
+	[HarmonyPatch(typeof(InventoryManager), "CheckSeatedInput")]
+	[HarmonyPrefix]
+	private static bool CheckSeatedInputPrefix() => !ModalWindowBase.IsAnyModalOpen;
 }

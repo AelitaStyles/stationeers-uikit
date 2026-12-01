@@ -21,13 +21,20 @@ public static class ButtonBuilder {
 		Action onClick,
 		float height = 34f,
 		float width = -1f,
-		bool accentBorder = false
+		bool accentBorder = false,
+		ButtonStyle style = ButtonStyle.Default
 	) {
 		GameObject child = UiPrimitives.CreateChild(
 			parent, $"Btn_{text}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
 
+		Sprite surface = style switch {
+			ButtonStyle.Primary => UiAssets.PrimaryButtonSurface,
+			ButtonStyle.Positive => UiAssets.PositiveButtonSurface,
+			_ => UiAssets.ButtonSurface
+		};
+
 		Image background = UiPrimitives.ConfigureSlicedImage(
-			child.GetComponent<Image>(), UiAssets.ButtonSurface, Color.white);
+			child.GetComponent<Image>(), surface, Color.white);
 
 		Button button = UiPrimitives.ConfigureButton(
 			child.GetComponent<Button>(), background, UiTheme.RaisedControlColors, onClick);
@@ -40,6 +47,7 @@ public static class ButtonBuilder {
 		}
 
 		UiPrimitives.CreateCenteredLabel(child.transform, text, 16f, UiTheme.TextPrimary, paddingX: 8f, paddingY: 2f);
+		UiAudio.Attach(child, accentClick: accentBorder || style != ButtonStyle.Default);
 		return button;
 	}
 
@@ -81,6 +89,7 @@ public static class ButtonBuilder {
 			paddingY: 2f,
 			characterSpacing: 1f
 		);
+		UiAudio.Attach(child);
 
 		return button;
 	}
@@ -120,6 +129,7 @@ public static class ButtonBuilder {
 		box.GetComponent<RectTransform>().sizeDelta = new Vector2(22f, 22f);
 		Image boxImage = UiPrimitives.ConfigureSlicedImage(
 			box.GetComponent<Image>(), UiAssets.ControlFill, Color.white);
+		UiPrimitives.CreateStretchedImage(box.transform, "Rim", UiAssets.AccentOutline, UiTheme.ButtonRim);
 
 		Image checkmark = UiPrimitives.CreateStretchedImage(
 			box.transform, "Checkmark", UiAssets.Checkmark, Color.white,
@@ -132,9 +142,11 @@ public static class ButtonBuilder {
 		toggle.targetGraphic = boxImage;
 		toggle.graphic = checkmark;
 		toggle.colors = UiTheme.CheckboxColors;
-		if (onChanged != null) {
-			toggle.onValueChanged.AddListener(onChanged.Invoke);
-		}
+		toggle.onValueChanged.AddListener(value => {
+			UiAudio.PlayToggle(value);
+			onChanged?.Invoke(value);
+		});
+		UiAudio.Attach(child, playClick: false, playHover: true);
 
 		return toggle;
 	}
@@ -148,8 +160,12 @@ public static class ButtonBuilder {
 		Action onClick,
 		float height = 26f,
 		float minWidth = 24f
-	) => UiPrimitives.CreateColorSwatchCell(
-		parent, "Swatch", swatchColor, UiTheme.SwatchBorder, height, minWidth, onClick);
+	) {
+		Image border = UiPrimitives.CreateColorSwatchCell(
+			parent, "Swatch", swatchColor, UiTheme.SwatchBorder, height, minWidth, onClick);
+		UiAudio.Attach(border.gameObject);
+		return border;
+	}
 
 	/// <summary>
 	/// Updates the text on a UI button's child label if present.

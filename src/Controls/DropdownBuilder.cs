@@ -76,6 +76,7 @@ public static class DropdownBuilder {
 			onChanged?.Invoke(index);
 		});
 
+		UiAudio.Attach(root);
 		root.SetActive(true);
 		dropdown.RefreshShownValue();
 		SyncCaptionIcon(dropdown);
@@ -95,6 +96,9 @@ public static class DropdownBuilder {
 		dropdown.captionImage.enabled = hasSprite;
 	}
 
+	/// <summary>
+	/// Builds the hidden floating popup template (scroll view, frame, and item row prototype) for the dropdown.
+	/// </summary>
 	private static (RectTransform template, TextMeshProUGUI itemLabel, Image itemIcon) CreateTemplate(
 		Transform parent,
 		int optionCount,
@@ -143,6 +147,9 @@ public static class DropdownBuilder {
 		return (templateRect, itemLabel, itemIcon);
 	}
 
+	/// <summary>
+	/// Builds the option row prototype cloned by <see cref="TMP_Dropdown"/> when the popup opens.
+	/// </summary>
 	private static (TextMeshProUGUI label, Image icon) CreateItemTemplate(Transform contentParent, bool hasAnyIcon) {
 		GameObject item = UiPrimitives.CreateChild(
 			contentParent, "Item", typeof(RectTransform), typeof(Toggle), typeof(DropdownItemHover));
@@ -183,10 +190,14 @@ public static class DropdownBuilder {
 		toggle.transition = Selectable.Transition.None;
 		toggle.targetGraphic = itemBackground;
 		toggle.graphic = itemHighlight;
+		UiAudio.Attach(item);
 
 		return (itemLabel, itemIcon);
 	}
 
+	/// <summary>
+	/// Returns <c>true</c> if at least one option carries a non-null icon sprite.
+	/// </summary>
 	private static bool HasAnyIcon(IReadOnlyList<(string label, Sprite icon)> options) {
 		for (int i = 0; i < options.Count; i++) {
 			if (options[i].icon != null) return true;

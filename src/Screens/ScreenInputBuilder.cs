@@ -12,10 +12,23 @@ namespace Stationeers.UiKit;
 
 /// <summary>
 /// Builds WorldSpace-safe selection and text-entry controls (dropdowns wired with
-/// <see cref="MyGraphicsRaycaster"/>, prompt fields backed by <see cref="TextPromptModal"/>,
-/// and colour swatch strips).
+/// <see cref="MyGraphicsRaycaster"/>, inline-capable prompt fields backed by
+/// <see cref="TextPromptModal"/> or <see cref="ScreenInlineInput"/>, and colour swatch strips).
 /// </summary>
 public static class ScreenInputBuilder {
+	private const string PreferInlineInputDomainKey = "Stationeers.UiKit.PreferInlineInput";
+
+	/// <summary>
+	/// Process-wide opt-in controlling whether <see cref="CreatePrompt"/> fields capture
+	/// keyboard input inline on the 3D screen instead of opening <see cref="TextPromptModal"/>.
+	/// Defaults to <c>false</c> (standard modal popups). Stored in <see cref="AppDomain.CurrentDomain"/>
+	/// so mods compiled against UIKit share the preference without cross-mod dependencies.
+	/// </summary>
+	public static bool PreferInlineInput {
+		get => AppDomain.CurrentDomain.GetData(PreferInlineInputDomainKey) is true;
+		set => AppDomain.CurrentDomain.SetData(PreferInlineInputDomainKey, value);
+	}
+
 	/// <summary>
 	/// Creates a WorldSpace-safe <see cref="TMP_Dropdown"/> pre-wired with Stationeers'
 	/// <see cref="MyGraphicsRaycaster"/> so 3D crosshair clicks work reliably on popup items.
@@ -68,16 +81,16 @@ public static class ScreenInputBuilder {
 
 		root.SetActive(true);
 		dropdown.RefreshShownValue();
+		ScreenAudio.Attach(root);
 		return dropdown;
 	}
 
 	/// <summary>
-	/// Creates a 3D-screen text field button that opens <see cref="TextPromptModal"/> when clicked,
-	/// avoiding camera-ray loss while typing in first-person crosshair mode.
+	/// Creates a 3D-screen text field button (single-line, multi-line, or Markdown).
+	/// By default opens <see cref="TextPromptModal"/> when clicked; automatically switches to
+	/// inline typing on the 3D screen when <see cref="PreferInlineInput"/> is <c>true</c>.
 	/// Pass <paramref name="height"/> = <c>0</c> for the default height (34 px single-line, 104 px multi-line),
 	/// &lt; <c>0</c> for a flexible-height multi-line field, or &gt; <c>0</c> for an explicit fixed height.
-	/// Pass <paramref name="multiLine"/> = <c>true</c> for a wrapped multi-line field, and
-	/// <paramref name="markdown"/> = <c>true</c> to enable in-place live Markdown editing.
 	/// </summary>
 	public static (Button promptButton, TextMeshProUGUI valueLabel) CreatePrompt(
 		Transform parent,
@@ -87,7 +100,10 @@ public static class ScreenInputBuilder {
 		Action<string> onSubmitted,
 		float height = 0f,
 		bool multiLine = false,
-		bool markdown = false
+		bool markdown = false,
+		Action<string> onValueChanged = null,
+		bool unlockCursorWhenFocused = false,
+		Func<bool> focusValidator = null
 	) {
 		bool isMulti = multiLine || markdown;
 		float resolvedHeight = height > 0f ? height : (isMulti ? 104f : 34f);
@@ -96,25 +112,37 @@ public static class ScreenInputBuilder {
 			parent, "PromptField", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
 		Image background = UiPrimitives.ConfigureSlicedImage(
 			field.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white);
-		LayoutElement fieldLayout = field.GetComponent<LayoutElement>();
-		if (isMulti && height < 0f) {
-			fieldLayout.minHeight = 96f;
-			fieldLayout.flexibleWidth = 1f;
-			fieldLayout.flexibleHeight = 1f;
-		} else {
-			UiPrimitives.SetFixedHeight(fieldLayout, resolvedHeight, flexibleWidth: 1f);
-		}
-
-		TextMeshProUGUI valueLabel = UiPrimitives.CreateLabel(field.transform, string.Empty, 15f, ScreenTheme.TextPrimary);
-		valueLabel.enableWordWrapping = isMulti;
-		valueLabel.alignment = isMulti ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft;
-		valueLabel.overflowMode = TextOverflowModes.Ellipsis;
-		valueLabel.raycastTarget = false;
-		UiPrimitives.StretchFull(valueLabel.rectTransform, paddingX: 10f, paddingY: isMulti ? 8f : 2f);
+		ConfigureInputFieldLayout(field.GetComponent<LayoutElement>(), isMulti, height, resolvedHeight);
 
 		ScreenPromptField promptField = field.AddComponent<ScreenPromptField>();
-		promptField.ValueLabel = valueLabel;
 		promptField.Placeholder = placeholder ?? string.Empty;
+
+		ScreenInlineInput inlineInput = AttachInlineElements(
+			field,
+			placeholder ?? string.Empty,
+			initialValue,
+			onValueChanged: onValueChanged != null ? changed => {
+				if (promptField == null || !promptField.isActiveAndEnabled) return;
+				promptField.SyncFromInline(changed);
+				onValueChanged(promptField.CurrentValue);
+			} : null,
+			onSubmitted: submitted => {
+				if (promptField == null || !promptField.isActiveAndEnabled) return;
+				promptField.SyncFromInline(submitted);
+				onSubmitted?.Invoke(promptField.CurrentValue);
+			},
+			height: resolvedHeight,
+			fontSize: 15f,
+			multiLine: isMulti,
+			markdown: markdown,
+			unlockCursorWhenFocused: unlockCursorWhenFocused,
+			focusValidator: focusValidator,
+			autoFocusOnPointerDown: false
+		);
+		inlineInput.SubmitOnBlur = onValueChanged == null;
+		TextMeshProUGUI valueLabel = inlineInput.ValueLabel;
+		promptField.InlineInput = inlineInput;
+		promptField.ValueLabel = valueLabel;
 		promptField.SetValue(initialValue);
 
 		Button promptButton = UiPrimitives.ConfigureButton(
@@ -123,6 +151,12 @@ public static class ScreenInputBuilder {
 			ScreenTheme.WellControlColors,
 			() => {
 				if (promptField == null || !promptField.isActiveAndEnabled) return;
+				if (PreferInlineInput) {
+					if (!inlineInput.IsFocused) {
+						inlineInput.Focus(selectAllOnFocus: !isMulti);
+					}
+					return;
+				}
 				TextPromptModal.Show(
 					promptTitle ?? "Enter Value",
 					promptField.CurrentValue,
@@ -163,6 +197,194 @@ public static class ScreenInputBuilder {
 	}
 
 	/// <summary>
+	/// Creates an inline WorldSpace text input directly on a 3D screen (single-line, multi-line, or Markdown).
+	/// Pass <paramref name="unlockCursorWhenFocused"/> = <c>false</c> for stationary Consoles / Computers
+	/// (keeps camera free-look active and auto-blurs when looking away), or <c>true</c> for handheld
+	/// Tablets (latches free-cursor typing mode until Enter, Escape, right-click, or clicking outside).
+	/// </summary>
+	public static ScreenInlineInput CreateInlineInput(
+		Transform parent,
+		string placeholder = "Search...",
+		string initialValue = "",
+		Action<string> onValueChanged = null,
+		Action<string> onSubmitted = null,
+		float height = 34f,
+		float fontSize = 14f,
+		bool unlockCursorWhenFocused = false,
+		Func<bool> focusValidator = null,
+		bool multiLine = false,
+		bool markdown = false
+	) {
+		bool isMulti = multiLine || markdown;
+		float resolvedHeight = height > 0f ? height : (isMulti ? 104f : 34f);
+
+		GameObject field = UiPrimitives.CreateChild(
+			parent, "InlineInputField", typeof(RectTransform), typeof(Image), typeof(Selectable), typeof(LayoutElement));
+		Image background = UiPrimitives.ConfigureSlicedImage(
+			field.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: true);
+		ConfigureInputFieldLayout(field.GetComponent<LayoutElement>(), isMulti, height, resolvedHeight);
+
+		Selectable selectable = field.GetComponent<Selectable>();
+		selectable.navigation = UiPrimitives.NoNavigation;
+		selectable.targetGraphic = background;
+		selectable.colors = ScreenTheme.WellControlColors;
+
+		return AttachInlineElements(
+			field,
+			placeholder ?? string.Empty,
+			initialValue,
+			onValueChanged,
+			onSubmitted,
+			resolvedHeight,
+			fontSize,
+			multiLine: isMulti,
+			markdown: markdown,
+			unlockCursorWhenFocused: unlockCursorWhenFocused,
+			focusValidator: focusValidator,
+			autoFocusOnPointerDown: true
+		);
+	}
+
+	/// <summary>
+	/// Sizes an input field's <see cref="LayoutElement"/> for either a flexible multi-line box or a fixed height.
+	/// </summary>
+	private static void ConfigureInputFieldLayout(LayoutElement layout, bool isMulti, float height, float resolvedHeight) {
+		if (isMulti && height < 0f) {
+			layout.minHeight = 96f;
+			layout.flexibleWidth = 1f;
+			layout.flexibleHeight = 1f;
+		} else {
+			UiPrimitives.SetFixedHeight(layout, resolvedHeight, flexibleWidth: 1f);
+		}
+	}
+
+	/// <summary>
+	/// Attaches focus border, viewport, selection highlight, label, caret, clear button, and
+	/// <see cref="ScreenInlineInput"/> behaviour to an existing field container.
+	/// </summary>
+	private static ScreenInlineInput AttachInlineElements(
+		GameObject field,
+		string placeholder,
+		string initialValue,
+		Action<string> onValueChanged,
+		Action<string> onSubmitted,
+		float height,
+		float fontSize,
+		bool multiLine,
+		bool markdown,
+		bool unlockCursorWhenFocused,
+		Func<bool> focusValidator,
+		bool autoFocusOnPointerDown
+	) {
+		bool isMulti = multiLine || markdown;
+		Image focusRing = UiPrimitives.CreateStretchedImage(
+			field.transform,
+			"FocusBorder",
+			ScreenAssets.FocusBorder,
+			UiTheme.AccentOrange,
+			raycastTarget: false,
+			sliced: true
+		);
+		focusRing.enabled = false;
+
+		RectTransform textViewport = UiPrimitives.CreateScrollViewport(
+			field.transform, new Vector2(8f, 2f), new Vector2(-8f, -2f));
+		textViewport.GetComponent<Image>().raycastTarget = false;
+
+		GameObject selectionGo = UiPrimitives.CreateChild(
+			textViewport, "Selection", typeof(RectTransform), typeof(Image));
+		UiPrimitives.ConfigureSlicedImage(
+			selectionGo.GetComponent<Image>(),
+			ScreenAssets.FlatFill,
+			UiTheme.WithAlpha(UiTheme.AccentOrange, 0.30f),
+			raycastTarget: false
+		);
+		RectTransform selectionRect = selectionGo.GetComponent<RectTransform>();
+		selectionRect.anchorMin = new Vector2(0f, 0.15f);
+		selectionRect.anchorMax = new Vector2(0f, 0.85f);
+		selectionRect.pivot = new Vector2(0f, 0.5f);
+		selectionRect.anchoredPosition = Vector2.zero;
+		selectionRect.sizeDelta = Vector2.zero;
+		selectionGo.SetActive(false);
+
+		TextMeshProUGUI valueLabel = UiPrimitives.CreateLabel(
+			textViewport, string.Empty, fontSize, ScreenTheme.TextPrimary);
+		valueLabel.enableWordWrapping = false;
+		valueLabel.overflowMode = TextOverflowModes.Overflow;
+		valueLabel.raycastTarget = false;
+		RectTransform labelRect = valueLabel.rectTransform;
+		labelRect.anchorMin = new Vector2(0f, 0f);
+		labelRect.anchorMax = new Vector2(1f, 1f);
+		labelRect.pivot = new Vector2(0f, 0.5f);
+		labelRect.offsetMin = Vector2.zero;
+		labelRect.offsetMax = Vector2.zero;
+
+		GameObject caretGo = UiPrimitives.CreateChild(
+			textViewport, "Caret", typeof(RectTransform), typeof(Image));
+		Image caretImg = UiPrimitives.ConfigureSlicedImage(
+			caretGo.GetComponent<Image>(), ScreenAssets.FlatFill, UiTheme.AccentOrange, raycastTarget: false);
+		caretImg.enabled = false;
+		RectTransform caretRect = caretGo.GetComponent<RectTransform>();
+		caretRect.anchorMin = new Vector2(0f, 0.18f);
+		caretRect.anchorMax = new Vector2(0f, 0.82f);
+		caretRect.pivot = new Vector2(0f, 0.5f);
+		caretRect.anchoredPosition = Vector2.zero;
+		caretRect.sizeDelta = new Vector2(1.6f, 0f);
+
+		float clearBtnSize = Mathf.Clamp(height - 10f, 16f, 22f);
+		GameObject clearGo = UiPrimitives.CreateChild(
+			field.transform, "ClearBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+		RectTransform clearRect = clearGo.GetComponent<RectTransform>();
+		clearRect.anchorMin = new Vector2(1f, 0.5f);
+		clearRect.anchorMax = new Vector2(1f, 0.5f);
+		clearRect.pivot = new Vector2(1f, 0.5f);
+		clearRect.anchoredPosition = new Vector2(-5f, 0f);
+		clearRect.sizeDelta = new Vector2(clearBtnSize, clearBtnSize);
+
+		Image clearBg = UiPrimitives.ConfigureSlicedImage(
+			clearGo.GetComponent<Image>(), ScreenAssets.FlatFill, Color.clear, raycastTarget: true);
+		Image clearIcon = UiPrimitives.CreateStretchedImage(
+			clearGo.transform, "Icon", ScreenAssets.ClearCross, ScreenTheme.TextMuted,
+			raycastTarget: false, sliced: false,
+			offsetMin: new Vector2(4f, 4f), offsetMax: new Vector2(-4f, -4f));
+		clearIcon.preserveAspect = true;
+
+		ScreenInlineInput inlineInput = field.AddComponent<ScreenInlineInput>();
+		inlineInput.TextViewport = textViewport;
+		inlineInput.ValueLabel = valueLabel;
+		inlineInput.FocusRing = focusRing;
+		inlineInput.CaretRect = caretRect;
+		inlineInput.CaretImage = caretImg;
+		inlineInput.SelectionRect = selectionRect;
+		inlineInput.ClearButtonObject = clearGo;
+		inlineInput.AutoFocusOnPointerDown = autoFocusOnPointerDown;
+		inlineInput.MultiLine = isMulti;
+		inlineInput.Markdown = markdown;
+		inlineInput.MaxLength = isMulti ? 2048 : 120;
+		inlineInput.UnlockCursorWhenFocused = unlockCursorWhenFocused;
+		inlineInput.FocusValidator = focusValidator;
+		inlineInput.OnValueChanged = onValueChanged;
+		inlineInput.OnSubmitted = onSubmitted;
+		inlineInput.Placeholder = placeholder ?? string.Empty;
+		inlineInput.SetValue(initialValue, notify: false);
+
+		UiPrimitives.ConfigureButton(
+			clearGo.GetComponent<Button>(),
+			clearBg,
+			UiTheme.CreateColorBlock(
+				normal: Color.clear,
+				highlighted: UiTheme.WithAlpha(ScreenTheme.RowHoverFill, 0.65f),
+				pressed: ScreenTheme.RowFill,
+				disabled: Color.clear),
+			inlineInput.ClearInteractive
+		);
+		ScreenAudio.Attach(clearGo);
+		ScreenAudio.Attach(field, playClick: false, playHover: true);
+
+		return inlineInput;
+	}
+
+	/// <summary>
 	/// Builds a compact horizontal row of clickable colour swatch buttons for WorldSpace screens.
 	/// Returns the outer border <see cref="Image"/> list so selection can be updated externally via
 	/// <see cref="SetColorSwatchSelected"/>.
@@ -187,6 +409,7 @@ public static class ScreenInputBuilder {
 					SetColorSwatchSelected(borders, idx);
 					onSelected?.Invoke(idx);
 				});
+			ScreenAudio.Attach(borderImage.gameObject);
 			borders.Add(borderImage);
 		}
 
@@ -205,6 +428,9 @@ public static class ScreenInputBuilder {
 		}
 	}
 
+	/// <summary>
+	/// Builds the hidden popup template pre-wired with <see cref="MyGraphicsRaycaster"/> for WorldSpace dropdowns.
+	/// </summary>
 	private static (RectTransform template, TextMeshProUGUI itemLabel) CreateDropdownTemplate(Transform parent, int optionCount) {
 		const float itemHeight = 30f;
 		const int maxVisibleItems = 5;
@@ -279,6 +505,7 @@ public static class ScreenInputBuilder {
 
 		ScreenDropdownItemContrast contrast = item.AddComponent<ScreenDropdownItemContrast>();
 		contrast.Label = itemLabel;
+		ScreenAudio.Attach(item);
 
 		Scrollbar scrollbar = needsScroll
 			? ScreenListBuilder.CreateFlatScrollbar(template.transform, width: 6f, inset: 5f)
@@ -296,15 +523,40 @@ public static class ScreenInputBuilder {
 /// network updates stay in sync and open modals auto-close if the screen is disabled or destroyed.
 /// </summary>
 internal sealed class ScreenPromptField : MonoBehaviour {
+	/// <summary>Visible value/placeholder label inside the prompt button.</summary>
 	public TextMeshProUGUI ValueLabel;
+
+	/// <summary>Optional backing inline input used when <see cref="ScreenInputBuilder.PreferInlineInput"/> is enabled.</summary>
+	public ScreenInlineInput InlineInput;
+
+	/// <summary>Current stored raw string value.</summary>
 	public string CurrentValue = string.Empty;
+
+	/// <summary>Placeholder text displayed when <see cref="CurrentValue"/> is empty.</summary>
 	public string Placeholder = string.Empty;
 
+	/// <summary>
+	/// Updates the stored value and refreshes the backing inline input or fallback label.
+	/// </summary>
 	public void SetValue(string value) {
 		CurrentValue = value ?? string.Empty;
+		if (InlineInput != null) {
+			InlineInput.SetValue(CurrentValue, notify: false);
+			return;
+		}
 		RefreshDisplay();
 	}
 
+	/// <summary>
+	/// Synchronises <see cref="CurrentValue"/> from an inline submit without re-entering <see cref="ScreenInlineInput"/>.
+	/// </summary>
+	public void SyncFromInline(string value) {
+		CurrentValue = value ?? string.Empty;
+	}
+
+	/// <summary>
+	/// Updates <see cref="ValueLabel"/> directly when no <see cref="InlineInput"/> is attached.
+	/// </summary>
 	public void RefreshDisplay() {
 		if (ValueLabel == null) return;
 		bool hasText = !string.IsNullOrEmpty(CurrentValue);
@@ -323,6 +575,7 @@ internal sealed class ScreenPromptField : MonoBehaviour {
 /// on white highlight) and <see cref="ScreenTheme.TextPrimary"/> (unselected on dark slate).
 /// </summary>
 internal sealed class ScreenDropdownItemContrast : MonoBehaviour {
+	/// <summary>Dropdown option label whose ink colour flips on selection.</summary>
 	public TextMeshProUGUI Label;
 
 	private Toggle _toggle;
@@ -346,6 +599,9 @@ internal sealed class ScreenDropdownItemContrast : MonoBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Sets the option label ink to dark when selected or light when unselected.
+	/// </summary>
 	private void Apply(bool selected) {
 		if (Label != null) {
 			Label.color = selected ? ScreenTheme.TextDark : ScreenTheme.TextPrimary;

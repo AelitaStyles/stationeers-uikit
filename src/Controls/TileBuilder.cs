@@ -57,6 +57,7 @@ public static class TileBuilder {
 		}
 
 		AddSelectionBorder(child.transform);
+		UiAudio.Attach(child);
 		return button;
 	}
 
@@ -92,6 +93,7 @@ public static class TileBuilder {
 
 		UiPrimitives.CreateStretchedImage(child.transform, "TileRim", UiAssets.TileRim, Color.white);
 		AddSelectionBorder(child.transform);
+		UiAudio.Attach(child);
 		return (button, rawImage);
 	}
 
@@ -120,6 +122,9 @@ public static class TileBuilder {
 		}
 	}
 
+	/// <summary>
+	/// Computes a centred cover-crop UV rectangle matching <paramref name="containerAspect"/> without stretching.
+	/// </summary>
 	private static Rect ComputeCoverUvRect(int textureWidth, int textureHeight, float containerAspect) {
 		if (textureWidth <= 0 || textureHeight <= 0 || !(containerAspect > 0.001f) || float.IsInfinity(containerAspect)) {
 			return new Rect(0f, 0f, 1f, 1f);
@@ -135,6 +140,9 @@ public static class TileBuilder {
 		return new Rect(0f, (1f - uvHeight) * 0.5f, 1f, uvHeight);
 	}
 
+	/// <summary>
+	/// Adds a hidden 2 px orange selection outline overlay to <paramref name="tileTransform"/>.
+	/// </summary>
 	private static void AddSelectionBorder(Transform tileTransform) {
 		Image border = UiPrimitives.CreateStretchedImage(
 			tileTransform, SelectionBorderName, UiAssets.SelectionOutline, UiTheme.AccentOrange);

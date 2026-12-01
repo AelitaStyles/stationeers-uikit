@@ -1,25 +1,22 @@
 # Stationeers UI Kit
 
-A code-only uGUI (`UnityEngine.UI` + `TextMeshPro`) component library for **Stationeers** BepInEx / StationeersLaunchPad mods, covering **gameplay modals** and **in-game Computer, Console, and Laptop screens**.
+Code-only uGUI (`UnityEngine.UI` + `TextMeshPro`) library for Stationeers BepInEx / StationeersLaunchPad mods, covering gameplay modals and in-game Computer, Console, and Laptop screens.
 
-Distributed as a shared source package ([StationeersUiKit.props](StationeersUiKit.props)), it compiles directly into each mod's DLL, with no Workshop dependency and no BepInEx assembly-version conflicts.
+Distributed as a source package ([StationeersUiKit.props](StationeersUiKit.props)) that compiles directly into each mod's DLL, avoiding Workshop dependencies and assembly version conflicts.
 
 ## Features
 
 ### Gameplay Modals (`src/Controls/`)
-- **Vanilla Styling**: Diagonal slate gradients, `1 px` bevel rims, feathered drop shadows, and recessed wells.
-- **Cursor & Input Handling**: `ModalWindowBase` implements `IModal`, unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses stray gameplay hotkeys, and handles Escape/Enter on key-up.
-- **Text Entry & Live Markdown**: `InputFieldBuilder` clones Stationeers' live `InputWindow` fields for working carets and `Ctrl+V` paste; `TextPromptModal` provides single-line, multi-line, and live in-place Markdown editing (`MarkdownLiveInput`).
+- **Vanilla styling**: Diagonal slate gradients, `1 px` bevel rims, feathered drop shadows, and recessed wells.
+- **Cursor & input**: `ModalWindowBase` implements `IModal`, unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses gameplay hotkeys, and handles Escape/Enter on key-up.
+- **Text entry & Markdown**: `InputFieldBuilder` clones Stationeers' live `InputWindow` fields for working carets and `Ctrl+V`; `TextPromptModal` provides single-line, multi-line, and live Markdown editing (`MarkdownLiveInput`).
 - **Builders**: `ModalBuilder`, `ButtonBuilder`, `InputFieldBuilder`, `DropdownBuilder`, `SliderBuilder`, `ScrollAreaBuilder`, `TileBuilder`, `TextPromptModal`.
 
-### In-Game Computer & Console Screens (`src/Screens/`)
-- **Screen Styles**:
-  - `ScreenStyle.Terminal`: matte charcoal backdrop, `2 px` steel panels, and Comms-style tabs.
-  - `ScreenStyle.Console`: transparent root preserving the Console's 3D bezel, paired with rounded LCD surfaces, a subtle PBR glass sheen, action pads, readouts, and gauges.
-  - `ScreenStyle.Setup`: deep crimson backdrop matching vanilla Data-Disk setup mode.
-- **Multi-Size Scaling**: `ScreenViewportScaler` adapts across Computers, Consoles, Laptops, Large Consoles (2×2 / 3×3), and Modular Consoles Reloaded (`FitReference` or `PhysicalDensity`, bezel calibration, and `OnViewportResized`).
-- **3D Crosshair Controls**: Step-scrollable lists (`ScreenListBuilder`), `MyGraphicsRaycaster`-wired dropdowns, `TextPromptModal`-backed prompt fields, and colour swatch strips (`ScreenInputBuilder`).
-- **Markdown Formatting**: `UiTextFormatter` (`src/Core/`) converts lightweight Markdown (`# Heading`, `- bullet`, `**bold**`, `*italic*`) to TMP rich text for display and live editing.
+### In-Game Screens (`src/Screens/`)
+- **Styles**: `ScreenStyle.Terminal` (matte charcoal, `2 px` steel panels, Comms-style tabs), `ScreenStyle.Console` (transparent root for 3D bezel, rounded LCD surfaces, PBR glass sheen, action pads, readouts, gauges), `ScreenStyle.Setup` (crimson Data-Disk setup backdrop).
+- **Multi-size scaling**: `ScreenViewportScaler` adapts to Computers, Consoles, Laptops, Large Consoles (2x2 / 3x3), and Modular Consoles Reloaded (`FitReference` / `PhysicalDensity`, bezel calibration, `OnViewportResized`).
+- **3D crosshair controls**: Step-scrollable lists (`ScreenListBuilder`), `MyGraphicsRaycaster` dropdowns, `TextPromptModal` prompt fields, and colour swatch strips (`ScreenInputBuilder`).
+- **Markdown**: `UiTextFormatter` (`src/Core/`) converts lightweight Markdown (`# Heading`, `- bullet`, `**bold**`, `*italic*`) to TMP rich text.
 - **Builders**: `ScreenBuilder`, `ScreenDisplayBuilder`, `ScreenButtonBuilder`, `ScreenListBuilder`, `ScreenInputBuilder`.
 
 ## Usage
@@ -105,4 +102,8 @@ Reference Stationeers' `Assembly-CSharp.dll` (publicised via `Krafs.Publicizer` 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). AI tools are used for C# coding assistance only; design, review, and in-game testing are human-led. No AI-generated art, models, or audio.
+
+## Licence
+
+[MIT License](LICENSE).

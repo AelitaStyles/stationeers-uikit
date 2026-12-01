@@ -15,17 +15,22 @@ public static class ScreenAssets {
 	private static Sprite _flatFill;
 	private static Sprite _framedPanel;
 	private static Sprite _framedWell;
+	private static Sprite _focusBorder;
 	private static Sprite _dropdownPopup;
 	private static Sprite _padFill;
 	private static Sprite _roundedSurface;
 	private static Sprite _pillFill;
 	private static Sprite _chevronUp;
 	private static Sprite _chevronDown;
+	private static Sprite _chevronLeft;
+	private static Sprite _chevronRight;
+	private static Sprite _home;
 	private static Sprite _clearCross;
 	private static Sprite _settingsGear;
 	private static Sprite _trashCan;
 	private static Sprite _circleFill;
 	private static Sprite _circleRing;
+	private static Sprite _radialGlow;
 	private static Material _matteLcdMaterial;
 
 	/// <summary>Sharp 2 px-radius white fill sprite for terminal buttons, tabs, and rows.</summary>
@@ -36,6 +41,9 @@ public static class ScreenAssets {
 
 	/// <summary>9-sliced sunken well sprite with a 1 px steel border for lists and prompt fields.</summary>
 	public static Sprite FramedWell    { get { EnsureLoaded(); return _framedWell; } }
+
+	/// <summary>9-sliced hollow 2 px border ring sprite for focused inline screen inputs.</summary>
+	public static Sprite FocusBorder   { get { EnsureLoaded(); return _focusBorder; } }
 
 	/// <summary>9-sliced dark floating popup sprite with a 1 px steel border for WorldSpace dropdowns.</summary>
 	public static Sprite DropdownPopup { get { EnsureLoaded(); return _dropdownPopup; } }
@@ -53,7 +61,16 @@ public static class ScreenAssets {
 	public static Sprite ChevronUp   { get { EnsureLoaded(); return _chevronUp; } }
 
 	/// <summary>Downward triangle icon for dropdowns and step-scroll buttons.</summary>
-	public static Sprite ChevronDown { get { EnsureLoaded(); return _chevronDown; } }
+	public static Sprite ChevronDown  { get { EnsureLoaded(); return _chevronDown; } }
+
+	/// <summary>Left-pointing triangle icon for navigation back buttons.</summary>
+	public static Sprite ChevronLeft  { get { EnsureLoaded(); return _chevronLeft; } }
+
+	/// <summary>Right-pointing triangle icon for navigation forward buttons.</summary>
+	public static Sprite ChevronRight { get { EnsureLoaded(); return _chevronRight; } }
+
+	/// <summary>House silhouette icon for Home navigation buttons.</summary>
+	public static Sprite Home         { get { EnsureLoaded(); return _home; } }
 
 	/// <summary>Diagonal cross icon for clear buttons.</summary>
 	public static Sprite ClearCross      { get { EnsureLoaded(); return _clearCross; } }
@@ -70,6 +87,9 @@ public static class ScreenAssets {
 	/// <summary>Anti-aliased hollow white circle ring sprite for pulsing pings and map markers.</summary>
 	public static Sprite CircleRing      { get { EnsureLoaded(); return _circleRing; } }
 
+	/// <summary>Soft feathered radial white glow sprite for subtle icon backlights.</summary>
+	public static Sprite RadialGlow      { get { EnsureLoaded(); return _radialGlow; } }
+
 	/// <summary>
 	/// Shared PBR transparent matte LCD glass material rendered in front of WorldSpace console screens
 	/// so scene lighting and reflections produce a soft anti-glare sheen over the UI.
@@ -83,7 +103,13 @@ public static class ScreenAssets {
 		}
 	}
 
+	/// <summary>
+	/// Creates the shared premultiplied-alpha PBR material used by <see cref="ScreenGlassOverlay"/>.
+	/// </summary>
 	private static Material CreateMatteLcdMaterial() {
+		if (UiPrimitives.IsHeadless) {
+			return null;
+		}
 		Shader shader = Shader.Find("Standard");
 		if (shader == null) {
 			return null;
@@ -94,8 +120,8 @@ public static class ScreenAssets {
 			hideFlags = HideFlags.HideAndDontSave
 		};
 
-		// Standard Transparent mode (premultiplied alpha): keeps physical Fresnel/specular
-		// reflections at full strength while keeping diffuse tint barely perceptible (5% alpha).
+		// Standard Transparent mode (premultiplied alpha): dark smoked base tint prevents milky
+		// diffuse washout in bright rooms while keeping subtle matte anti-glare specular sheen.
 		mat.SetFloat("_Mode", 3f);
 		mat.SetInt("_SrcBlend", (int)BlendMode.One);
 		mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
@@ -105,9 +131,9 @@ public static class ScreenAssets {
 		mat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
 		mat.renderQueue = 3050;
 
-		mat.SetColor("_Color", new Color(0.80f, 0.85f, 0.90f, 0.05f));
-		mat.SetFloat("_Metallic", 0.04f);
-		mat.SetFloat("_Glossiness", 0.62f);
+		mat.SetColor("_Color", new Color(0.08f, 0.09f, 0.11f, 0.04f));
+		mat.SetFloat("_Metallic", 0.02f);
+		mat.SetFloat("_Glossiness", 0.42f);
 		return mat;
 	}
 
@@ -125,6 +151,8 @@ public static class ScreenAssets {
 			32, 32, radius: 2, borderWidth: 2, ScreenTheme.PanelFill, ScreenTheme.PanelBorder);
 		_framedWell = ProceduralSprites.CreateRounded(
 			32, 32, radius: 2, borderWidth: 1, ScreenTheme.WellFill, ScreenTheme.PanelBorder);
+		_focusBorder = ProceduralSprites.CreateRounded(
+			32, 32, radius: 2, borderWidth: 2, Color.clear, Color.white);
 		_dropdownPopup = ProceduralSprites.CreateRounded(
 			32, 32, radius: 4, borderWidth: 1, ScreenTheme.DropdownPopupFill, ScreenTheme.PanelBorder);
 		_padFill = ProceduralSprites.CreateRounded(48, 48, radius: 8, borderWidth: 0, Color.white, Color.clear);
@@ -133,11 +161,15 @@ public static class ScreenAssets {
 
 		_chevronUp = ProceduralSprites.CreateTriangleUp(28);
 		_chevronDown = ProceduralSprites.CreateTriangleDown(28);
+		_chevronLeft = ProceduralSprites.CreateTriangleLeft(28);
+		_chevronRight = ProceduralSprites.CreateTriangleRight(28);
+		_home = ProceduralSprites.CreateHome(32);
 		_clearCross = ProceduralSprites.CreateCross(24);
 		_settingsGear = ProceduralSprites.CreateGear(28);
 		_trashCan = ProceduralSprites.CreateTrashCan(28);
 		_circleFill = ProceduralSprites.CreateCircle(96);
 		_circleRing = ProceduralSprites.CreateCircleRing(96, thickness: 4f);
+		_radialGlow = ProceduralSprites.CreateRadialGlow(64);
 
 		_loaded = true;
 	}

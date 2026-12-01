@@ -40,7 +40,7 @@ public static class ScrollAreaBuilder {
 		layoutElement.flexibleWidth = 1f;
 
 		RectTransform viewport = UiPrimitives.CreateScrollViewport(
-			frame.transform, new Vector2(12f, 12f), new Vector2(-26f, -12f));
+			frame.transform, new Vector2(12f, 12f), new Vector2(-12f, -12f));
 
 		GameObject contentObject = UiPrimitives.CreateChild(
 			viewport, "Content", typeof(RectTransform), typeof(ContentSizeFitter));
@@ -78,9 +78,17 @@ public static class ScrollAreaBuilder {
 		cues.TopCueImage = topCue;
 		cues.BottomCueImage = bottomCue;
 
+		ScrollGutterAutoLayout autoLayout = frame.AddComponent<ScrollGutterAutoLayout>();
+		autoLayout.Scroll = scrollRect;
+		autoLayout.CollapsedRightOffset = -12f;
+		autoLayout.ExpandedRightOffset = -26f;
+
 		return (scrollRect, content, viewport);
 	}
 
+	/// <summary>
+	/// Creates a right-anchored vertical scrollbar styled with the modal scroll theme.
+	/// </summary>
 	internal static Scrollbar CreateVerticalScrollbar(Transform parent, float width, float inset) =>
 		UiPrimitives.CreateVerticalScrollbar(
 			parent, width, inset,
@@ -88,6 +96,9 @@ public static class ScrollAreaBuilder {
 			UiAssets.ScrollbarHandle, UiTheme.ScrollbarHandleColors
 		);
 
+	/// <summary>
+	/// Creates an edge-anchored overflow fade overlay at the top or bottom of a scroll frame.
+	/// </summary>
 	private static Image CreateScrollCue(Transform parent, string name, Sprite sprite, bool isTop) {
 		GameObject child = UiPrimitives.CreateChild(
 			parent, name, typeof(RectTransform), typeof(Image), typeof(LayoutElement));

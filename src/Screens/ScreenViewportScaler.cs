@@ -87,7 +87,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	}
 
 	private void LateUpdate() {
-		if (Application.isBatchMode) return;
+		if (UiPrimitives.IsHeadless) return;
 
 		Vector3 lossy = transform.lossyScale;
 		Vector2 xy = new(lossy.x, lossy.y);
@@ -96,6 +96,9 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Ensures the enclosing <see cref="Canvas"/> enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> for TMP SDF shaders.
+	/// </summary>
 	private void EnsureCanvasShaderChannels() {
 		Canvas canvas = GetComponentInParent<Canvas>();
 		if (canvas != null) {
@@ -103,6 +106,9 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		}
 	}
 
+	/// <summary>
+	/// Recomputes virtual viewport dimensions, uniform scale, and bezel overlays from the host screen bounds.
+	/// </summary>
 	internal void UpdateViewportScale() {
 		if (Viewport == null || ReferenceSize <= 1f || transform is not RectTransform rootRect) {
 			return;
@@ -194,7 +200,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		}
 
 		float multiplier = (38f / targetRadius) * ppuScale;
-		Sprite rounded = ScreenAssets.RoundedSurface;
+		Sprite rounded = UiPrimitives.IsHeadless ? null : ScreenAssets.RoundedSurface;
 
 		ScreenBezelSurface[] surfaces = Viewport.GetComponentsInChildren<ScreenBezelSurface>(includeInactive: true);
 		for (int i = 0; i < surfaces.Length; i++) {
@@ -202,16 +208,16 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 				rect.offsetMin = new Vector2(insetX, insetY);
 				rect.offsetMax = new Vector2(-insetX, -insetY);
 			}
-			if (surfaces[i].TryGetComponent(out Image image) && image.sprite == rounded) {
+			if (rounded != null && surfaces[i].TryGetComponent(out Image image) && image.sprite == rounded) {
 				image.pixelsPerUnitMultiplier = multiplier;
 			}
 		}
 
-		bool showGlass = !Application.isBatchMode
+		bool showGlass = !UiPrimitives.IsHeadless
 			&& canvas != null
 			&& canvas.renderMode == RenderMode.WorldSpace
-			&& PhysicalSizeMeters.x > 0.05f && PhysicalSizeMeters.x < 10f
-			&& PhysicalSizeMeters.y > 0.05f && PhysicalSizeMeters.y < 10f;
+			&& PhysicalSizeMeters.x > 0.02f && PhysicalSizeMeters.x < 10f
+			&& PhysicalSizeMeters.y > 0.02f && PhysicalSizeMeters.y < 10f;
 		float glassW = Mathf.Max(1f, virtualSize.x - 2f * insetX);
 		float glassH = Mathf.Max(1f, virtualSize.y - 2f * insetY);
 		ScreenGlassOverlay[] glassOverlays = Viewport.GetComponentsInChildren<ScreenGlassOverlay>(includeInactive: true);
