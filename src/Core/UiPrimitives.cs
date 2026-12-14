@@ -40,7 +40,11 @@ public static class UiPrimitives {
 	public static void ClearChildren(Transform parent) {
 		if (parent == null) return;
 		for (int i = parent.childCount - 1; i >= 0; i--) {
-			UnityEngine.Object.Destroy(parent.GetChild(i).gameObject);
+			Transform child = parent.GetChild(i);
+			// Deactivate and detach before deferred Destroy so same-frame repopulation never flashes doubled rows.
+			child.gameObject.SetActive(false);
+			child.SetParent(null, worldPositionStays: false);
+			UnityEngine.Object.Destroy(child.gameObject);
 		}
 	}
 
@@ -170,6 +174,19 @@ public static class UiPrimitives {
 	}
 
 	/// <summary>
+	/// Locks a <see cref="LayoutElement"/> to a fixed width with optional flexible height.
+	/// </summary>
+	public static LayoutElement SetFixedWidth(LayoutElement layoutElement, float width, float? flexibleHeight = null) {
+		layoutElement.preferredWidth = width;
+		layoutElement.minWidth = width;
+		layoutElement.flexibleWidth = 0f;
+		if (flexibleHeight.HasValue) {
+			layoutElement.flexibleHeight = flexibleHeight.Value;
+		}
+		return layoutElement;
+	}
+
+	/// <summary>
 	/// Locks a <see cref="LayoutElement"/> to a fixed height with optional flexible width.
 	/// </summary>
 	public static LayoutElement SetFixedHeight(LayoutElement layoutElement, float height, float? flexibleWidth = null) {
@@ -180,6 +197,18 @@ public static class UiPrimitives {
 			layoutElement.flexibleWidth = flexibleWidth.Value;
 		}
 		return layoutElement;
+	}
+
+	/// <summary>
+	/// Assigns <paramref name="text"/> to <paramref name="label"/> only when it differs from the
+	/// current value, avoiding unnecessary TMP mesh rebuilds on polled UI.
+	/// </summary>
+	public static void SetTextIfChanged(TMP_Text label, string text) {
+		if (label == null) return;
+		string next = text ?? string.Empty;
+		if (!string.Equals(label.text, next, StringComparison.Ordinal)) {
+			label.text = next;
+		}
 	}
 
 	/// <summary>
@@ -423,5 +452,44 @@ public static class UiPrimitives {
 
 		ConfigureButton(cell.GetComponent<Button>(), border, ColorBlock.defaultColorBlock, onClick);
 		return border;
+	}
+
+	/// <summary>
+	/// Creates a container slot with a child <see cref="RawImage"/> locked to <paramref name="aspectRatio"/>
+	/// via <see cref="AspectRatioFitter"/> (<see cref="AspectRatioFitter.AspectMode.FitInParent"/>).
+	/// Separating the slot from the image keeps icons undistorted on wide/tall consoles while
+	/// allowing <c>localScale</c> animations on <c>imageRect</c> without fighting the fitter.
+	/// </summary>
+	public static (RectTransform slot, RectTransform imageRect, RawImage image) CreateAspectRawImageSlot(
+		Transform parent,
+		string name,
+		float aspectRatio = 1f
+	) {
+		GameObject slotGo = CreateChild(parent, name + "Slot", typeof(RectTransform));
+		RectTransform slot = slotGo.GetComponent<RectTransform>();
+		slot.offsetMin = Vector2.zero;
+		slot.offsetMax = Vector2.zero;
+
+		GameObject imgGo = CreateChild(slotGo.transform, name, typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+		RectTransform imgRect = imgGo.GetComponent<RectTransform>();
+		StretchFull(imgRect);
+
+		AspectRatioFitter arf = imgGo.GetComponent<AspectRatioFitter>();
+		arf.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+		arf.aspectRatio = aspectRatio > 0.001f ? aspectRatio : 1f;
+
+		RawImage img = imgGo.GetComponent<RawImage>();
+		img.raycastTarget = false;
+		return (slot, imgRect, img);
+	}
+
+	/// <summary>
+	/// Applies Cover UV cropping to <paramref name="image"/> for a viewport of aspect ratio <paramref name="viewAspect"/>.
+	/// </summary>
+	public static void ApplyCoverUv(RawImage image, float viewAspect) {
+		if (image == null || image.texture == null || image.texture.height <= 0) return;
+		float texAspect = (float)image.texture.width / image.texture.height;
+		var (x, y, w, h) = ScreenAspectClassifier.ComputeCoverUv(viewAspect, texAspect);
+		image.uvRect = new Rect(x, y, w, h);
 	}
 }

@@ -131,7 +131,7 @@ public static class UiAssets {
 	/// Called automatically on first access to any sprite property.
 	/// </summary>
 	public static void EnsureLoaded() {
-		if (_loaded && _panelSurface != null) {
+		if (UiPrimitives.IsHeadless || (_loaded && _panelSurface != null)) {
 			return;
 		}
 
@@ -174,5 +174,44 @@ public static class UiAssets {
 		_searchIcon = ProceduralSprites.CreateSearchIcon(32);
 
 		_loaded = true;
+	}
+
+	/// <summary>
+	/// Destroys all procedurally generated UI sprites and textures so they are rebuilt cleanly on next use.
+	/// </summary>
+	public static void Reset() {
+		DestroySprite(ref _panelSurface);
+		DestroySprite(ref _buttonSurface);
+		DestroySprite(ref _primaryButtonSurface);
+		DestroySprite(ref _positiveButtonSurface);
+		DestroySprite(ref _recessedSurface);
+		DestroySprite(ref _dropdownPopupSurface);
+		DestroySprite(ref _windowShadow);
+		DestroySprite(ref _tabFill);
+		DestroySprite(ref _controlFill);
+		DestroySprite(ref _accentOutline);
+		DestroySprite(ref _selectionOutline);
+		DestroySprite(ref _tileRim);
+		DestroySprite(ref _roundedMask);
+		DestroySprite(ref _topScrollCue);
+		DestroySprite(ref _bottomScrollCue);
+		DestroySprite(ref _scrollbarTrack);
+		DestroySprite(ref _scrollbarHandle);
+		DestroySprite(ref _sliderTrack);
+		DestroySprite(ref _sliderFill);
+		DestroySprite(ref _sliderHandle);
+		DestroySprite(ref _sliderValuePill);
+		DestroySprite(ref _checkmark);
+		DestroySprite(ref _chevronDown);
+		DestroySprite(ref _searchIcon);
+		_loaded = false;
+	}
+
+	private static void DestroySprite(ref Sprite sprite) {
+		if (sprite == null) return;
+		Texture2D tex = sprite.texture;
+		UnityEngine.Object.Destroy(sprite);
+		if (tex != null) UnityEngine.Object.Destroy(tex);
+		sprite = null;
 	}
 }

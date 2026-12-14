@@ -21,5 +21,6 @@
 		<Compile Include="../src/Core/UiTextFormatter.cs" Link="Source/UiTextFormatter.cs" />
 		<Compile Include="../src/Core/PixelDrawing.cs" Link="Source/PixelDrawing.cs" />
 		<Compile Include="../src/Screens/ScreenInlineTextOps.cs" Link="Source/ScreenInlineTextOps.cs" />
+		<Compile Include="../src/Screens/InlineTextEditorState.cs" Link="Source/InlineTextEditorState.cs" />
 	</ItemGroup>
 </Project>

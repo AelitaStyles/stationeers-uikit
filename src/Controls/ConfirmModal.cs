@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace Stationeers.UiKit;
 
 /// <summary>
-/// Reusable UIKit confirmation and choice modal supporting 1–3 buttons, nested dialogue stacks,
+/// Reusable UIKit confirmation and choice modal supporting 1-3 buttons, nested dialogue stacks,
 /// optional Escape dismissal, and caller-defined lifecycle hooks.
 /// </summary>
 public sealed class ConfirmModal : ModalWindowBase {

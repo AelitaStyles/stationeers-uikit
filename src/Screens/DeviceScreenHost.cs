@@ -1,0 +1,407 @@
+// Copyright (c) 2026 Aelita Styles
+// SPDX-License-Identifier: MIT
+
+using System;
+using System.Collections.Generic;
+using Assets.Scripts.Objects;
+using Assets.Scripts.UI;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Stationeers.UiKit;
+
+/// <summary>
+/// Resolved local-space mount pose and physical dimensions for a flush WorldSpace device screen.
+/// </summary>
+public readonly struct ScreenSurfacePose {
+	/// <summary>Local position relative to the host device's root transform.</summary>
+	public readonly Vector3 LocalPosition;
+
+	/// <summary>Local rotation relative to the host device's root transform (Canvas +Z points into the screen).</summary>
+	public readonly Quaternion LocalRotation;
+
+	/// <summary>Physical screen width in metres.</summary>
+	public readonly float WidthMeters;
+
+	/// <summary>Physical screen height in metres.</summary>
+	public readonly float HeightMeters;
+
+	/// <summary><c>true</c> when a valid screen surface was resolved.</summary>
+	public readonly bool IsValid;
+
+	/// <summary>
+	/// Initialises a resolved device screen surface pose.
+	/// </summary>
+	public ScreenSurfacePose(Vector3 localPosition, Quaternion localRotation, float widthMeters, float heightMeters) {
+		LocalPosition = localPosition;
+		LocalRotation = localRotation;
+		WidthMeters = widthMeters;
+		HeightMeters = heightMeters;
+		IsValid = widthMeters > 0.02f && heightMeters > 0.02f;
+	}
+}
+
+/// <summary>
+/// Reusable WorldSpace UIKit screen host mounted flush onto an arbitrary device or structure's
+/// physical display surface (such as a printer monitor, appliance panel, or handheld tool screen).
+/// Manages <see cref="Canvas"/>, <see cref="CanvasScaler"/>, <see cref="GraphicRaycaster"/>,
+/// surface-normal pose resolution, and physical scaling.
+/// </summary>
+public sealed partial class DeviceScreenHost {
+	private const float ColliderForwardMeters = 0.036f;
+	private const float ColliderBackMeters = 0.008f;
+
+	private static readonly Dictionary<Collider, DeviceScreenHost> ActiveHostsByCollider = new();
+
+	/// <summary>
+	/// Clears the static collider-to-host lookup table (typically on <c>WorldManager.ClearWorld</c>).
+	/// </summary>
+	public static void Reset() {
+		ActiveHostsByCollider.Clear();
+	}
+
+	private bool _isAlive = true;
+	private Image _backdropImage;
+	private Thing _lodOwner;
+	private bool _lodRegistered;
+	private bool _desiredActive = true;
+
+	/// <summary>Root GameObject carrying the WorldSpace <see cref="Canvas"/>.</summary>
+	public GameObject Root { get; private set; }
+
+	/// <summary>Owning device or structure transform used to anchor <see cref="MyGraphicsRaycaster"/>.</summary>
+	public Transform HostTransform { get; private set; }
+
+	/// <summary>WorldSpace <see cref="Canvas"/> hosted inside <see cref="Root"/>.</summary>
+	public Canvas Canvas { get; private set; }
+
+	/// <summary><see cref="RectTransform"/> of <see cref="Canvas"/>.</summary>
+	public RectTransform CanvasRect { get; private set; }
+
+	/// <summary>Pointer raycaster (<see cref="MyGraphicsRaycaster"/>) for direct 3D crosshair clicks.</summary>
+	public MyGraphicsRaycaster Raycaster { get; private set; }
+
+	/// <summary>Thin surface collider paired with <see cref="InWorldUIScreen"/> so <see cref="Assets.Scripts.CursorManager"/> routes crosshair clicks onto this screen.</summary>
+	public BoxCollider ScreenCollider { get; private set; }
+
+	/// <summary>Inner layout container created by <see cref="ScreenBuilder.Create"/>.</summary>
+	public RectTransform Content { get; private set; }
+
+	/// <summary>Viewport scaler managing virtual density across small and large device panels.</summary>
+	public ScreenViewportScaler Scaler { get; private set; }
+
+	/// <summary>Virtual reference height in UI units.</summary>
+	public float ReferenceHeight { get; private set; }
+
+	/// <summary><c>true</c> while the host's root canvas GameObject is alive.</summary>
+	public bool IsValid => _isAlive && Root != null;
+
+	/// <summary><c>true</c> while this screen is registered with and actively managed by Interactive Screen LOD.</summary>
+	public bool IsManagedByScreenLod => _lodRegistered && ScreenLodBridge.IsActive;
+
+	/// <summary>Logical active state requested via <see cref="SetActive"/>.</summary>
+	public bool IsDesiredActive => _desiredActive;
+
+	/// <summary>
+	/// Creates a new <see cref="DeviceScreenHost"/> parented under <paramref name="parent"/>,
+	/// or returns <c>null</c> on headless server builds.
+	/// Pass <paramref name="interactive"/> = <c>false</c> for read-only displays (such as analyser LCDs)
+	/// so no <see cref="MyGraphicsRaycaster"/>, <see cref="BoxCollider"/>, or <see cref="InWorldUIScreen"/>
+	/// is attached to intercept clicks on nearby switches or colliders.
+	/// </summary>
+	public static DeviceScreenHost Create(
+		Transform parent,
+		string name = "StationeersUiKit_DeviceScreen",
+		ScreenStyle style = ScreenStyle.Terminal,
+		float referenceHeight = 250f,
+		float dynamicPixelsPerUnit = 4f,
+		ScreenScaleMode scaleMode = ScreenScaleMode.PhysicalDensity,
+		float pixelsPerMeter = 920f,
+		bool interactive = true
+	) {
+		if (UiPrimitives.IsHeadless) return null;
+		if (parent == null) {
+			throw new ArgumentNullException(nameof(parent));
+		}
+
+		GameObject canvasRoot = interactive
+			? new(
+				name ?? "StationeersUiKit_DeviceScreen",
+				typeof(RectTransform),
+				typeof(Canvas),
+				typeof(CanvasScaler),
+				typeof(MyGraphicsRaycaster),
+				typeof(BoxCollider),
+				typeof(InWorldUIScreen)
+			)
+			: new(
+				name ?? "StationeersUiKit_DeviceScreen",
+				typeof(RectTransform),
+				typeof(Canvas),
+				typeof(CanvasScaler)
+			);
+		canvasRoot.layer = parent.gameObject.layer;
+		canvasRoot.transform.SetParent(parent, worldPositionStays: false);
+
+		Canvas canvas = canvasRoot.GetComponent<Canvas>();
+		canvas.renderMode = RenderMode.WorldSpace;
+		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+
+		CanvasScaler scaler = canvasRoot.GetComponent<CanvasScaler>();
+		scaler.dynamicPixelsPerUnit = dynamicPixelsPerUnit;
+
+		float unitScale = 1f / Mathf.Max(1f, referenceHeight);
+		MyGraphicsRaycaster raycaster = null;
+		BoxCollider screenCollider = null;
+		if (interactive) {
+			raycaster = canvasRoot.GetComponent<MyGraphicsRaycaster>();
+			raycaster.enabled = true;
+
+			screenCollider = canvasRoot.GetComponent<BoxCollider>();
+			screenCollider.isTrigger = true;
+			ConfigureColliderDepth(screenCollider, referenceHeight, referenceHeight, unitScale);
+		}
+		RectTransform canvasRect = canvasRoot.GetComponent<RectTransform>();
+		canvasRect.pivot = new Vector2(0.5f, 0.5f);
+		canvasRect.sizeDelta = new Vector2(referenceHeight, referenceHeight);
+		canvasRect.localScale = new Vector3(unitScale, unitScale, unitScale);
+
+		var (screenRoot, content) = ScreenBuilder.Create(
+			"DeviceTerminal",
+			style,
+			referenceSize: referenceHeight,
+			parent: canvasRoot.transform,
+			scaleMode: scaleMode
+		);
+		ScreenViewportScaler viewportScaler = screenRoot.GetComponent<ScreenViewportScaler>();
+		if (viewportScaler != null && pixelsPerMeter > 1f) {
+			viewportScaler.PixelsPerMeter = pixelsPerMeter;
+			viewportScaler.UpdateViewportScale();
+		}
+
+		Thing ownerThing = parent.GetComponentInParent<Thing>();
+		Transform hostTransform = ownerThing != null ? ownerThing.ThingTransform : parent;
+		Transform backdropTf = content != null ? content.Find("Backdrop") : null;
+		Image backdropImage = backdropTf != null ? backdropTf.GetComponent<Image>() : null;
+
+		DeviceScreenHost host = new() {
+			Root = canvasRoot,
+			HostTransform = hostTransform,
+			Canvas = canvas,
+			CanvasRect = canvasRect,
+			Raycaster = raycaster,
+			ScreenCollider = screenCollider,
+			Content = content,
+			Scaler = viewportScaler,
+			ReferenceHeight = referenceHeight,
+			_backdropImage = backdropImage
+		};
+		if (screenCollider != null) {
+			ActiveHostsByCollider[screenCollider] = host;
+		}
+		return host;
+	}
+
+	/// <summary>
+	/// Positions and scales the WorldSpace canvas to sit flush inside <paramref name="pose"/>.
+	/// </summary>
+	public void ApplyPose(ScreenSurfacePose pose, float minAspect = 0.75f, float maxAspect = 2.2f) {
+		if (!IsValid || !pose.IsValid) return;
+
+		CanvasRect.localPosition = pose.LocalPosition;
+		CanvasRect.localRotation = pose.LocalRotation;
+
+		float aspect = Mathf.Clamp(pose.WidthMeters / Mathf.Max(0.02f, pose.HeightMeters), minAspect, maxAspect);
+		float virtualWidth = ReferenceHeight * aspect;
+		CanvasRect.sizeDelta = new Vector2(virtualWidth, ReferenceHeight);
+
+		float scale = pose.HeightMeters / Mathf.Max(1f, ReferenceHeight);
+		CanvasRect.localScale = new Vector3(scale, scale, scale);
+		if (ScreenCollider != null) {
+			ConfigureColliderDepth(ScreenCollider, virtualWidth, ReferenceHeight, scale);
+		}
+		Scaler?.UpdateViewportScale();
+		LayoutRebuilder.ForceRebuildLayoutImmediate(CanvasRect);
+		NotifyScreenLodDirty();
+	}
+
+	/// <summary>
+	/// Sizes <paramref name="collider"/> across the virtual screen face while projecting its trigger
+	/// volume forward along <c>-Z</c> (outward screen normal) so recessed bezel monitors clear any
+	/// coarse hull <see cref="BoxCollider"/> on the host structure.
+	/// </summary>
+	private static void ConfigureColliderDepth(BoxCollider collider, float virtualWidth, float virtualHeight, float scale) {
+		float safeScale = Mathf.Max(0.0001f, scale);
+		float depthUnits = (ColliderForwardMeters + ColliderBackMeters) / safeScale;
+		float centerZ = -(ColliderForwardMeters - ColliderBackMeters) * 0.5f / safeScale;
+		collider.center = new Vector3(0f, 0f, centerZ);
+		collider.size = new Vector3(virtualWidth, virtualHeight, depthUnits);
+	}
+
+	/// <summary>
+	/// Registers this screen host with Interactive Screen LOD via <see cref="ScreenLodBridge"/>.
+	/// Safely no-ops and returns <c>false</c> when Interactive Screen LOD is not installed.
+	/// </summary>
+	public bool RegisterWithScreenLod(
+		Thing owner,
+		int profileKind = ScreenLodBridge.ProfileSmallDevice,
+		bool eventDriven = false,
+		Func<bool> canRender = null,
+		Func<bool> isPinnedLive = null,
+		bool aimGateRaycaster = true
+	) {
+		if (!IsValid || owner == null) {
+			return false;
+		}
+		_lodOwner = owner;
+		Func<bool> combinedCanRender = () => _isAlive && _desiredActive && (canRender == null || canRender());
+		_lodRegistered = ScreenLodBridge.RegisterCustomScreen(
+			owner,
+			Root,
+			aimGateRaycaster ? Raycaster : null,
+			profileKind,
+			eventDriven,
+			combinedCanRender,
+			isPinnedLive
+		);
+		return _lodRegistered;
+	}
+
+	/// <summary>
+	/// Notifies Interactive Screen LOD that this screen's contents, pose, or visibility changed.
+	/// </summary>
+	public void NotifyScreenLodDirty() {
+		if (_lodRegistered && _lodOwner != null) {
+			ScreenLodBridge.NotifyDirty(_lodOwner);
+		}
+	}
+
+	/// <summary>
+	/// Shows or hides the screen root, disabling raycasting when hidden.
+	/// When managed by Interactive Screen LOD, updates logical visibility and lets Screen LOD
+	/// control live canvas vs proxy quad activation.
+	/// </summary>
+	public void SetActive(bool active) {
+		if (!IsValid) return;
+		bool changed = _desiredActive != active;
+		_desiredActive = active;
+
+		if (IsManagedByScreenLod) {
+			if (ScreenCollider != null) {
+				ScreenCollider.enabled = active;
+				if (active) {
+					ActiveHostsByCollider[ScreenCollider] = this;
+				} else {
+					ActiveHostsByCollider.Remove(ScreenCollider);
+				}
+			}
+			if (!active && Raycaster != null && Raycaster.enabled) {
+				Raycaster.enabled = false;
+			}
+			if (changed) {
+				NotifyScreenLodDirty();
+			}
+			return;
+		}
+
+		if (Root.activeSelf != active) {
+			Root.SetActive(active);
+		}
+		SetInteractive(active);
+	}
+
+	/// <summary>
+	/// Looks up an active, visible <see cref="DeviceScreenHost"/> owning <paramref name="collider"/>.
+	/// </summary>
+	public static bool TryGetActiveHost(Collider collider, out DeviceScreenHost host) {
+		if (collider != null && ActiveHostsByCollider.TryGetValue(collider, out DeviceScreenHost found)) {
+			if (found.IsValid && found.Root.activeInHierarchy && found.ScreenCollider != null && found.ScreenCollider.enabled) {
+				host = found;
+				return true;
+			}
+			if (!found.IsValid) {
+				ActiveHostsByCollider.Remove(collider);
+			}
+		}
+		host = null;
+		return false;
+	}
+
+	/// <summary>
+	/// Sets the tint colour of the built-in Console backdrop behind <see cref="Content"/>.
+	/// Pass <see cref="Color.clear"/> on monitors whose physical 3D bezel already forms the dark recess.
+	/// </summary>
+	public void SetBackdropColor(Color color) {
+		if (!IsValid || _backdropImage == null) return;
+		_backdropImage.color = color;
+	}
+
+	/// <summary>
+	/// Shows or hides the built-in Console backdrop behind <see cref="Content"/>.
+	/// </summary>
+	public void SetBackdropVisible(bool visible) {
+		if (!IsValid || _backdropImage == null) return;
+		if (_backdropImage.enabled != visible) {
+			_backdropImage.enabled = visible;
+		}
+	}
+
+	/// <summary>
+	/// Shows or hides the built-in <see cref="ScreenGlassOverlay"/> pane in front of <see cref="Content"/>.
+	/// Disable on read-only monochrome LCDs mounted over a vanilla mesh face to avoid a mismatched glass quad.
+	/// </summary>
+	public void SetGlassOverlayVisible(bool visible) {
+		if (!IsValid || Content == null) return;
+		Transform glassTf = Content.Find("LcdGlassOverlay");
+		if (glassTf != null && glassTf.gameObject.activeSelf != visible) {
+			glassTf.gameObject.SetActive(visible);
+		}
+	}
+
+	/// <summary>
+	/// Enables or disables direct 3D crosshair raycasting on this screen.
+	/// </summary>
+	public void SetInteractive(bool interactive) {
+		if (!IsValid) return;
+
+		if (Raycaster != null) {
+			Raycaster.enabled = interactive;
+		}
+		if (ScreenCollider != null) {
+			ScreenCollider.enabled = interactive;
+			if (interactive) {
+				ActiveHostsByCollider[ScreenCollider] = this;
+			} else {
+				ActiveHostsByCollider.Remove(ScreenCollider);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Destroys the mounted WorldSpace canvas and clears references.
+	/// </summary>
+	public void Destroy() {
+		_isAlive = false;
+		if (_lodRegistered && _lodOwner != null) {
+			ScreenLodBridge.Unregister(_lodOwner);
+		}
+		_lodRegistered = false;
+		_lodOwner = null;
+		if (ScreenCollider != null) {
+			ActiveHostsByCollider.Remove(ScreenCollider);
+		}
+		_backdropImage = null;
+		HostTransform = null;
+		if (Root != null) {
+			Object.Destroy(Root);
+		}
+		Root = null;
+		Canvas = null;
+		CanvasRect = null;
+		Raycaster = null;
+		ScreenCollider = null;
+		Content = null;
+		Scaler = null;
+	}
+}

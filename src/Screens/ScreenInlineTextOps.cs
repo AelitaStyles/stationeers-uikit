@@ -9,7 +9,7 @@ namespace Stationeers.UiKit;
 /// <summary>
 /// Pure text-navigation and input-sanitisation helpers shared by <see cref="ScreenInlineInput"/>.
 /// </summary>
-internal static class ScreenInlineTextOps {
+public static class ScreenInlineTextOps {
 	/// <summary>
 	/// Returns the character index of the start of the line containing <paramref name="pos"/>.
 	/// </summary>

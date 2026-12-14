@@ -216,6 +216,16 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		_dropdownWasOpen = HasOpenDropdown();
 	}
 
+	/// <summary>Returns <c>true</c> while this modal holds modal input focus.</summary>
+	public bool HasModalInput => IsModalInputAcquired;
+
+	/// <summary>
+	/// Closes this modal and releases its modal input lock. Override in subclasses that also hide a root GameObject.
+	/// </summary>
+	public virtual void CloseModal() {
+		ReleaseModalInput();
+	}
+
 	/// <summary>
 	/// Releases cursor lock and input state if the modal is destroyed while open.
 	/// </summary>
@@ -241,6 +251,17 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 		if (_sceneUnloadHooked) return;
 		SceneManager.sceneUnloaded += OnAnySceneUnloaded;
 		_sceneUnloadHooked = true;
+	}
+
+	/// <summary>
+	/// Unsubscribes static scene-unload hooks and releases any tracked modal references on plugin shutdown.
+	/// </summary>
+	public static void ShutdownStaticHooks() {
+		if (_sceneUnloadHooked) {
+			SceneManager.sceneUnloaded -= OnAnySceneUnloaded;
+			_sceneUnloadHooked = false;
+		}
+		_boundCancelKey = null;
 	}
 
 	/// <summary>
@@ -416,7 +437,7 @@ public abstract class ModalWindowBase : MonoBehaviour, IModal {
 /// <summary>
 /// Reports open UIKit modals and <see cref="ScreenInlineInput"/> fields as active input windows so
 /// vanilla <c>KeyWrap.InvokeEvent</c> and <c>InventoryManager</c> slot/seat hotkey polling
-/// (<c>1</c>–<c>6</c>, <c>Shift+1</c> <c>!</c>, <c>[</c>/<c>]</c>, <c>V</c>) stay suppressed while typing,
+/// (<c>1</c>-<c>6</c>, <c>Shift+1</c> <c>!</c>, <c>[</c>/<c>]</c>, <c>V</c>) stay suppressed while typing,
 /// even when <see cref="Cursor.visible"/> is <c>false</c> on stationary WorldSpace screens.
 /// </summary>
 [HarmonyPatch]

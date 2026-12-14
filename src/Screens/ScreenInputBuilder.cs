@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Assets.Scripts.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Stationeers.UiKit;
@@ -37,7 +38,8 @@ public static class ScreenInputBuilder {
 		Transform parent,
 		IReadOnlyList<string> options,
 		Action<int> onChanged,
-		float height = 34f
+		float height = 34f,
+		float fontSize = 15f
 	) {
 		options ??= Array.Empty<string>();
 
@@ -49,18 +51,26 @@ public static class ScreenInputBuilder {
 			root.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white);
 		UiPrimitives.SetFixedHeight(root.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
 
-		TextMeshProUGUI caption = UiPrimitives.CreateLabel(root.transform, string.Empty, 15f, ScreenTheme.TextPrimary);
+		bool compact = fontSize <= 12.5f;
+		TextMeshProUGUI caption = UiPrimitives.CreateLabel(root.transform, string.Empty, fontSize, ScreenTheme.TextPrimary);
 		caption.enableWordWrapping = false;
 		caption.overflowMode = TextOverflowModes.Ellipsis;
 		caption.raycastTarget = false;
-		UiPrimitives.StretchFull(caption.rectTransform, new Vector2(10f, 2f), new Vector2(-28f, -2f));
+		UiPrimitives.StretchFull(
+			caption.rectTransform,
+			compact ? new Vector2(6f, 1f) : new Vector2(10f, 2f),
+			compact ? new Vector2(-20f, -1f) : new Vector2(-28f, -2f)
+		);
 
 		UiPrimitives.CreateAnchoredIcon(
-			root.transform, "Chevron", anchorX: 1f, xOffset: -10f, size: 10f, ScreenAssets.ChevronDown, ScreenTheme.TextMuted);
+			root.transform, "Chevron", anchorX: 1f, xOffset: compact ? -8f : -10f, size: compact ? 8f : 10f, ScreenAssets.ChevronDown, ScreenTheme.TextMuted);
 
 		var (templateRect, itemLabel) = CreateDropdownTemplate(root.transform, options.Count);
+		if (itemLabel != null) {
+			itemLabel.fontSize = fontSize;
+		}
 
-		TMP_Dropdown dropdown = root.AddComponent<TMP_Dropdown>();
+		ScreenDropdown dropdown = root.AddComponent<ScreenDropdown>();
 		dropdown.navigation = UiPrimitives.NoNavigation;
 		dropdown.alphaFadeSpeed = 0f;
 		dropdown.targetGraphic = background;
@@ -68,6 +78,7 @@ public static class ScreenInputBuilder {
 		dropdown.captionText = caption;
 		dropdown.itemText = itemLabel;
 		dropdown.template = templateRect;
+		dropdown.MinPopupWidth = fontSize <= 12.5f ? 130f : 0f;
 
 		List<TMP_Dropdown.OptionData> optionData = new(options.Count);
 		for (int i = 0; i < options.Count; i++) {
@@ -516,95 +527,68 @@ public static class ScreenInputBuilder {
 		template.SetActive(false);
 		return (templateRect, itemLabel);
 	}
+
+	/// <summary>
+	/// Closes any open <see cref="TMP_Dropdown"/> popups descended from <paramref name="root"/>.
+	/// </summary>
+	public static void DismissOpenDropdownsUnder(Transform root) {
+		if (root == null) return;
+		ScreenDropdown[] dropdowns = root.GetComponentsInChildren<ScreenDropdown>(includeInactive: false);
+		for (int i = 0; i < dropdowns.Length; i++) {
+			ScreenDropdown dd = dropdowns[i];
+			if (dd != null && dd.IsExpanded) {
+				dd.Hide();
+			}
+		}
+	}
+
+	/// <summary>
+	/// Creates an inline-editable title slot (<see cref="TextMeshProUGUI"/> swapped with a
+	/// <see cref="ScreenInlineInput"/> when editing) paired with a <c>RENAME</c> / <c>SAVE</c> toggle button.
+	/// </summary>
+	public static ScreenInlineRename CreateInlineRename(
+		Transform parent,
+		Action<string> onCommit,
+		string placeholder = "Name...",
+		float titleFontSize = 15f,
+		float inputHeight = 28f,
+		float inputFontSize = 13f,
+		int maxLength = 32,
+		float buttonWidth = 68f,
+		float buttonHeight = 26f,
+		bool unlockCursorWhenFocused = false
+	) {
+		TextMeshProUGUI label = UiPrimitives.CreateLabel(
+			parent, "-", titleFontSize, ScreenTheme.TextPrimary, FontStyles.Bold);
+		label.enableWordWrapping = false;
+		label.overflowMode = TextOverflowModes.Ellipsis;
+		label.raycastTarget = false;
+		LayoutElement labelLe = label.gameObject.AddComponent<LayoutElement>();
+		labelLe.preferredWidth = 0f;
+		labelLe.flexibleWidth = 1f;
+
+		ScreenInlineRename controller = null;
+		ScreenInlineInput input = CreateInlineInput(
+			parent,
+			placeholder: placeholder,
+			initialValue: string.Empty,
+			onSubmitted: value => controller?.Commit(value),
+			height: inputHeight,
+			fontSize: inputFontSize,
+			unlockCursorWhenFocused: unlockCursorWhenFocused
+		);
+		input.MaxLength = maxLength;
+		input.SubmitOnBlur = true;
+		LayoutElement inputLe = input.GetComponent<LayoutElement>();
+		inputLe.preferredWidth = 0f;
+		inputLe.flexibleWidth = 1f;
+		input.gameObject.SetActive(false);
+
+		Button button = ScreenButtonBuilder.CreateCompactButton(
+			parent, "RENAME", () => controller?.Toggle(), width: buttonWidth, height: buttonHeight);
+
+		controller = new ScreenInlineRename(label, input, button, onCommit);
+		return controller;
+	}
 }
 
-/// <summary>
-/// Holds live value state for a <see cref="ScreenInputBuilder.CreatePrompt"/> control so
-/// network updates stay in sync and open modals auto-close if the screen is disabled or destroyed.
-/// </summary>
-internal sealed class ScreenPromptField : MonoBehaviour {
-	/// <summary>Visible value/placeholder label inside the prompt button.</summary>
-	public TextMeshProUGUI ValueLabel;
-
-	/// <summary>Optional backing inline input used when <see cref="ScreenInputBuilder.PreferInlineInput"/> is enabled.</summary>
-	public ScreenInlineInput InlineInput;
-
-	/// <summary>Current stored raw string value.</summary>
-	public string CurrentValue = string.Empty;
-
-	/// <summary>Placeholder text displayed when <see cref="CurrentValue"/> is empty.</summary>
-	public string Placeholder = string.Empty;
-
-	/// <summary>
-	/// Updates the stored value and refreshes the backing inline input or fallback label.
-	/// </summary>
-	public void SetValue(string value) {
-		CurrentValue = value ?? string.Empty;
-		if (InlineInput != null) {
-			InlineInput.SetValue(CurrentValue, notify: false);
-			return;
-		}
-		RefreshDisplay();
-	}
-
-	/// <summary>
-	/// Synchronises <see cref="CurrentValue"/> from an inline submit without re-entering <see cref="ScreenInlineInput"/>.
-	/// </summary>
-	public void SyncFromInline(string value) {
-		CurrentValue = value ?? string.Empty;
-	}
-
-	/// <summary>
-	/// Updates <see cref="ValueLabel"/> directly when no <see cref="InlineInput"/> is attached.
-	/// </summary>
-	public void RefreshDisplay() {
-		if (ValueLabel == null) return;
-		bool hasText = !string.IsNullOrEmpty(CurrentValue);
-		ValueLabel.text = hasText ? CurrentValue : Placeholder;
-		ValueLabel.color = hasText ? ScreenTheme.TextPrimary : ScreenTheme.TextMuted;
-		ValueLabel.fontStyle = hasText ? FontStyles.Normal : FontStyles.Italic;
-	}
-
-	private void OnDisable() => TextPromptModal.CloseIfOwner(this);
-
-	private void OnDestroy() => TextPromptModal.CloseIfOwner(this);
-}
-
-/// <summary>
-/// Flips a WorldSpace dropdown item's label ink between <see cref="ScreenTheme.TextDark"/> (selected
-/// on white highlight) and <see cref="ScreenTheme.TextPrimary"/> (unselected on dark slate).
-/// </summary>
-internal sealed class ScreenDropdownItemContrast : MonoBehaviour {
-	/// <summary>Dropdown option label whose ink colour flips on selection.</summary>
-	public TextMeshProUGUI Label;
-
-	private Toggle _toggle;
-
-	private void Awake() {
-		_toggle = GetComponent<Toggle>();
-		if (_toggle != null) {
-			_toggle.onValueChanged.AddListener(Apply);
-		}
-	}
-
-	private void OnEnable() {
-		if (_toggle != null) {
-			Apply(_toggle.isOn);
-		}
-	}
-
-	private void OnDestroy() {
-		if (_toggle != null) {
-			_toggle.onValueChanged.RemoveListener(Apply);
-		}
-	}
-
-	/// <summary>
-	/// Sets the option label ink to dark when selected or light when unselected.
-	/// </summary>
-	private void Apply(bool selected) {
-		if (Label != null) {
-			Label.color = selected ? ScreenTheme.TextDark : ScreenTheme.TextPrimary;
-		}
-	}
-}

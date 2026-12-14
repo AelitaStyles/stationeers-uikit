@@ -232,6 +232,40 @@ public static class ScreenButtonBuilder {
 	}
 
 	/// <summary>
+	/// Creates a compact flat terminal button suitable for tablet toolbars, tabs, and unit toggles.
+	/// </summary>
+	public static Button CreateCompactButton(
+		Transform parent,
+		string text,
+		Action onClick,
+		float width = -1f,
+		float height = 22f,
+		float fontSize = 11f,
+		ScreenVariant variant = ScreenVariant.Neutral
+	) {
+		Button btn = Create(parent, text, onClick, height: height, width: width, variant: variant);
+		TextMeshProUGUI label = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+		if (label != null) {
+			label.fontSize = fontSize;
+		}
+		if (width <= 0f) {
+			LayoutElement le = btn.GetComponent<LayoutElement>();
+			if (le != null) {
+				le.flexibleWidth = 1f;
+			}
+		}
+		return btn;
+	}
+
+	/// <summary>Updates a segmented filter/tab button's active visual state.</summary>
+	public static void SetSegmentedActive(Button button, bool active) {
+		if (button == null) {
+			return;
+		}
+		SetVariant(button, active ? ScreenVariant.Light : ScreenVariant.Neutral);
+	}
+
+	/// <summary>
 	/// Creates a Comms-style horizontal tab strip (can be placed directly inside a header row or panel).
 	/// </summary>
 	public static GameObject CreateTabBar(Transform parent, string name = "TabBar", float height = 30f) {
@@ -350,6 +384,7 @@ public static class ScreenButtonBuilder {
 		Transform iconTransform = iconButton.transform.Find("Icon");
 		if (iconTransform != null && iconTransform.TryGetComponent(out Image icon)) {
 			icon.sprite = iconSprite;
+			icon.enabled = iconSprite != null;
 		}
 	}
 

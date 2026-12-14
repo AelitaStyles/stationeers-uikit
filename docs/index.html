@@ -64,7 +64,7 @@
 						<tbody>
 							<tr>
 								<td data-label="Area">2D Modals</td>
-								<td data-label="Key types"><code><a href="./modals-controls.html#modal-window-base">ModalWindowBase</a></code>, <code><a href="./modals-controls.html#modal-builder">ModalBuilder</a></code>, <code><a href="./modals-controls.html#confirm-modal">ConfirmModal</a></code>, <code><a href="./modals-controls.html#text-prompt-modal">TextPromptModal</a></code></td>
+								<td data-label="Key types"><code><a href="./modals-controls.html#modal-window-base">ModalWindowBase</a></code>, <code><a href="./modals-controls.html#singleton-modal-host">SingletonModalHost&lt;T&gt;</a></code>, <code><a href="./modals-controls.html#modal-builder">ModalBuilder</a></code>, <code><a href="./modals-controls.html#confirm-modal">ConfirmModal</a></code>, <code><a href="./modals-controls.html#text-prompt-modal">TextPromptModal</a></code></td>
 								<td data-label="Reference"><a href="./modals-controls.html#modals">Modals &amp; Controls</a></td>
 							</tr>
 							<tr>
@@ -79,12 +79,12 @@
 							</tr>
 							<tr>
 								<td data-label="Area">WorldSpace Screens</td>
-								<td data-label="Key types"><code><a href="./screens.html#screen-builder">ScreenBuilder</a></code>, <code><a href="./screens.html#screen-layout">ScreenLayoutBuilder</a></code>, <code><a href="./screens.html#screen-display">ScreenDisplayBuilder</a></code>, <code>ScreenGauge</code>, <code><a href="./screens.html#screen-buttons">ScreenButtonBuilder</a></code>, <code><a href="./screens.html#screen-inputs">ScreenInputBuilder</a></code>, <code><a href="./screens.html#screen-inline-input">ScreenInlineInput</a></code>, <code><a href="./screens.html#screen-lists">ScreenListBuilder</a></code></td>
+								<td data-label="Key types"><code><a href="./screens.html#screen-builder">ScreenBuilder</a></code>, <code><a href="./screens.html#screen-layout">ScreenLayoutBuilder</a></code>, <code><a href="./screens.html#screen-display">ScreenDisplayBuilder</a></code>, <code>ScreenGauge</code>, <code><a href="./screens.html#screen-buttons">ScreenButtonBuilder</a></code>, <code><a href="./screens.html#screen-inputs">ScreenInputBuilder</a></code>, <code><a href="./screens.html#screen-inline-input">ScreenInlineInput</a></code>, <code><a href="./screens.html#inline-text-editor-state">InlineTextEditorState</a></code>, <code><a href="./screens.html#screen-lists">ScreenListBuilder</a></code></td>
 								<td data-label="Reference"><a href="./screens.html">WorldSpace Screens</a></td>
 							</tr>
 							<tr>
-								<td data-label="Area">Scaling, Tablets, Visors &amp; IK</td>
-								<td data-label="Key types"><code><a href="./screens.html#scaling-glass">ScreenViewportScaler</a></code>, <code>ScreenGlassOverlay</code>, <code><a href="./screens.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens.html#screen-theme-assets-audio">ScreenTheme</a></code>, <code>ScreenAssets</code>, <code>ScreenAudio</code></td>
+								<td data-label="Area">Hosts, Tablets, Visors, IK &amp; LOD</td>
+								<td data-label="Key types"><code><a href="./screens.html#circuitboard-screen-host">CircuitboardScreenHost</a></code>, <code><a href="./screens.html#suppressed-screen-state">SuppressedScreenState</a></code>, <code><a href="./screens.html#scaling-glass">ScreenViewportScaler</a></code>, <code>ScreenGlassOverlay</code>, <code><a href="./screens.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens.html#handheld-inspect-state">HandheldInspectState</a></code>, <code><a href="./screens.html#screen-lod-bridge">ScreenLodBridge</a></code>, <code><a href="./screens.html#screen-theme-assets-audio">ScreenTheme</a></code>, <code>PaintPaletteHelper</code>, <code>ScreenAssets</code>, <code>ScreenAudio</code></td>
 								<td data-label="Reference"><a href="./screens.html#scaling-glass">WorldSpace Screens</a></td>
 							</tr>
 						</tbody>
@@ -124,10 +124,15 @@
 				<div class="callout callout-tip">
 					<span class="callout-title">Headless dedicated servers</span>
 					<p>
-						<code>TextPromptModal.Show</code>, <code>UiAudio.Attach</code>, <code>ScreenAudio.Attach</code>,
+						<code>ModalBuilder.ResolveCanvasParent</code>, <code>UiAssets.EnsureLoaded</code>,
+						<code>ScreenAssets.EnsureLoaded</code>, <code>TextPromptModal.Show</code>,
+						<code>UiAudio.Attach</code>, <code>ScreenAudio.Attach</code>,
 						<code>ScreenGlassOverlay.SetVisible</code>, and <code>VisorOverlayHost.TryCreate</code> guard
-						against <code>GameManager.IsBatchMode</code>. Still skip building unnecessary UI hierarchies
-						when running in batch mode.
+						against <code>UiPrimitives.IsHeadless</code>. On world clear / plugin shutdown, call
+						<code>UiAssets.Reset()</code>, <code>ScreenAssets.Reset()</code>,
+						<code>DeviceScreenHost.Reset()</code>, <code>CircuitboardScreenHost.ClearSessionState()</code>,
+						<code>ScreenLodBridge.Reset()</code>, and <code>ModalWindowBase.ShutdownStaticHooks()</code>
+						as applicable.
 					</p>
 				</div>
 			</section>
@@ -215,7 +220,7 @@ public sealed class AirlockControlBoard : Circuitboard {
 			live, "CYCLE AIRLOCK", OnCycleClicked, ScreenVariant.Light);
 
 		// Screens[1]: Data-Disk configuration screen
-		var (_, setup) = ScreenBuilder.Mount(this, "SetupScreen", ScreenStyle.Setup);
+		var (_, setup) = ScreenBuilder.Mount(this, "SetupScreen", ScreenStyle.Terminal);
 		ScreenBuilder.CreateHeader(setup, "AIRLOCK SETUP");
 		var (_, listContent, _, _) = ScreenListBuilder.Create(setup);
 		ScreenListBuilder.CreateItem(listContent, "Active Vent", OnVentSelected, selected: true);
@@ -326,7 +331,7 @@ public sealed class AirlockControlBoard : Circuitboard {
 							<tr>
 								<td data-label="Gotcha">Fonts, shadows &amp; scrollbars</td>
 								<td data-label="Vanilla behaviour">
-									Copying <code>InputWindow.Instance.TitleText.fontSharedMaterial</code> onto 12–16 px text
+									Copying <code>InputWindow.Instance.TitleText.fontSharedMaterial</code> onto 12-16 px text
 									distorts glyphs with headline dilation. <code>ScrollbarVisibility.AutoHideAndExpandViewport</code>
 									zeroes viewport offsets every frame. uGUI children draw over parent images.
 								</td>

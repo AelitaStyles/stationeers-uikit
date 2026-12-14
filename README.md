@@ -7,17 +7,22 @@ Distributed as a source package ([StationeersUiKit.props](StationeersUiKit.props
 ## Features
 
 ### Gameplay Modals (`src/Controls/`)
-- **Vanilla styling**: Diagonal slate gradients, `1 px` bevel rims, feathered drop shadows, and recessed wells.
-- **Cursor & input**: `ModalWindowBase` implements `IModal`, unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses gameplay hotkeys, and handles Escape/Enter on key-up.
-- **Text entry & Markdown**: `InputFieldBuilder` clones Stationeers' live `InputWindow` fields for working carets and `Ctrl+V`; `TextPromptModal` provides single-line, multi-line, and live Markdown editing (`MarkdownLiveInput`).
-- **Builders**: `ModalBuilder`, `ButtonBuilder`, `InputFieldBuilder`, `DropdownBuilder`, `SliderBuilder`, `ScrollAreaBuilder`, `TileBuilder`, `TextPromptModal`.
+- **Vanilla styling**: Diagonal slate gradients, `1 px` bevel rims, feathered drop shadows, recessed wells, and semantic status text colours (`UiTheme.TextSuccess`, `TextWarning`, `TextDanger`).
+- **Cursor & input**: `ModalWindowBase` implements `IModal`, unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses gameplay hotkeys, and handles Escape/Enter on key-up. `SingletonModalHost<T>` wraps lazy `DontDestroyOnLoad` lifecycle and teardown boilerplate.
+- **Text entry & Markdown**: `InputFieldBuilder` clones Stationeers' live `InputWindow` fields for working carets and `Ctrl+V`; `TextPromptModal` provides single-line, multi-line, and live Markdown editing (`MarkdownLiveInput`); `ConfirmModal` provides stacked 1-3 button confirmation prompts.
+- **Builders**: `ModalBuilder`, `ButtonBuilder`, `InputFieldBuilder`, `DropdownBuilder`, `SliderBuilder`, `ScrollAreaBuilder`, `TileBuilder`, `ConfirmModal`, `TextPromptModal`, `SingletonModalHost<T>`.
 
 ### In-Game Screens (`src/Screens/`)
-- **Styles**: `ScreenStyle.Terminal` (matte charcoal, `2 px` steel panels, Comms-style tabs), `ScreenStyle.Console` (transparent root for 3D bezel, rounded LCD surfaces, PBR glass sheen, action pads, readouts, gauges), `ScreenStyle.Setup` (crimson Data-Disk setup backdrop).
+- **Styles**: `ScreenStyle.Terminal` (matte charcoal, `2 px` steel panels, Comms-style tabs and config screens), `ScreenStyle.Console` (transparent root for 3D bezel, rounded LCD surfaces, PBR glass sheen, action pads, readouts, gauges), plus `MonochromeLcdBuilder` for dark-ink-on-backlit-LCD device displays.
+- **Screen hosts & overlays**: `CircuitboardScreenHost` (dual live/config Console circuitboards with thread-safe `Motherboard` lookup), `DeviceScreenHost` & `DeviceScreenInputHooks` (flush screens on arbitrary structures/devices), `TabletScreenHost`, `HandheldInspectIk` & `HandheldInspectState`, `VisorOverlayHost` (3D helmet HUD), `SuppressedScreenState` (reversible vanilla UI suppression), `ScreenBootOverlay`, `ScreenKioskIdleView`, and `ScreenLodBridge` (zero-dependency reflection bridge to `InteractiveScreenLod`).
 - **Multi-size scaling**: `ScreenViewportScaler` adapts to Computers, Consoles, Laptops, Large Consoles (2x2 / 3x3), and Modular Consoles Reloaded (`FitReference` / `PhysicalDensity`, bezel calibration, `OnViewportResized`).
-- **3D crosshair controls**: Step-scrollable lists (`ScreenListBuilder`), `MyGraphicsRaycaster` dropdowns, `TextPromptModal` prompt fields, and colour swatch strips (`ScreenInputBuilder`).
-- **Markdown**: `UiTextFormatter` (`src/Core/`) converts lightweight Markdown (`# Heading`, `- bullet`, `**bold**`, `*italic*`) to TMP rich text.
-- **Builders**: `ScreenBuilder`, `ScreenDisplayBuilder`, `ScreenButtonBuilder`, `ScreenListBuilder`, `ScreenInputBuilder`.
+- **3D crosshair & inline controls**: Step-scrollable lists (`ScreenListBuilder`), `MyGraphicsRaycaster` dropdowns, `ScreenInlineInput` / `InlineTextEditorState` (direct 3D and HUD single-line editing), `TextPromptModal` prompt fields, `PaintPaletteHelper` (vanilla + Metallic Paints DLC colour swatches), and colour swatch strips (`ScreenInputBuilder`).
+- **Core utilities (`src/Core/`)**: `UiTextFormatter` (Markdown to TMP rich text), `PixelDrawing` (anti-aliased pixel/SDF primitives including `DrawRectOutline`), `ProceduralIconCanvas`, `UiAudio`, and `ScreenAudio`.
+- **Builders**: `ScreenBuilder`, `ScreenLayoutBuilder`, `ScreenDisplayBuilder` (readouts, gauges, stat tiles, `CreateStatCard`), `ScreenButtonBuilder` (action pads, tabs, `CreateCompactButton`, `SetSegmentedActive`), `ScreenListBuilder`, `ScreenInputBuilder`.
+
+### Teardown & Headless Safety
+- All UI builders, hosts, and asset caches guard against `UiPrimitives.IsHeadless`.
+- On `WorldManager.ClearWorld` / plugin shutdown, call `DeviceScreenHost.Reset()`, `CircuitboardScreenHost.ClearSessionState()`, `ScreenLodBridge.Reset()`, `UiAssets.Reset()`, `ScreenAssets.Reset()`, and `ModalWindowBase.ShutdownStaticHooks()` as appropriate.
 
 ## Usage
 
@@ -83,7 +88,7 @@ public sealed class MyCircuitboard : Circuitboard {
 		_cyclePad = ScreenButtonBuilder.CreateActionPad(live, "CYCLE AIRLOCK", OnCycleClicked, ScreenVariant.Light);
 
 		// Screens[1]: Setup screen
-		var (_, setup) = ScreenBuilder.Mount(this, "SetupScreen", ScreenStyle.Setup);
+		var (_, setup) = ScreenBuilder.Mount(this, "SetupScreen", ScreenStyle.Terminal);
 		ScreenBuilder.CreateHeader(setup, "AIRLOCK SETUP");
 		var (_, listContent, _, _) = ScreenListBuilder.Create(setup);
 		ScreenListBuilder.CreateItem(listContent, "Active Vent", OnVentClicked, selected: true);

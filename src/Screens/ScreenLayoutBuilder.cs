@@ -150,7 +150,8 @@ public static class ScreenLayoutBuilder {
 		float spacing = 5f,
 		string rowPrefix = "LinkRow",
 		Sprite icon = null,
-		Color? iconColor = null
+		Color? iconColor = null,
+		int columns = 2
 	) {
 		if (links == null || links.Count == 0) {
 			return;
@@ -159,9 +160,10 @@ public static class ScreenLayoutBuilder {
 		Sprite resolvedIcon = icon != null ? icon : ScreenAssets.ChevronRight;
 		Color resolvedIconColor = iconColor ?? ScreenTheme.TextMuted;
 
-		ScreenListBuilder.CreateTwoColumnGrid(
+		ScreenListBuilder.CreateMultiColumnGrid(
 			parent,
 			links,
+			columns: columns,
 			rowPrefix,
 			rowHeight: rowHeight,
 			spacing: spacing,
@@ -173,5 +175,219 @@ public static class ScreenLayoutBuilder {
 			},
 			maxItems: maxItems
 		);
+	}
+
+	/// <summary>
+	/// Creates a single-row screen header with an ellipsised left-aligned title and a right-aligned status badge.
+	/// </summary>
+	public static (TextMeshProUGUI title, TextMeshProUGUI badge) CreateBadgedHeader(
+		Transform parent,
+		string defaultTitle,
+		string defaultBadge,
+		float height = 28f,
+		float titleSize = 16f,
+		float badgeSize = 12f,
+		Color? badgeColor = null,
+		string rowName = "Header"
+	) {
+		GameObject header = ScreenBuilder.CreateRow(parent, rowName, height: height, spacing: 6f);
+
+		TextMeshProUGUI title = UiPrimitives.CreateLabel(
+			header.transform, defaultTitle, titleSize, ScreenTheme.TextPrimary, FontStyles.Bold);
+		title.enableWordWrapping = false;
+		title.overflowMode = TextOverflowModes.Ellipsis;
+		title.raycastTarget = false;
+		LayoutElement titleLe = title.gameObject.AddComponent<LayoutElement>();
+		titleLe.flexibleWidth = 1f;
+		titleLe.preferredHeight = height;
+
+		TextMeshProUGUI badge = UiPrimitives.CreateLabel(
+			header.transform, defaultBadge, badgeSize, badgeColor ?? ScreenTheme.TextMuted, FontStyles.Bold);
+		badge.alignment = TextAlignmentOptions.MidlineRight;
+		badge.enableWordWrapping = false;
+		badge.raycastTarget = false;
+		LayoutElement badgeLe = badge.gameObject.AddComponent<LayoutElement>();
+		badgeLe.preferredHeight = height;
+
+		return (title, badge);
+	}
+
+	/// <summary>
+	/// Creates a flexible recessed framed well that expands to fill remaining horizontal and vertical space.
+	/// </summary>
+	public static GameObject CreateWell(
+		Transform parent,
+		string name,
+		bool verticalLayout = false,
+		int padding = 14,
+		float spacing = 4f
+	) {
+		GameObject well = verticalLayout
+			? UiPrimitives.CreateChild(
+				parent, name, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement))
+			: UiPrimitives.CreateChild(
+				parent, name, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+
+		UiPrimitives.ConfigureSlicedImage(
+			well.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
+
+		if (verticalLayout) {
+			UiPrimitives.ConfigureVerticalLayout(
+				well.GetComponent<VerticalLayoutGroup>(),
+				spacing: spacing,
+				padding: new RectOffset(padding, padding, padding, padding),
+				alignment: TextAnchor.MiddleCenter
+			);
+		}
+
+		LayoutElement wellLe = well.GetComponent<LayoutElement>();
+		wellLe.flexibleWidth = 1f;
+		wellLe.flexibleHeight = 1f;
+		return well;
+	}
+
+	/// <summary>
+	/// Creates a centred, single-line ellipsised footer or caption label.
+	/// </summary>
+	public static TextMeshProUGUI CreateFooterLabel(
+		Transform parent,
+		string initialText,
+		float fontSize = 13f,
+		float height = 22f,
+		Color? color = null,
+		FontStyles style = FontStyles.Normal
+	) {
+		TextMeshProUGUI label = UiPrimitives.CreateLabel(
+			parent, initialText, fontSize, color ?? ScreenTheme.TextMuted, style);
+		label.alignment = TextAlignmentOptions.Center;
+		label.enableWordWrapping = false;
+		label.overflowMode = TextOverflowModes.Ellipsis;
+		label.raycastTarget = false;
+		LayoutElement le = label.gameObject.AddComponent<LayoutElement>();
+		le.flexibleWidth = 1f;
+		le.preferredHeight = height;
+		return label;
+	}
+
+	/// <summary>
+	/// Creates a framed horizontal well locked to <paramref name="height"/> for side-by-side
+	/// <see cref="ScreenDisplayBuilder.CreateStatTile"/> readouts.
+	/// </summary>
+	public static GameObject CreateStatStrip(
+		Transform parent,
+		string name,
+		float height = 68f,
+		float spacing = 8f,
+		int paddingX = 14,
+		int paddingY = 8
+	) {
+		GameObject strip = UiPrimitives.CreateChild(
+			parent, name, typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+		UiPrimitives.ConfigureSlicedImage(strip.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
+		UiPrimitives.ConfigureHorizontalLayout(
+			strip.GetComponent<HorizontalLayoutGroup>(), spacing: spacing, padding: new RectOffset(paddingX, paddingX, paddingY, paddingY));
+		UiPrimitives.SetFixedHeight(strip.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
+		return strip;
+	}
+
+	/// <summary>
+	/// Creates a flexible two-panel framed split layout (left list pane + right detail pane)
+	/// for wide Console and Computer terminal screens.
+	/// </summary>
+	public static (RectTransform Left, RectTransform Right) CreateSplitPane(
+		Transform parent,
+		string name = "SplitBody",
+		float leftWeight = 0.35f,
+		float leftMinWidth = 160f,
+		float leftPreferredWidth = 200f,
+		float rightMinWidth = 260f,
+		float rightPreferredWidth = 380f,
+		int panePadding = 8,
+		float paneSpacing = 6f,
+		float gap = 8f
+	) {
+		GameObject splitRow = ScreenBuilder.CreateRow(parent, name, height: -1f, spacing: gap);
+		LayoutElement splitLe = splitRow.GetComponent<LayoutElement>();
+		splitLe.flexibleHeight = 1f;
+		splitLe.flexibleWidth = 1f;
+
+		float clampedLeft = Mathf.Clamp(leftWeight, 0.15f, 0.85f);
+
+		RectTransform leftPanel = ScreenBuilder.CreateFramedPanel(
+			splitRow.transform, "LeftPane", padding: panePadding, spacing: paneSpacing);
+		LayoutElement leftLe = leftPanel.gameObject.AddComponent<LayoutElement>();
+		leftLe.minWidth = leftMinWidth;
+		leftLe.preferredWidth = leftPreferredWidth;
+		leftLe.flexibleWidth = clampedLeft;
+		leftLe.flexibleHeight = 1f;
+
+		RectTransform rightPanel = ScreenBuilder.CreateFramedPanel(
+			splitRow.transform, "RightPane", padding: panePadding, spacing: paneSpacing);
+		LayoutElement rightLe = rightPanel.gameObject.AddComponent<LayoutElement>();
+		rightLe.minWidth = rightMinWidth;
+		rightLe.preferredWidth = rightPreferredWidth;
+		rightLe.flexibleWidth = 1f - clampedLeft;
+		rightLe.flexibleHeight = 1f;
+
+		return (leftPanel, rightPanel);
+	}
+
+	/// <summary>
+	/// Creates a flexible horizontal container used to arrange two-column layouts on wide (2x1) screens.
+	/// </summary>
+	public static GameObject CreateWideRow(Transform parent, string name, float spacing = 10f) {
+		GameObject row = UiPrimitives.CreateChild(
+			parent, name, typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+		UiPrimitives.ConfigureHorizontalLayout(row.GetComponent<HorizontalLayoutGroup>(), spacing: spacing);
+		LayoutElement le = row.GetComponent<LayoutElement>();
+		le.flexibleWidth = 1f;
+		le.flexibleHeight = 1f;
+		row.SetActive(false);
+		return row;
+	}
+
+	/// <summary>
+	/// Creates a flexible vertical column inside a multi-column layout container.
+	/// </summary>
+	public static GameObject CreateFlexColumn(Transform parent, string name, float flexibleWidth = 1f, float spacing = 8f) {
+		GameObject column = UiPrimitives.CreateChild(
+			parent, name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+		UiPrimitives.ConfigureVerticalLayout(column.GetComponent<VerticalLayoutGroup>(), spacing: spacing);
+		LayoutElement le = column.GetComponent<LayoutElement>();
+		le.flexibleWidth = flexibleWidth;
+		le.flexibleHeight = 1f;
+		return column;
+	}
+
+	/// <summary>
+	/// Clears fixed height constraints on <paramref name="layoutElement"/> so it expands flexibly in both axes.
+	/// </summary>
+	public static void SetFlexibleLayout(LayoutElement layoutElement, float flexibleWidth = 1f, float flexibleHeight = 1f) {
+		if (layoutElement == null) {
+			return;
+		}
+		layoutElement.minHeight = 0f;
+		layoutElement.preferredHeight = -1f;
+		layoutElement.flexibleWidth = flexibleWidth;
+		layoutElement.flexibleHeight = flexibleHeight;
+	}
+
+	/// <summary>
+	/// Moves each non-null child under <paramref name="parent"/> and sets contiguous sibling indices starting at
+	/// <paramref name="startSiblingIndex"/>.
+	/// </summary>
+	public static void ReparentInOrder(Transform parent, int startSiblingIndex, params Transform[] children) {
+		if (parent == null || children == null) {
+			return;
+		}
+		int siblingIndex = startSiblingIndex;
+		for (int i = 0; i < children.Length; i++) {
+			Transform child = children[i];
+			if (child == null) {
+				continue;
+			}
+			child.SetParent(parent, worldPositionStays: false);
+			child.SetSiblingIndex(siblingIndex++);
+		}
 	}
 }

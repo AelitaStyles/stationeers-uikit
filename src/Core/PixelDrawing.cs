@@ -82,7 +82,7 @@ public static class PixelDrawing {
 
 	/// <summary>
 	/// Punches an anti-aliased transparent circular hole into the pixel buffer so the
-	/// underlying UI surface shows through seamlessly.
+	/// underlying UI surface shows through cleanly.
 	/// </summary>
 	public static void EraseDisc(Color32[] pixels, int width, int height, float centerX, float centerY, float radius) {
 		int x0 = Mathf.Max(0, Mathf.FloorToInt(centerX - radius - 2f));
@@ -176,5 +176,21 @@ public static class PixelDrawing {
 			}
 		}
 		return dst;
+	}
+
+	/// <summary>
+	/// Draws a rectangle outline of <paramref name="thickness"/> pixels inside
+	/// [<paramref name="x"/>, <paramref name="x"/>+<paramref name="rw"/>) by
+	/// [<paramref name="y"/>, <paramref name="y"/>+<paramref name="rh"/>).
+	/// </summary>
+	public static void DrawRectOutline(Color32[] pixels, int w, int h, int x, int y, int rw, int rh, Color color, int thickness = 1) {
+		if (rw <= 0 || rh <= 0 || thickness <= 0) return;
+		int t = Mathf.Min(thickness, Mathf.Min(rw, rh));
+		FillRect(pixels, w, h, x, y, rw, t, color);
+		FillRect(pixels, w, h, x, y + rh - t, rw, t, color);
+		if (rh > t * 2) {
+			FillRect(pixels, w, h, x, y + t, t, rh - t * 2, color);
+			FillRect(pixels, w, h, x + rw - t, y + t, t, rh - t * 2, color);
+		}
 	}
 }

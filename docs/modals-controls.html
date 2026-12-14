@@ -32,6 +32,7 @@
 					<a href="#modals">Modal Windows</a>
 					<ul>
 						<li><a href="#modal-window-base"><code>ModalWindowBase</code></a></li>
+						<li><a href="#singleton-modal-host"><code>SingletonModalHost&lt;T&gt;</code></a></li>
 						<li><a href="#modal-builder"><code>ModalBuilder</code></a></li>
 						<li><a href="#confirm-modal"><code>ConfirmModal</code></a></li>
 						<li><a href="#text-prompt-modal"><code>TextPromptModal</code></a></li>
@@ -151,6 +152,51 @@
 								<td data-label="Signature"><code>protected virtual void OnSceneUnloaded()</code></td>
 								<td data-label="Description">Called if a Unity scene unloads while open (e.g. disconnect or returning to main menu). Defaults to <code>OnEscapePressed()</code>.</td>
 							</tr>
+							<tr>
+								<td data-label="Member"><code>HasModalInput</code> / <code>CloseModal</code> / <code>ShutdownStaticHooks</code></td>
+								<td data-label="Signature"><code>public bool HasModalInput { get; }</code><br><code>public virtual void CloseModal()</code><br><code>public static void ShutdownStaticHooks()</code></td>
+								<td data-label="Description">Public open-state query, overridable close hook used by <code>SingletonModalHost&lt;T&gt;</code>, and static event teardown for plugin unload.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="singleton-modal-host"><code>SingletonModalHost&lt;T&gt;</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Manages lazy <code>DontDestroyOnLoad</code> singleton creation, headless gating, open-state checks,
+					and world-clear / shutdown teardown for any <code>ModalWindowBase</code> subclass.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-singletonmodalhost" class="table-wrapper">
+					<table>
+						<caption id="tbl-singletonmodalhost">SingletonModalHost&lt;T&gt; members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>SingletonModalHost</code></td>
+								<td data-label="Signature"><code>public SingletonModalHost(string hostObjectName)</code></td>
+								<td data-label="Description">Creates a singleton host using <code>hostObjectName</code> for the lazy <code>DontDestroyOnLoad</code> GameObject.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>Current</code> / <code>IsOpen</code></td>
+								<td data-label="Signature"><code>public T Current { get; }</code><br><code>public bool IsOpen { get; }</code></td>
+								<td data-label="Description">Returns the live modal instance (or <code>null</code>) and whether it currently holds modal input.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>GetOrCreate</code></td>
+								<td data-label="Signature"><code>public T GetOrCreate()</code></td>
+								<td data-label="Description">Returns the existing modal or creates one on non-headless builds (returns <code>null</code> when headless).</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>NotifyDestroyed</code> / <code>Reset</code></td>
+								<td data-label="Signature"><code>public void NotifyDestroyed(T instance)</code><br><code>public void Reset()</code></td>
+								<td data-label="Description">Clears the cached reference from <code>OnDestroy()</code>, or closes and destroys the host on world unload/shutdown.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>
@@ -233,7 +279,7 @@
 
 				<h3 id="confirm-modal"><code>ConfirmModal</code> <span class="sym-kind">sealed ModalWindowBase</span></h3>
 				<p>
-					Stackable confirmation and choice dialogue supporting 1–3 styled buttons, optional header icon,
+					Stackable confirmation and choice dialogue supporting 1-3 styled buttons, optional header icon,
 					optional Escape dismissal, tag inspection, and lifecycle hooks.
 				</p>
 <pre><code class="language-csharp">ConfirmModal.Push(new ConfirmModal.Request {
@@ -561,7 +607,7 @@
 							<tr>
 								<td data-label="Member"><code>Rgb</code> / <code>WithAlpha</code></td>
 								<td data-label="Value / Signature"><code>Rgb(byte r, byte g, byte b, float alpha = 1f)</code><br><code>WithAlpha(Color color, float alpha)</code></td>
-								<td data-label="Usage">Constructs 0–255 RGB colours or returns a colour with a replaced alpha channel.</td>
+								<td data-label="Usage">Constructs 0-255 RGB colours or returns a colour with a replaced alpha channel.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>AccentOrange</code> / <code>AccentOrangeHover</code></td>
@@ -589,6 +635,11 @@
 								<td data-label="Usage">Primary text, muted headings/placeholders, and live Markdown punctuation tokens.</td>
 							</tr>
 							<tr>
+								<td data-label="Member"><code>TextSuccess</code> / <code>TextWarning</code> / <code>TextDanger</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(115 224 140)"></span><code>(115,224,140)</code> / <span class="swatch" style="background: rgb(242 166 64)"></span><code>(242,166,64)</code> / <span class="swatch" style="background: rgb(242 89 77)"></span><code>(242,89,77)</code></td>
+								<td data-label="Usage">Semantic modal validation and status text colours (positive, caution, and error states).</td>
+							</tr>
+							<tr>
 								<td data-label="Member"><code>ColorBlock</code> presets &amp; builders</td>
 								<td data-label="Value / Signature"><code>RaisedControlColors</code>, <code>CheckboxColors</code>, <code>ScrollbarHandleColors</code>, <code>SliderHandleColors</code>, <code>PictureTileColors</code>, <code>TabColors(bool)</code>, <code>TileColors(bool)</code>, <code>CreateColorBlock(...)</code></td>
 								<td data-label="Usage"><code>ColorBlock</code> presets with <code>fadeDuration = 0.04f</code> and no brown-multiplying orange tints on dark sprites.</td>
@@ -612,12 +663,12 @@
 							<tr>
 								<td data-label="Class &amp; member"><code>UiAssets.Font</code> / <code>ApplyFont</code></td>
 								<td data-label="Signature / Properties"><code>public static TMP_FontAsset Font =&gt; Localization.CurrentFont</code><br><code>public static void ApplyFont(TextMeshProUGUI text)</code></td>
-								<td data-label="Description">Applies Stationeers' active UI font and default SDF material (avoiding headline dilation distortion on 12–16 px text).</td>
+								<td data-label="Description">Applies Stationeers' active UI font and default SDF material (avoiding headline dilation distortion on 12-16 px text).</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>UiAssets</code> sprites</td>
 								<td data-label="Signature / Properties"><code>WindowShadow</code>, <code>PanelSurface</code>, <code>ButtonSurface</code>, <code>PrimaryButtonSurface</code>, <code>PositiveButtonSurface</code>, <code>RecessedSurface</code>, <code>DropdownPopupSurface</code>, <code>TabFill</code>, <code>ControlFill</code>, <code>AccentOutline</code>, <code>SelectionOutline</code>, <code>TileRim</code>, <code>RoundedMask</code>, <code>TopScrollCue</code>, <code>BottomScrollCue</code>, <code>ScrollbarTrack</code>, <code>ScrollbarHandle</code>, <code>SliderTrack</code>, <code>SliderFill</code>, <code>SliderHandle</code>, <code>SliderValuePill</code>, <code>Checkmark</code>, <code>ChevronDown</code>, <code>SearchIcon</code></td>
-								<td data-label="Description">Lazy-loaded procedural 9-sliced surfaces and UI icons. Call <code>EnsureLoaded()</code> to pre-warm manually.</td>
+								<td data-label="Description">Lazy-loaded procedural 9-sliced surfaces and UI icons (headless-safe). Call <code>EnsureLoaded()</code> to pre-warm or <code>Reset()</code> to destroy generated sprites/textures on shutdown.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>UiAudio.Attach</code></td>
@@ -824,6 +875,11 @@
 								<td data-label="Method"><code>RotateSquare90CW</code></td>
 								<td data-label="Signature"><code>public static Color32[] RotateSquare90CW(Color32[] source, int size)</code></td>
 								<td data-label="Description">Rotates a square bottom-up RGBA32 buffer 90&deg; clockwise.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>DrawRectOutline</code></td>
+								<td data-label="Signature"><code>public static void DrawRectOutline(Color32[] pixels, int w, int h, int x, int y, int rw, int rh, Color color, int thickness = 1)</code></td>
+								<td data-label="Description">Draws a hollow rectangle outline of <code>thickness</code> pixels inside the specified bounds.</td>
 							</tr>
 						</tbody>
 					</table>

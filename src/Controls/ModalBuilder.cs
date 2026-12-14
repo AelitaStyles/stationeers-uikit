@@ -25,6 +25,9 @@ public static class ModalBuilder {
 	/// <see cref="CanvasGroup"/>, or 3D world-space console screen.
 	/// </summary>
 	public static Transform ResolveCanvasParent() {
+		if (UiPrimitives.IsHeadless) {
+			return null;
+		}
 		if (_modalCanvas != null) {
 			return _modalCanvas.transform;
 		}

@@ -455,7 +455,7 @@ public static class ProceduralSprites {
 		);
 
 	/// <summary>
-	/// Returns the shortest distance from <paramref name="point"/> to the line segment <paramref name="start"/>–<paramref name="end"/>.
+	/// Returns the shortest distance from <paramref name="point"/> to the line segment from <paramref name="start"/> to <paramref name="end"/>.
 	/// </summary>
 	private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end) {
 		Vector2 segment = end - start;

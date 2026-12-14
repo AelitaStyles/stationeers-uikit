@@ -83,6 +83,35 @@ public static class ScreenListBuilder {
 	}
 
 	/// <summary>
+	/// Populates <paramref name="listContent"/> with items paired into two equal-width columns per row,
+	/// adding a trailing flexible spacer on odd item counts so the final cell stays half-width.
+	/// </summary>
+	public static void PopulateTwoColumn<T>(
+		Transform listContent,
+		IReadOnlyList<T> items,
+		Action<Transform, T> populateItem,
+		List<GameObject> createdRows = null,
+		float rowHeight = 32f,
+		float spacing = 6f,
+		string rowPrefix = "PairRow"
+	) {
+		if (listContent == null || items == null || populateItem == null) {
+			return;
+		}
+		for (int i = 0; i < items.Count; i += 2) {
+			GameObject pairRow = ScreenBuilder.CreateRow(listContent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
+			createdRows?.Add(pairRow);
+			populateItem(pairRow.transform, items[i]);
+			if (i + 1 < items.Count) {
+				populateItem(pairRow.transform, items[i + 1]);
+			} else {
+				GameObject spacer = UiPrimitives.CreateChild(pairRow.transform, "Spacer", typeof(RectTransform), typeof(LayoutElement));
+				UiPrimitives.SetFixedHeight(spacer.GetComponent<LayoutElement>(), rowHeight, flexibleWidth: 1f);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Creates a selectable high-contrast row inside a <see cref="Create"/> list content container.
 	/// </summary>
 	public static Button CreateItem(
@@ -137,19 +166,15 @@ public static class ScreenListBuilder {
 		Color? iconColor = null
 	) {
 		Button button = CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: true, out float iconBox);
-		if (icon != null) {
-			Rect sr = icon.rect;
-			float aspect = sr.height > 0f ? sr.width / sr.height : 1f;
-			Vector2 fitted = FitIconSize(iconBox, aspect);
-			GameObject iconGo = UiPrimitives.CreateChild(button.transform, "Icon", typeof(RectTransform), typeof(Image));
-			ConfigureIconRect(iconGo.GetComponent<RectTransform>(), iconBox, fitted);
+		GameObject iconGo = UiPrimitives.CreateChild(button.transform, "Icon", typeof(RectTransform), typeof(Image));
+		ConfigureIconRect(iconGo.GetComponent<RectTransform>(), iconBox, new Vector2(iconBox, iconBox));
 
-			Image image = iconGo.GetComponent<Image>();
-			image.sprite = icon;
-			image.preserveAspect = true;
-			image.color = iconColor ?? ScreenTheme.TextPrimary;
-			image.raycastTarget = false;
-		}
+		Image image = iconGo.GetComponent<Image>();
+		image.sprite = icon;
+		image.preserveAspect = true;
+		image.color = iconColor ?? ScreenTheme.TextPrimary;
+		image.raycastTarget = false;
+		image.enabled = icon != null;
 		return button;
 	}
 
@@ -174,7 +199,7 @@ public static class ScreenListBuilder {
 		Button button = UiPrimitives.ConfigureButton(
 			row.GetComponent<Button>(),
 			background,
-			selected ? ScreenTheme.InteractiveColors(ScreenVariant.Success) : ScreenTheme.RowColors,
+			selected ? ScreenTheme.InteractiveColors(ScreenVariant.Light) : ScreenTheme.RowColors,
 			onClick
 		);
 		ScreenAudio.Attach(row);
@@ -185,7 +210,12 @@ public static class ScreenListBuilder {
 		float leftPad = reserveIconSlot ? 8f + iconBox + 8f : 10f;
 
 		TextMeshProUGUI label = UiPrimitives.CreateLabel(
-			row.transform, text, fontSize: 15f, color: ScreenTheme.TextPrimary, style: FontStyles.Bold);
+			row.transform,
+			text,
+			fontSize: 15f,
+			color: selected ? ScreenTheme.TextDark : ScreenTheme.TextPrimary,
+			style: FontStyles.Bold
+		);
 		label.enableWordWrapping = false;
 		label.overflowMode = TextOverflowModes.Ellipsis;
 		label.raycastTarget = false;
@@ -218,13 +248,17 @@ public static class ScreenListBuilder {
 	}
 
 	/// <summary>
-	/// Updates a list item row's selection state (slate when unselected, bright green when selected).
+	/// Updates a list item row's selection state (dark slate when unselected, light off-white with dark text when selected).
 	/// </summary>
 	public static void SetItemSelected(Button item, bool selected) {
 		if (item == null) return;
 		item.colors = selected
-			? ScreenTheme.InteractiveColors(ScreenVariant.Success)
+			? ScreenTheme.InteractiveColors(ScreenVariant.Light)
 			: ScreenTheme.RowColors;
+		TextMeshProUGUI label = item.GetComponentInChildren<TextMeshProUGUI>();
+		if (label != null) {
+			label.color = selected ? ScreenTheme.TextDark : ScreenTheme.TextPrimary;
+		}
 	}
 
 	/// <summary>
@@ -232,6 +266,43 @@ public static class ScreenListBuilder {
 	/// </summary>
 	public static void SetItemIcon(Button item, Sprite icon) {
 		ScreenButtonBuilder.SetIcon(item, icon);
+	}
+
+	/// <summary>
+	/// Attaches a right-aligned uppercase tag label (such as a status or category badge) to a list item
+	/// created by <see cref="CreateItem(Transform, string, Action, bool, float)"/> and trims the primary
+	/// label's right edge so the two never overlap.
+	/// </summary>
+	public static TextMeshProUGUI AttachRightTag(
+		Button item,
+		string tagText,
+		bool selected,
+		float tagWidth = 76f,
+		Color? color = null
+	) {
+		if (item == null || string.IsNullOrEmpty(tagText)) {
+			return null;
+		}
+		TextMeshProUGUI primary = item.GetComponentInChildren<TextMeshProUGUI>();
+		if (primary != null) {
+			primary.rectTransform.offsetMax = new Vector2(-(tagWidth + 2f), primary.rectTransform.offsetMax.y);
+		}
+		TextMeshProUGUI tag = UiPrimitives.CreateLabel(
+			item.transform,
+			tagText,
+			11f,
+			color ?? (selected ? ScreenTheme.TextDark : ScreenTheme.TextMuted),
+			FontStyles.Bold
+		);
+		tag.alignment = TextAlignmentOptions.MidlineRight;
+		tag.enableWordWrapping = false;
+		tag.raycastTarget = false;
+		RectTransform rt = tag.rectTransform;
+		rt.anchorMin = new Vector2(1f, 0f);
+		rt.anchorMax = new Vector2(1f, 1f);
+		rt.offsetMin = new Vector2(-tagWidth, 2f);
+		rt.offsetMax = new Vector2(-8f, -2f);
+		return tag;
 	}
 
 	/// <summary>
@@ -248,18 +319,37 @@ public static class ScreenListBuilder {
 		Action<Transform, T> renderCell,
 		int maxItems = int.MaxValue,
 		Predicate<T> isWide = null
+	) => CreateMultiColumnGrid(parent, items, columns: 2, rowPrefix, rowHeight, spacing, renderCell, maxItems, isWide);
+
+	/// <summary>
+	/// Lays out <paramref name="items"/> in balanced <paramref name="columns"/>-wide rows, padding incomplete trailing rows
+	/// with flexible spacers so every cell maintains equal column width. When <paramref name="isWide"/> is provided,
+	/// wide items are placed underneath as full-width single-column rows.
+	/// </summary>
+	public static void CreateMultiColumnGrid<T>(
+		Transform parent,
+		IReadOnlyList<T> items,
+		int columns,
+		string rowPrefix,
+		float rowHeight,
+		float spacing,
+		Action<Transform, T> renderCell,
+		int maxItems = int.MaxValue,
+		Predicate<T> isWide = null
 	) {
 		if (items == null || items.Count == 0 || renderCell == null) return;
 
+		int cols = Math.Max(1, columns);
 		int limit = Math.Min(items.Count, maxItems);
 		if (isWide == null) {
-			for (int i = 0; i < limit; i += 2) {
+			for (int i = 0; i < limit; i += cols) {
 				GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
-				renderCell(row.transform, items[i]);
-				if (i + 1 < limit) {
-					renderCell(row.transform, items[i + 1]);
-				} else {
-					CreateGridSpacer(row.transform);
+				for (int c = 0; c < cols; c++) {
+					if (i + c < limit) {
+						renderCell(row.transform, items[i + c]);
+					} else {
+						CreateGridSpacer(row.transform);
+					}
 				}
 			}
 			return;
@@ -276,13 +366,14 @@ public static class ScreenListBuilder {
 			}
 		}
 
-		for (int i = 0; i < compact.Count; i += 2) {
+		for (int i = 0; i < compact.Count; i += cols) {
 			GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
-			renderCell(row.transform, compact[i]);
-			if (i + 1 < compact.Count) {
-				renderCell(row.transform, compact[i + 1]);
-			} else {
-				CreateGridSpacer(row.transform);
+			for (int c = 0; c < cols; c++) {
+				if (i + c < compact.Count) {
+					renderCell(row.transform, compact[i + c]);
+				} else {
+					CreateGridSpacer(row.transform);
+				}
 			}
 		}
 

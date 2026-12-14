@@ -123,8 +123,8 @@ public class ScreenInlineTextOpsTests {
 
 	[Fact]
 	public void Sanitise_StripsControlCharsAndDel_PreservesPrintableAndUnicode() {
-		string raw = "\0\x01\x07\x1bHello\x7f £42 — café\x1f!";
-		Assert.Equal("Hello £42 — café!", ScreenInlineTextOps.Sanitise(raw, 0, allowNewlines: true));
+		string raw = "\0\x01\x07\x1bHello\x7f £42 · café\x1f!";
+		Assert.Equal("Hello £42 · café!", ScreenInlineTextOps.Sanitise(raw, 0, allowNewlines: true));
 	}
 
 	[Fact]

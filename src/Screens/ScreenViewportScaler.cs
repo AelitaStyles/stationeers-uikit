@@ -58,13 +58,50 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	/// <summary>Measured physical <c>(width, height)</c> of the host screen in world metres.</summary>
 	public Vector2 PhysicalSizeMeters { get; private set; }
 
+	private readonly struct ComputerApertureFit {
+		public readonly float MinX;
+		public readonly float MaxX;
+		public readonly float MinY;
+		public readonly float MaxY;
+		public readonly float ScreenZ;
+		public readonly float CornerRadius;
+
+		public ComputerApertureFit(
+			float minX,
+			float maxX,
+			float minY,
+			float maxY,
+			float screenZ,
+			float cornerRadius
+		) {
+			MinX = minX;
+			MaxX = maxX;
+			MinY = minY;
+			MaxY = maxY;
+			ScreenZ = screenZ;
+			CornerRadius = cornerRadius;
+		}
+	}
+
+	private const float FlushClearanceCanvasUnits = 0.55f;
+
 	private Vector2 _lastLossyScale;
+	private bool _applyingApertureFit;
+	private float _computerConcentricRadiusCanvas;
 
 	/// <summary>
 	/// Invoked with the updated virtual <c>(width, height)</c> whenever the viewport scale changes,
 	/// allowing screens to adapt layouts for wide, portrait, or large multi-tile consoles.
 	/// </summary>
 	public event Action<Vector2> OnViewportResized;
+
+	/// <summary>Classifies a virtual viewport width and height into Square, Wide (2x1), or Tall (1x2).</summary>
+	public static ScreenAspectLayout ClassifyAspect(float width, float height) =>
+		ScreenAspectClassifier.Classify(width, height);
+
+	/// <summary>Classifies a virtual viewport size into Square, Wide (2x1), or Tall (1x2).</summary>
+	public static ScreenAspectLayout ClassifyAspect(Vector2 virtualSize) =>
+		ScreenAspectClassifier.Classify(virtualSize.x, virtualSize.y);
 
 	/// <inheritdoc />
 	protected override void OnEnable() {
@@ -97,7 +134,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	}
 
 	/// <summary>
-	/// Ensures the enclosing <see cref="Canvas"/> enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> for TMP SDF shaders.
+	/// Enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> on the enclosing <see cref="Canvas"/> for TMP SDF shaders.
 	/// </summary>
 	private void EnsureCanvasShaderChannels() {
 		Canvas canvas = GetComponentInParent<Canvas>();
@@ -110,9 +147,11 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	/// Recomputes virtual viewport dimensions, uniform scale, and bezel overlays from the host screen bounds.
 	/// </summary>
 	internal void UpdateViewportScale() {
-		if (Viewport == null || ReferenceSize <= 1f || transform is not RectTransform rootRect) {
+		if (_applyingApertureFit || Viewport == null || ReferenceSize <= 1f || transform is not RectTransform rootRect) {
 			return;
 		}
+
+		ApplyHostComputerApertureFit(rootRect);
 
 		Rect bounds = rootRect.rect;
 		if (bounds.width <= 1f || bounds.height <= 1f) {
@@ -197,6 +236,8 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 
 			const float concentricRadiusMeters = 0.0430f;
 			targetRadius = Mathf.Clamp((concentricRadiusMeters / shortPhysical) * shortVirtual, 4f, 64f);
+		} else if (_computerConcentricRadiusCanvas > 0.1f && transform is RectTransform selfRect && selfRect.rect.height > 1f) {
+			targetRadius = Mathf.Clamp(_computerConcentricRadiusCanvas * (virtualSize.y / selfRect.rect.height), 4f, 64f);
 		}
 
 		float multiplier = (38f / targetRadius) * ppuScale;
@@ -213,7 +254,8 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 			}
 		}
 
-		bool showGlass = !UiPrimitives.IsHeadless
+		bool showGlass = isConsole
+			&& !UiPrimitives.IsHeadless
 			&& canvas != null
 			&& canvas.renderMode == RenderMode.WorldSpace
 			&& PhysicalSizeMeters.x > 0.02f && PhysicalSizeMeters.x < 10f
@@ -226,6 +268,123 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 			if (showGlass) {
 				glassOverlays[i].UpdateGeometry(glassW, glassH, targetRadius);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Aligns <paramref name="rootRect"/> flush with the physical recessed LCD plane and inner bezel
+	/// aperture when mounted inside a non-Console <c>Computer</c> or <c>Laptop</c> (whose vanilla
+	/// <c>862.08 x 584.42</c> Canvas and <c>ZOffset = -2</c> otherwise hover 5-10 mm in front of the
+	/// screen and overhang or undershoot the physical bezel).
+	/// </summary>
+	private void ApplyHostComputerApertureFit(RectTransform rootRect) {
+		_computerConcentricRadiusCanvas = 0f;
+
+		if (rootRect.parent is not RectTransform parentRect) {
+			return;
+		}
+
+		Canvas canvas = GetComponentInParent<Canvas>();
+		if (canvas == null || GetComponentInParent<Assets.Scripts.Objects.Electrical.Console>() != null) {
+			ResetApertureOffsetsIfNeeded(rootRect);
+			return;
+		}
+
+		Assets.Scripts.Objects.Thing hostThing =
+			(Assets.Scripts.Objects.Thing)GetComponentInParent<Assets.Scripts.Objects.Electrical.Computer>()
+			?? GetComponentInParent<Assets.Scripts.Objects.Electrical.Laptop>();
+		if (hostThing == null || !TryGetComputerApertureFit(hostThing.PrefabName, out ComputerApertureFit fit)) {
+			ResetApertureOffsetsIfNeeded(rootRect);
+			return;
+		}
+
+		Rect parentBounds = parentRect.rect;
+		if (parentBounds.width <= 10f || parentBounds.height <= 10f) {
+			return;
+		}
+
+		_computerConcentricRadiusCanvas = Mathf.Max(4f, fit.CornerRadius);
+
+		Vector2 targetMin = new(
+			fit.MinX - parentBounds.xMin,
+			fit.MinY - parentBounds.yMin
+		);
+		Vector2 targetMax = new(
+			fit.MaxX - parentBounds.xMax,
+			fit.MaxY - parentBounds.yMax
+		);
+
+		float parentZInCanvas = canvas.transform.InverseTransformPoint(parentRect.position).z;
+		float targetLocalZ = (fit.ScreenZ - FlushClearanceCanvasUnits) - parentZInCanvas;
+
+		Vector3 lp = rootRect.localPosition;
+		bool offsetsChanged = (rootRect.offsetMin - targetMin).sqrMagnitude > 0.001f
+			|| (rootRect.offsetMax - targetMax).sqrMagnitude > 0.001f;
+		bool zChanged = Mathf.Abs(lp.z - targetLocalZ) > 0.001f;
+		if (!offsetsChanged && !zChanged) {
+			return;
+		}
+
+		_applyingApertureFit = true;
+		try {
+			if (offsetsChanged) {
+				rootRect.offsetMin = targetMin;
+				rootRect.offsetMax = targetMax;
+			}
+			if (zChanged) {
+				Vector3 updated = rootRect.localPosition;
+				updated.z = targetLocalZ;
+				rootRect.localPosition = updated;
+			}
+		} finally {
+			_applyingApertureFit = false;
+		}
+	}
+
+	private void ResetApertureOffsetsIfNeeded(RectTransform rootRect) {
+		Vector3 lp = rootRect.localPosition;
+		bool hasOffset = rootRect.offsetMin.sqrMagnitude > 0.001f
+			|| rootRect.offsetMax.sqrMagnitude > 0.001f
+			|| Mathf.Abs(lp.z) > 0.001f;
+		if (!hasOffset) {
+			return;
+		}
+
+		_applyingApertureFit = true;
+		try {
+			rootRect.offsetMin = Vector2.zero;
+			rootRect.offsetMax = Vector2.zero;
+			lp.z = 0f;
+			rootRect.localPosition = lp;
+		} finally {
+			_applyingApertureFit = false;
+		}
+	}
+
+	/// <summary>
+	/// Physical inner bezel aperture bounds and recessed screen depth in Canvas local units,
+	/// measured directly from Stationeers' 3D prefab meshes.
+	/// </summary>
+	private static bool TryGetComputerApertureFit(string prefabName, out ComputerApertureFit fit) {
+		switch (prefabName) {
+			case "StructureComputer":
+				fit = new ComputerApertureFit(-439.0f, 441.5f, -304.8f, 298.8f, screenZ: 9.6f, cornerRadius: 38.0f);
+				return true;
+			case "StructureComputerUpright":
+				fit = new ComputerApertureFit(-462.1f, 464.6f, -319.5f, 315.9f, screenZ: 6.0f, cornerRadius: 40.0f);
+				return true;
+			case "StructureComputerBigScreen":
+				fit = new ComputerApertureFit(-445.1f, 445.1f, -304.2f, 305.7f, screenZ: 2.0f, cornerRadius: 39.0f);
+				return true;
+			case "StructureComputerBigScreenWallMounted":
+				fit = new ComputerApertureFit(-445.1f, 445.1f, -304.9f, 304.9f, screenZ: 4.3f, cornerRadius: 39.0f);
+				return true;
+			case "ItemLaptop":
+				fit = new ComputerApertureFit(-412.3f, 412.3f, -284.0f, 281.2f, screenZ: 8.5f, cornerRadius: 35.5f);
+				return true;
+			default:
+				fit = default;
+				return false;
 		}
 	}
 }

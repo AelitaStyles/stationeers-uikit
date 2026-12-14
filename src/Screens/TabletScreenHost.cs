@@ -65,35 +65,105 @@ public static class TabletScreenHost {
 	}
 
 	/// <summary>
-	/// Locates the WorldSpace <see cref="Canvas"/> hosting <paramref name="tablet"/>'s screen.
+	/// Locates the WorldSpace <see cref="Canvas"/> hosting <paramref name="screenRoot"/>.
 	/// </summary>
-	public static Canvas ResolveCanvas(Tablet tablet) {
-		if (tablet == null || tablet.Screen == null) {
+	public static Canvas ResolveCanvas(GameObject screenRoot) {
+		if (screenRoot == null) {
 			return null;
 		}
-		Canvas canvas = tablet.Screen.GetComponentInParent<Canvas>();
-		return canvas != null ? canvas : tablet.Screen.GetComponentInChildren<Canvas>(true);
+		Canvas canvas = screenRoot.GetComponentInParent<Canvas>();
+		return canvas != null ? canvas : screenRoot.GetComponentInChildren<Canvas>(true);
 	}
 
 	/// <summary>
-	/// Enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> and ensures a minimum
-	/// <see cref="CanvasScaler.dynamicPixelsPerUnit"/> on <paramref name="tablet"/>'s WorldSpace
-	/// canvas so small handheld TMP glyphs stay crisp.
+	/// Locates the WorldSpace <see cref="Canvas"/> hosting <paramref name="tablet"/>'s screen.
 	/// </summary>
-	public static void ConfigureCanvasSharpness(Tablet tablet, float minDynamicPixelsPerUnit = 4f) {
-		if (UiPrimitives.IsHeadless) {
-			return;
-		}
-		Canvas canvas = ResolveCanvas(tablet);
-		if (canvas == null) {
-			return;
-		}
+	public static Canvas ResolveCanvas(Tablet tablet) =>
+		tablet != null ? ResolveCanvas(tablet.Screen) : null;
 
+	/// <summary>
+	/// Enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> and sets a minimum
+	/// <see cref="CanvasScaler.dynamicPixelsPerUnit"/> on <paramref name="canvas"/> so small handheld TMP glyphs stay crisp.
+	/// </summary>
+	public static void ConfigureCanvasSharpness(Canvas canvas, float minDynamicPixelsPerUnit = 4f) {
+		if (UiPrimitives.IsHeadless || canvas == null) {
+			return;
+		}
 		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
 		CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
 		if (scaler != null && scaler.dynamicPixelsPerUnit < minDynamicPixelsPerUnit) {
 			scaler.dynamicPixelsPerUnit = minDynamicPixelsPerUnit;
 		}
+	}
+
+	/// <summary>
+	/// Enables <see cref="AdditionalCanvasShaderChannels.TexCoord1"/> and sets a minimum
+	/// <see cref="CanvasScaler.dynamicPixelsPerUnit"/> on <paramref name="tablet"/>'s WorldSpace
+	/// canvas so small handheld TMP glyphs stay crisp.
+	/// </summary>
+	public static void ConfigureCanvasSharpness(Tablet tablet, float minDynamicPixelsPerUnit = 4f) =>
+		ConfigureCanvasSharpness(ResolveCanvas(tablet), minDynamicPixelsPerUnit);
+
+	/// <summary>
+	/// Enables or disables a plain Unity <see cref="GraphicRaycaster"/> on any handheld WorldSpace screen
+	/// (leaving Stationeers' <c>MyGraphicsRaycaster</c> untouched), configures canvas sharpness, binds
+	/// <see cref="Canvas.worldCamera"/> via <see cref="HandheldInspectIk.BindWorldCamera"/>, and dismisses
+	/// open dropdowns + restores <see cref="Camera.main"/> on exit.
+	/// </summary>
+	public static bool SetFreeCursorRaycasterEnabled(
+		GameObject screenRoot,
+		bool enabled,
+		ref Canvas cachedCanvas,
+		ref GraphicRaycaster cachedRaycaster,
+		ref bool canvasConfigured,
+		float minDynamicPixelsPerUnit = 4f
+	) {
+		if (UiPrimitives.IsHeadless) {
+			return false;
+		}
+		if (!enabled) {
+			if (screenRoot != null) {
+				ScreenInputBuilder.DismissOpenDropdownsUnder(screenRoot.transform);
+			}
+			if (cachedRaycaster != null && cachedRaycaster.enabled) {
+				cachedRaycaster.enabled = false;
+			}
+			if (cachedCanvas != null && Camera.main != null && cachedCanvas.worldCamera != Camera.main) {
+				cachedCanvas.worldCamera = Camera.main;
+			}
+			return false;
+		}
+
+		if (cachedCanvas == null) {
+			cachedCanvas = ResolveCanvas(screenRoot);
+		}
+		if (cachedCanvas == null) {
+			return false;
+		}
+
+		if (!canvasConfigured) {
+			ConfigureCanvasSharpness(cachedCanvas, minDynamicPixelsPerUnit);
+			canvasConfigured = true;
+		}
+
+		HandheldInspectIk.BindWorldCamera(cachedCanvas);
+
+		if (cachedRaycaster == null) {
+			GraphicRaycaster[] raycasters = cachedCanvas.GetComponents<GraphicRaycaster>();
+			for (int i = 0; i < raycasters.Length; i++) {
+				GraphicRaycaster candidate = raycasters[i];
+				if (candidate != null && candidate.GetType() == typeof(GraphicRaycaster)) {
+					cachedRaycaster = candidate;
+					break;
+				}
+			}
+			cachedRaycaster ??= cachedCanvas.gameObject.AddComponent<GraphicRaycaster>();
+		}
+
+		if (!cachedRaycaster.enabled) {
+			cachedRaycaster.enabled = true;
+		}
+		return true;
 	}
 
 	/// <summary>
@@ -124,9 +194,9 @@ public static class TabletScreenHost {
 			return false;
 		}
 
-		Camera mainCam = Camera.main;
-		if (mainCam != null && cachedCanvas.worldCamera != mainCam) {
-			cachedCanvas.worldCamera = mainCam;
+		Camera renderCam = FindRenderingCamera(cachedCanvas.gameObject.layer) ?? Camera.main;
+		if (renderCam != null && cachedCanvas.worldCamera != renderCam) {
+			cachedCanvas.worldCamera = renderCam;
 		}
 
 		if (cachedRaycaster == null) {
@@ -166,5 +236,23 @@ public static class TabletScreenHost {
 			}
 			hidCrosshair = false;
 		}
+	}
+
+	private static Camera FindRenderingCamera(int layer) {
+		int mask = 1 << layer;
+		Camera best = null;
+		float bestDepth = float.NegativeInfinity;
+		Camera[] cams = Camera.allCameras;
+		for (int i = 0; i < cams.Length; i++) {
+			Camera cam = cams[i];
+			if (cam == null || !cam.enabled || cam.targetTexture != null || (cam.cullingMask & mask) == 0) {
+				continue;
+			}
+			if (cam.depth >= bestDepth) {
+				bestDepth = cam.depth;
+				best = cam;
+			}
+		}
+		return best;
 	}
 }

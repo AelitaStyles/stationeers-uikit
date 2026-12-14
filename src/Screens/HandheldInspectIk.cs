@@ -239,6 +239,45 @@ public static class HandheldInspectIk {
 	}
 
 	/// <summary>
+	/// Returns the highest-depth enabled screen camera that renders <paramref name="layer"/>,
+	/// falling back to <see cref="Camera.main"/>. Needed for WorldSpace canvases on first-person held tools
+	/// rendered by <c>ForegroundCamera</c> (95 deg FOV) so pointer raycasts match the visible screen.
+	/// </summary>
+	public static Camera FindRenderingCamera(int layer) {
+		int layerMask = 1 << layer;
+		Camera best = null;
+		float bestDepth = float.NegativeInfinity;
+		Camera[] all = Camera.allCameras;
+		for (int i = 0; i < all.Length; i++) {
+			Camera cam = all[i];
+			if (cam == null || !cam.isActiveAndEnabled || cam.targetTexture != null) {
+				continue;
+			}
+			if ((cam.cullingMask & layerMask) == 0) {
+				continue;
+			}
+			if (cam.depth >= bestDepth) {
+				bestDepth = cam.depth;
+				best = cam;
+			}
+		}
+		return best != null ? best : Camera.main;
+	}
+
+	/// <summary>
+	/// Binds <paramref name="canvas"/>.<see cref="Canvas.worldCamera"/> to the active screen camera rendering its layer.
+	/// </summary>
+	public static void BindWorldCamera(Canvas canvas) {
+		if (canvas == null) {
+			return;
+		}
+		Camera cam = FindRenderingCamera(canvas.gameObject.layer);
+		if (cam != null && canvas.worldCamera != cam) {
+			canvas.worldCamera = cam;
+		}
+	}
+
+	/// <summary>
 	/// Extracts the twist rotation component of <paramref name="q"/> around <paramref name="axis"/>.
 	/// </summary>
 	private static void DecomposeTwist(Quaternion q, Vector3 axis, out Quaternion twist) {

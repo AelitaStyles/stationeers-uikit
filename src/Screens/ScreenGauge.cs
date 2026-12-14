@@ -22,7 +22,7 @@ public sealed class ScreenGauge : MonoBehaviour {
 	public bool IsVertical;
 
 	/// <summary>
-	/// Updates the gauge fill to a clamped 0–1 value.
+	/// Updates the gauge fill to a clamped 0-1 value.
 	/// </summary>
 	public void SetValue(float normalizedValue) {
 		if (Fill == null) return;

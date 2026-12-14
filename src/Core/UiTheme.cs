@@ -25,7 +25,7 @@ public enum ButtonStyle {
 /// </summary>
 public static class UiTheme {
 	/// <summary>
-	/// Creates a <see cref="Color"/> from 0–255 RGB channels and an optional 0–1 alpha.
+	/// Creates a <see cref="Color"/> from 0-255 RGB channels and an optional 0-1 alpha.
 	/// </summary>
 	public static Color Rgb(byte r, byte g, byte b, float alpha = 1f) =>
 		new(r / 255f, g / 255f, b / 255f, alpha);
@@ -50,6 +50,15 @@ public static class UiTheme {
 
 	/// <summary>Secondary text colour for placeholders and section headings.</summary>
 	public static readonly Color TextMuted         = Rgb(166, 172, 184);
+
+	/// <summary>Semantic status text colour for positive / nominal states.</summary>
+	public static readonly Color TextSuccess       = Rgb(115, 224, 140);
+
+	/// <summary>Semantic status text colour for caution / warning states.</summary>
+	public static readonly Color TextWarning       = Rgb(242, 166, 64);
+
+	/// <summary>Semantic status text colour for error / danger states.</summary>
+	public static readonly Color TextDanger        = Rgb(242, 89, 77);
 
 	/// <summary>Dim slate-grey tint for visible Markdown punctuation in live inputs.</summary>
 	public static readonly Color MarkdownSyntax    = Rgb(136, 146, 166);

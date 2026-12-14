@@ -142,7 +142,7 @@ public static class ScreenAssets {
 	/// Called automatically on first access to any property.
 	/// </summary>
 	public static void EnsureLoaded() {
-		if (_loaded && _framedPanel != null) {
+		if (UiPrimitives.IsHeadless || (_loaded && _framedPanel != null)) {
 			return;
 		}
 
@@ -172,5 +172,43 @@ public static class ScreenAssets {
 		_radialGlow = ProceduralSprites.CreateRadialGlow(64);
 
 		_loaded = true;
+	}
+
+	/// <summary>
+	/// Destroys all procedurally generated screen sprites, textures, and the shared matte LCD material.
+	/// </summary>
+	public static void Reset() {
+		DestroySprite(ref _flatFill);
+		DestroySprite(ref _framedPanel);
+		DestroySprite(ref _framedWell);
+		DestroySprite(ref _focusBorder);
+		DestroySprite(ref _dropdownPopup);
+		DestroySprite(ref _padFill);
+		DestroySprite(ref _roundedSurface);
+		DestroySprite(ref _pillFill);
+		DestroySprite(ref _chevronUp);
+		DestroySprite(ref _chevronDown);
+		DestroySprite(ref _chevronLeft);
+		DestroySprite(ref _chevronRight);
+		DestroySprite(ref _home);
+		DestroySprite(ref _clearCross);
+		DestroySprite(ref _settingsGear);
+		DestroySprite(ref _trashCan);
+		DestroySprite(ref _circleFill);
+		DestroySprite(ref _circleRing);
+		DestroySprite(ref _radialGlow);
+		if (_matteLcdMaterial != null) {
+			UnityEngine.Object.Destroy(_matteLcdMaterial);
+			_matteLcdMaterial = null;
+		}
+		_loaded = false;
+	}
+
+	private static void DestroySprite(ref Sprite sprite) {
+		if (sprite == null) return;
+		Texture2D tex = sprite.texture;
+		UnityEngine.Object.Destroy(sprite);
+		if (tex != null) UnityEngine.Object.Destroy(tex);
+		sprite = null;
 	}
 }

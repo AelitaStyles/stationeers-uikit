@@ -29,7 +29,7 @@ public static class ScreenDisplayBuilder {
 			parent, "Readout", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
 
 		UiPrimitives.ConfigureVerticalLayout(
-			container.GetComponent<VerticalLayoutGroup>(), spacing: 4f, alignment: TextAnchor.MiddleCenter);
+			container.GetComponent<VerticalLayoutGroup>(), spacing: 2f, alignment: TextAnchor.MiddleCenter);
 
 		ScreenBuilder.ConfigureFlexibleHeight(container.GetComponent<LayoutElement>(), height);
 
@@ -40,7 +40,7 @@ public static class ScreenDisplayBuilder {
 
 		TextMeshProUGUI valueLabel = CreateReadoutLine(
 			container.transform, "Value", initialValue ?? "-",
-			minSize: 24f, maxSize: 68f, ScreenTheme.TextPrimary, preferredHeight: -1f, flexibleHeight: 1f);
+			minSize: 24f, maxSize: 68f, ScreenTheme.TextPrimary, preferredHeight: 80f, flexibleHeight: 0f);
 
 		TextMeshProUGUI unitLabel = CreateReadoutLine(
 			container.transform, "Unit", unit ?? string.Empty,
@@ -294,7 +294,7 @@ public static class ScreenDisplayBuilder {
 			typeof(RectTransform), typeof(Image), typeof(UnityEngine.UI.Mask), typeof(LayoutElement), typeof(ScreenGauge));
 
 		UiPrimitives.ConfigureSlicedImage(
-			track.GetComponent<Image>(), ScreenAssets.PillFill, ScreenTheme.WellFill, raycastTarget: false);
+			track.GetComponent<Image>(), ScreenAssets.PillFill, ScreenTheme.GaugeTrack, raycastTarget: false);
 		track.GetComponent<UnityEngine.UI.Mask>().showMaskGraphic = true;
 
 		LayoutElement layoutElement = track.GetComponent<LayoutElement>();
@@ -330,6 +330,100 @@ public static class ScreenDisplayBuilder {
 		gauge.SetValue(initialValue);
 
 		return gauge;
+	}
+
+	/// <summary>
+	/// Creates a compact vertical stat tile (muted caption above a bold auto-sizing value)
+	/// suitable for horizontal stat strips on console displays.
+	/// </summary>
+	public static (TextMeshProUGUI caption, TextMeshProUGUI value) CreateStatTile(
+		Transform parent,
+		string name,
+		string captionText,
+		string initialValue = "-",
+		TextAlignmentOptions alignment = TextAlignmentOptions.Left,
+		float captionSize = 12f,
+		float valueMinSize = 12f,
+		float valueMaxSize = 19f,
+		float captionHeight = 16f,
+		float valueHeight = 26f
+	) {
+		GameObject cell = UiPrimitives.CreateChild(
+			parent, name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+		UiPrimitives.ConfigureVerticalLayout(cell.GetComponent<VerticalLayoutGroup>(), spacing: 2f);
+		LayoutElement le = cell.GetComponent<LayoutElement>();
+		le.flexibleWidth = 1f;
+		le.flexibleHeight = 1f;
+
+		TextMeshProUGUI caption = UiPrimitives.CreateLabel(cell.transform, captionText, captionSize, ScreenTheme.TextMuted);
+		caption.alignment = alignment;
+		caption.enableWordWrapping = false;
+		caption.raycastTarget = false;
+		UiPrimitives.SetFixedHeight(caption.gameObject.AddComponent<LayoutElement>(), captionHeight, flexibleWidth: 1f);
+
+		TextMeshProUGUI value = UiPrimitives.CreateLabel(cell.transform, initialValue, valueMaxSize, ScreenTheme.TextPrimary, FontStyles.Bold);
+		value.alignment = alignment;
+		value.enableWordWrapping = false;
+		value.enableAutoSizing = true;
+		value.fontSizeMin = valueMinSize;
+		value.fontSizeMax = valueMaxSize;
+		value.raycastTarget = false;
+		UiPrimitives.SetFixedHeight(value.gameObject.AddComponent<LayoutElement>(), valueHeight, flexibleWidth: 1f);
+
+		return (caption, value);
+	}
+
+	/// <summary>
+	/// Creates a compact framed stat card (muted caption above a bold auto-sized value) suitable for
+	/// tablet and compact terminal readouts.
+	/// </summary>
+	public static TextMeshProUGUI CreateStatCard(
+		Transform parent,
+		string caption,
+		string initialValue = "-",
+		float height = 42f,
+		TextAlignmentOptions alignment = TextAlignmentOptions.Left
+	) => CreateLabeledStatCard(parent, caption, initialValue, height, alignment).Value;
+
+	/// <summary>
+	/// Creates a compact framed stat card returning its root <see cref="GameObject"/>, caption label,
+	/// and value label so callers can hide or relabel cards dynamically (e.g. species-specific views).
+	/// </summary>
+	public static (GameObject Card, TextMeshProUGUI Caption, TextMeshProUGUI Value) CreateLabeledStatCard(
+		Transform parent,
+		string caption,
+		string initialValue = "-",
+		float height = 42f,
+		TextAlignmentOptions alignment = TextAlignmentOptions.Left
+	) {
+		GameObject card = UiPrimitives.CreateChild(
+			parent, $"Stat_{caption}", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+		UiPrimitives.ConfigureSlicedImage(card.GetComponent<Image>(), ScreenAssets.FlatFill, ScreenTheme.RowFill, raycastTarget: false);
+		UiPrimitives.ConfigureVerticalLayout(
+			card.GetComponent<VerticalLayoutGroup>(), spacing: 1f, padding: new RectOffset(7, 7, 4, 4), alignment: TextAnchor.MiddleLeft);
+		LayoutElement le = card.GetComponent<LayoutElement>();
+		le.flexibleWidth = 1f;
+		le.minHeight = height;
+		le.preferredHeight = height;
+
+		TextMeshProUGUI capLbl = UiPrimitives.CreateLabel(card.transform, caption, 10f, ScreenTheme.TextMuted, FontStyles.Bold);
+		capLbl.alignment = alignment;
+		capLbl.enableWordWrapping = false;
+		capLbl.overflowMode = TextOverflowModes.Ellipsis;
+		capLbl.raycastTarget = false;
+		UiPrimitives.SetFixedHeight(capLbl.gameObject.AddComponent<LayoutElement>(), 13f, flexibleWidth: 1f);
+
+		TextMeshProUGUI valLbl = UiPrimitives.CreateLabel(card.transform, initialValue, 14f, ScreenTheme.TextPrimary, FontStyles.Bold);
+		valLbl.alignment = alignment;
+		valLbl.enableWordWrapping = false;
+		valLbl.enableAutoSizing = true;
+		valLbl.fontSizeMin = 10f;
+		valLbl.fontSizeMax = 15f;
+		valLbl.overflowMode = TextOverflowModes.Ellipsis;
+		valLbl.raycastTarget = false;
+		UiPrimitives.SetFixedHeight(valLbl.gameObject.AddComponent<LayoutElement>(), 19f, flexibleWidth: 1f);
+
+		return (card, capLbl, valLbl);
 	}
 
 	/// <summary>

@@ -16,10 +16,7 @@ public enum ScreenStyle {
 	Terminal,
 
 	/// <summary>Transparent backdrop that lets the host Wall Console's lit glass show through.</summary>
-	Console,
-
-	/// <summary>Deep crimson backdrop for Console Data-Disk / Screwdriver setup mode.</summary>
-	Setup
+	Console
 }
 
 /// <summary>
@@ -59,11 +56,17 @@ public static class ScreenTheme {
 	/// <summary>Transparent backdrop for live Wall Console displays so the host Console's real glass shows through.</summary>
 	public static readonly Color ConsoleBackdrop  = Color.clear;
 
-	/// <summary>Subtle backlit off-black surface for active LCD-style Console displays.</summary>
-	public static readonly Color LcdBlack         = UiTheme.Rgb(14, 15, 18);
+	/// <summary>Subtle backlit neutral charcoal surface for active LCD-style Console displays.</summary>
+	public static readonly Color LcdBlack         = UiTheme.Rgb(16, 16, 17);
 
-	/// <summary>Deep crimson backdrop for Console configuration screens.</summary>
-	public static readonly Color SetupBackdrop    = UiTheme.Rgb(72, 12, 14);
+	/// <summary>Dark ink colour for backlit monochrome green LCD displays (Labeller, Analysers).</summary>
+	public static readonly Color LcdInk           = UiTheme.Rgb(16, 28, 13);
+
+	/// <summary>Muted secondary ink colour for backlit monochrome green LCD captions and dividers.</summary>
+	public static readonly Color LcdInkMuted      = new(0.06f, 0.11f, 0.05f, 0.70f);
+
+	/// <summary>Faint ghost-segment / bar-track ink colour for backlit monochrome green LCDs.</summary>
+	public static readonly Color LcdInkTrack      = new(0.06f, 0.11f, 0.05f, 0.18f);
 
 	/// <summary>Comms-style framed panel fill colour.</summary>
 	public static readonly Color PanelFill        = UiTheme.Rgb(62, 64, 68);
@@ -72,10 +75,13 @@ public static class ScreenTheme {
 	public static readonly Color PanelBorder      = UiTheme.Rgb(158, 162, 168);
 
 	/// <summary>Sunken list, gauge track, and prompt field background colour.</summary>
-	public static readonly Color WellFill          = UiTheme.Rgb(38, 40, 44);
+	public static readonly Color WellFill          = UiTheme.Rgb(38, 39, 41);
 
 	/// <summary>Floating dropdown popup background colour on WorldSpace screens.</summary>
-	public static readonly Color DropdownPopupFill = UiTheme.Rgb(24, 26, 30);
+	public static readonly Color DropdownPopupFill = UiTheme.Rgb(24, 24, 26);
+
+	/// <summary>Gauge track colour, darker than <see cref="WellFill"/> so an empty gauge is visible inside a well.</summary>
+	public static readonly Color GaugeTrack = UiTheme.Rgb(18, 19, 22);
 
 	/// <summary>Flat vertical scrollbar track colour.</summary>
 	public static readonly Color ScrollbarTrack    = UiTheme.Rgb(24, 25, 28);
@@ -154,7 +160,6 @@ public static class ScreenTheme {
 	/// </summary>
 	public static Color GetBackdrop(ScreenStyle style) => style switch {
 		ScreenStyle.Console => ConsoleBackdrop,
-		ScreenStyle.Setup   => SetupBackdrop,
 		_                   => TerminalBackdrop
 	};
 

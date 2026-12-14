@@ -514,6 +514,30 @@ public static class ScreenBuilder {
 	}
 
 	/// <summary>
+	/// Returns <paramref name="thing"/>'s custom name in uppercase when explicitly renamed with a Labeller,
+	/// or <c>null</c> when blank or still matching the source prefab's default <see cref="Thing.CustomName"/>
+	/// or <see cref="Thing.DisplayName"/> (such as modded consoles baked with "Console 1x2").
+	/// </summary>
+	public static string GetCustomThingTitle(Assets.Scripts.Objects.Thing thing) {
+		if (thing == null || string.IsNullOrWhiteSpace(thing.CustomName)) {
+			return null;
+		}
+		string trimmed = thing.CustomName.Trim();
+		Assets.Scripts.Objects.Thing sourcePrefab = Assets.Scripts.Objects.Prefab.Find(thing.PrefabHash);
+		if (sourcePrefab != null) {
+			if (!string.IsNullOrWhiteSpace(sourcePrefab.CustomName)
+				&& string.Equals(trimmed, sourcePrefab.CustomName.Trim(), StringComparison.OrdinalIgnoreCase)) {
+				return null;
+			}
+			if (!string.IsNullOrWhiteSpace(sourcePrefab.DisplayName)
+				&& string.Equals(trimmed, sourcePrefab.DisplayName.Trim(), StringComparison.OrdinalIgnoreCase)) {
+				return null;
+			}
+		}
+		return trimmed.ToUpperInvariant();
+	}
+
+	/// <summary>
 	/// Sets a fixed height when <paramref name="height"/> is positive, or stretches flexibly otherwise.
 	/// </summary>
 	internal static void ConfigureFlexibleHeight(LayoutElement layoutElement, float height) {

@@ -36,19 +36,27 @@
 					<a href="#screen-inputs"><code>ScreenInputBuilder</code></a>
 					<ul>
 						<li><a href="#screen-inline-input"><code>ScreenInlineInput</code></a></li>
+						<li><a href="#screen-inline-rename"><code>ScreenInlineRename</code></a></li>
+						<li><a href="#inline-text-editor-state"><code>InlineTextEditorState</code></a></li>
 					</ul>
 				</li>
 				<li><a href="#screen-lists"><code>ScreenListBuilder</code></a></li>
 				<li><a href="#scaling-glass"><code>ScreenViewportScaler</code> &amp; Glass</a></li>
 				<li>
-					<a href="#tablet-visor-ik">Tablets, Visors &amp; IK</a>
+					<a href="#tablet-visor-ik">Hosts, Tablets, Visors, IK &amp; LOD</a>
 					<ul>
+						<li><a href="#device-screen-host"><code>DeviceScreenHost</code> &amp; <code>DeviceScreenInputHooks</code></a></li>
+						<li><a href="#monochrome-lcd"><code>MonochromeLcdBuilder</code></a></li>
+						<li><a href="#circuitboard-screen-host"><code>CircuitboardScreenHost</code></a></li>
+						<li><a href="#suppressed-screen-state"><code>SuppressedScreenState</code></a></li>
 						<li><a href="#tablet-screen-host"><code>TabletScreenHost</code></a></li>
 						<li><a href="#visor-overlay-host"><code>VisorOverlayHost</code></a></li>
-						<li><a href="#handheld-inspect-ik"><code>HandheldInspectIk</code></a></li>
+						<li><a href="#handheld-inspect-ik"><code>HandheldInspectIk</code> &amp; <code>HandheldInspectState</code></a></li>
+						<li><a href="#screen-lod-bridge"><code>ScreenLodBridge</code></a></li>
 					</ul>
 				</li>
-				<li><a href="#screen-theme-assets-audio">Theme, Assets &amp; 3D Audio</a></li>
+				<li><a href="#screen-widgets-vectors">Widgets, Overlays &amp; Vector Graphics</a></li>
+				<li><a href="#screen-theme-assets-audio">Theme, Palette, Assets &amp; 3D Audio</a></li>
 			</ul>
 		</aside>
 
@@ -260,7 +268,12 @@
 							<tr>
 								<td data-label="Member"><code>ScreenGauge</code> (MonoBehaviour)</td>
 								<td data-label="Signature"><code>Image Fill</code>, <code>TextMeshProUGUI Label</code>, <code>bool IsVertical</code><br><code>void SetValue(float normalizedValue)</code>, <code>void SetVariant(ScreenVariant variant)</code></td>
-								<td data-label="Description">Clamps <code>normalizedValue</code> to 0–1 and updates fill anchor and variant colour in-place.</td>
+								<td data-label="Description">Clamps <code>normalizedValue</code> to 0-1 and updates fill anchor and variant colour in-place.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateStatCard</code></td>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateStatCard(Transform parent, string caption, string initialValue = "-", float height = 42f, TextAlignmentOptions alignment = TextAlignmentOptions.Left)</code></td>
+								<td data-label="Description">Creates a compact framed stat card (muted caption over bold auto-sized value) for tablet and compact terminal readouts.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -310,9 +323,21 @@
 								<td data-label="Signature"><code>CreateIconButton(Transform parent, string name, Sprite iconSprite, Action onClick, float size = 38f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetIcon(Button iconButton, Sprite iconSprite)</code></td>
 								<td data-label="Description">Square icon button for settings gears, clear crosses, home buttons, or step-scroll controls.</td>
 							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCompactButton</code> / <code>SetSegmentedActive</code></td>
+								<td data-label="Signature"><code>CreateCompactButton(Transform parent, string text, Action onClick, float width = -1f, float height = 22f, float fontSize = 11f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetSegmentedActive(Button button, bool active)</code></td>
+								<td data-label="Description">Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>
+
+				<h3 id="inline-text-editor-state"><code>InlineTextEditorState</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Pure, Unity-free single-line inline text editing state machine (caret position, select-all,
+					key-repeat timing via <code>ShouldFireRepeatableKey</code>, word navigation/deletion, clipboard
+					<code>Paste</code>/<code>CutAll</code>, and blink phase) shared by WorldSpace and HUD inline inputs.
+				</p>
 			</section>
 
 			<section aria-labelledby="screen-inputs">
@@ -375,9 +400,22 @@
 								<td data-label="Signature"><code>CreateColorSwatchStrip(Transform parent, IReadOnlyList&lt;Color&gt; colors, int selectedIndex, Action&lt;int&gt; onSelected, float height = 26f)</code><br><code>SetColorSwatchSelected(IReadOnlyList&lt;Image&gt; borders, int selectedIndex)</code></td>
 								<td data-label="Description">Builds a horizontal row of clickable colour swatches and returns their outer border images for external selection updates.</td>
 							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateInlineRename</code></td>
+								<td data-label="Signature"><code>public static ScreenInlineRename CreateInlineRename(Transform parent, string initialText, Action&lt;string&gt; onCommit, ...)</code></td>
+								<td data-label="Description">Creates a read-only title label paired with a compact <code>RENAME</code> button that toggles in place into a <code>ScreenInlineInput</code>.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>
+
+				<h3 id="screen-inline-rename"><code>ScreenInlineRename</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Manages a WorldSpace title label (<code>Label</code>) that toggles in place into a
+					<code>ScreenInlineInput</code> (<code>Input</code>) for diegetic renaming without 2D modal popups.
+					Exposes <code>SetText(string)</code>, <code>Toggle()</code>, <code>Begin()</code>, and
+					<code>Cancel()</code>.
+				</p>
 
 				<h3 id="screen-inline-input"><code>ScreenInlineInput</code> <span class="sym-kind">sealed ModalWindowBase, IPointerDownHandler</span> &amp; <code>ScreenInlineTextOps</code> <span class="sym-kind">internal static</span></h3>
 				<div tabindex="0" role="region" aria-labelledby="tbl-inlineinput" class="table-wrapper">
@@ -625,6 +663,121 @@
 						</tbody>
 					</table>
 				</div>
+
+				<h3 id="handheld-inspect-state"><code>HandheldInspectState</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Higher-level handheld inspect-zoom state tracker wrapping <code>HandheldInspectIk</code> and
+					<code>TabletScreenHost.SetCrosshairHidden</code>, with active-hand checks
+					(<code>IsLocalInspectInputActive</code>, <code>IsLocalActiveHeldTablet</code>,
+					<code>IsLocalActiveHeldItem</code>), smooth transition blending (<code>ApplyHeldItemIk</code>),
+					and an optional <code>Action&lt;long, bool&gt;</code> callback for edge-triggered multiplayer sync.
+				</p>
+
+				<h3 id="device-screen-host"><code>DeviceScreenHost</code> <span class="sym-kind">sealed partial class</span>, <code>ScreenSurfacePose</code> <span class="sym-kind">readonly struct</span> &amp; <code>DeviceScreenInputHooks</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					Mounts a flush WorldSpace UIKit screen onto an arbitrary device or structure's physical display
+					surface (such as a printer monitor, appliance panel, or handheld tool).
+					<code>DeviceScreenHost.Create(...)</code> builds the <code>Canvas</code>, <code>CanvasScaler</code>,
+					<code>GraphicRaycaster</code>, and box collider, while static surface solvers
+					(<code>TryResolveFromCollider</code>, <code>TryResolveFromLocalBounds</code>,
+					<code>TryResolveFromMaterialSubmesh</code>, <code>OrientUprightToWorld</code>) compute a
+					<code>ScreenSurfacePose</code> in host-local space. Supports <code>RegisterWithScreenLod</code>,
+					<code>SetActive</code>, <code>SetInteractive</code>, and <code>Reset()</code> on world unload.
+					<code>DeviceScreenInputHooks.Patch(Harmony)</code> installs opt-in <code>CursorManager</code> and
+					<code>Structure.GetPassiveTooltip</code> hooks so active hosts on non-<code>IComputer</code>
+					structures accept direct 3D crosshair clicks; call <code>DeviceScreenInputHooks.Reset()</code> on
+					plugin unload.
+				</p>
+
+				<h3 id="monochrome-lcd"><code>MonochromeLcdBuilder</code> <span class="sym-kind">static class</span> &amp; <code>MonochromeLcdBacklight</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Helpers for dark-ink-on-backlit-LCD WorldSpace displays mounted directly onto a device's coloured
+					LCD mesh face (handheld tools, pipe/cable analysers, industrial status panels).
+					<code>MonochromeLcdBuilder</code> provides <code>DefaultGreenBacklightEmission</code>,
+					<code>CreateHost</code>, <code>CreateSurface</code>, <code>CreateLabel</code>, and
+					<code>CreateDivider</code>, while <code>MonochromeLcdBacklight</code> manages cloned submesh
+					emission materials and headless-safe disposal.
+				</p>
+
+				<h3 id="circuitboard-screen-host"><code>CircuitboardScreenHost</code> <span class="sym-kind">abstract MonoBehaviour</span></h3>
+				<p>
+					Reusable WorldSpace Console <code>Circuitboard</code> base behaviour managing dual live/config
+					<code>ScreenBuilder.Mount</code> viewports, vanilla screen stripping, thread-safe
+					<code>TryGetForMotherboard&lt;T&gt;</code> lookup (for off-thread IC10/sensor callbacks),
+					<code>IsScreenVisibleToPlayer</code> culling, <code>HandleModeChanged</code>,
+					<code>ClearStaleConsoleError</code>, <code>EnsureCanvasTexture</code>, and
+					<code>ClearSessionState()</code>.
+				</p>
+
+				<h3 id="suppressed-screen-state"><code>SuppressedScreenState</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Reversibly captures and hides vanilla root <code>Graphic.enabled</code>, child
+					<code>CanvasGroup</code> properties, and descendant 3D <code>Renderer.forceRenderingOff</code>
+					via <code>CaptureAndSuppress</code> / <code>CaptureChildrenAndSuppress</code>,
+					<code>Suppress()</code>, and <code>Restore()</code>.
+				</p>
+
+				<h3 id="screen-lod-bridge"><code>ScreenLodBridge</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					Zero-dependency reflection bridge to <code>InteractiveScreenLod</code>'s
+					<code>ScreenLodApi</code> (<code>IsAvailable</code>, <code>IsActive</code>,
+					<code>RegisterCustomScreen</code>, <code>Unregister</code>, <code>NotifyDirty</code>, and
+					<code>Reset()</code>). Subscribes to <code>AppDomain.AssemblyLoad</code> so late-loaded
+					<code>InteractiveScreenLod</code> is never permanently latched as unavailable.
+				</p>
+			</section>
+
+			<section aria-labelledby="screen-widgets-vectors">
+				<h2 id="screen-widgets-vectors">Widgets, Overlays &amp; Vector Graphics</h2>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screenwidgets" class="table-wrapper">
+					<table>
+						<caption id="tbl-screenwidgets">WorldSpace widgets, aspect helpers, and vector graphics</caption>
+						<thead>
+							<tr>
+								<th scope="col">Type</th>
+								<th scope="col">Key Members</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Type"><code>ScreenArcGauge</code></td>
+								<td data-label="Key Members"><code>SetState(float fill01, ScreenVariant variant)</code>, <code>ComputeGeometry(Rect, out Vector2, out float, out float)</code></td>
+								<td data-label="Description">220-degree semicircular vector arc gauge with outer scale ticks for WorldSpace console screens.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenTabBar</code></td>
+								<td data-label="Key Members"><code>Create(...)</code>, <code>BindPanels(params GameObject[])</code>, <code>Select(int index, bool notify = true)</code>, <code>SelectedIndex</code>, <code>Count</code></td>
+								<td data-label="Description">Compact horizontal tab strip highlighting the active tab with <code>ScreenVariant.Light</code> and toggling bound panels automatically.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenBootOverlay</code></td>
+								<td data-label="Key Members">BIOS/POST overlay controller mounted inside a WorldSpace viewport</td>
+								<td data-label="Description">Plays a staggered monochrome self-test overlay on cold boot before revealing the live interface.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenKioskIdleView</code></td>
+								<td data-label="Key Members"><code>SetAccentColor(Color)</code>, <code>SetTitle(string)</code>, <code>ApplyLayout(ScreenAspectLayout)</code>, <code>AnimatePingRings(float)</code></td>
+								<td data-label="Description">Accent-badged kiosk idle view with animated dual pulse rings and responsive 1x1 / 2x1 / 1x2 layout positioning.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenAspectLayout</code> &amp; <code>ScreenAspectClassifier</code></td>
+								<td data-label="Key Members"><code>Square</code>, <code>Wide</code>, <code>Tall</code>; <code>Classify(float width, float height)</code>, <code>ComputeCoverUv(float viewAspect, float texAspect)</code></td>
+								<td data-label="Description">Pure, engine-independent aspect-ratio bucketing (1x1, 2x1, 1x2) and symmetric Cover-scaling UV helper.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>VectorMapCanvas</code></td>
+								<td data-label="Key Members"><code>ClearPrimitives()</code>, <code>AddLine(...)</code>, <code>AddDisc(...)</code>, <code>AddRing(...)</code>, <code>Commit()</code></td>
+								<td data-label="Description">Lightweight <code>MaskableGraphic</code> vector canvas for 2D orbital and schematic maps that clips cleanly inside a <code>RectMask2D</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>VectorMeshHelpers</code></td>
+								<td data-label="Key Members"><code>CirclePoint</code>, <code>AddLine</code>, <code>AddDashedLine</code>, <code>AddTriangle</code>, <code>AddConvexPolygon</code>, <code>AddDisc</code>, <code>AddRing</code></td>
+								<td data-label="Description">Shared 2D <code>VertexHelper</code> geometry primitives backing custom gauges, vector maps, and reticles.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
 			<section aria-labelledby="screen-theme-assets-audio">
@@ -656,9 +809,14 @@
 								<td data-label="Description">High-contrast flat palette and <code>ColorBlock</code> presets for WorldSpace lighting.</td>
 							</tr>
 							<tr>
+								<td data-label="Class &amp; member"><code>PaintPaletteHelper</code></td>
+								<td data-label="Values / Signature"><code>VanillaSwatches</code>, <code>Count</code>, <code>HasMetallicPaintsDlc</code>, <code>SelectableCount</code>, <code>IsValid(int)</code>, <code>GetSelectableColors()</code>, <code>GetColor(int)</code></td>
+								<td data-label="Description">Resolves Stationeers vanilla paint swatches (<code>ColorType</code> 0..11) plus Metallic Paints DLC swatches for colour pickers and swatch strips.</td>
+							</tr>
+							<tr>
 								<td data-label="Class &amp; member"><code>ScreenAssets</code></td>
-								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code></td>
-								<td data-label="Description">Lazy-loaded procedural flat sprites, icons, and shared PBR transparent matte LCD material.</td>
+								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code>, <code>Reset()</code></td>
+								<td data-label="Description">Lazy-loaded procedural flat sprites, icons, and shared PBR transparent matte LCD material (headless-safe; call <code>Reset()</code> on shutdown).</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenAudio</code></td>
