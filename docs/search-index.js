@@ -967,6 +967,12 @@ window.DOCS_INDEX = [
 		"summary": "Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle."
 	},
 	{
+		"title": "CreateCheckbox",
+		"page": "WorldSpace Screens · ScreenButtonBuilder",
+		"href": "./screens.html#screen-buttons",
+		"summary": "Compact inline checkbox (sunken square tick-box with UiAssets.Checkmark beside a label) for WorldSpace terminal toolbars."
+	},
+	{
 		"title": "InlineTextEditorState",
 		"page": "WorldSpace Screens",
 		"href": "./screens.html#inline-text-editor-state",
@@ -1246,7 +1252,7 @@ window.DOCS_INDEX = [
 		"title": "Widgets, Overlays & Vector Graphics",
 		"page": "WorldSpace Screens",
 		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "ScreenArcGauge, ScreenTabBar, ScreenBootOverlay, ScreenKioskIdleView, ScreenAspectLayout, ScreenAspectClassifier, VectorMapCanvas, and VectorMeshHelpers."
+		"summary": "ScreenArcGauge, ScreenTabBar, ScreenMenuBar, ScreenBootOverlay, ScreenKioskIdleView, ScreenAspectLayout, ScreenAspectClassifier, VectorMapCanvas, and VectorMeshHelpers."
 	},
 	{
 		"title": "ScreenArcGauge",
@@ -1259,6 +1265,12 @@ window.DOCS_INDEX = [
 		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
 		"href": "./screens.html#screen-widgets-vectors",
 		"summary": "Compact horizontal tab strip highlighting the active tab and toggling bound panels automatically."
+	},
+	{
+		"title": "ScreenMenuBar & ScreenMenuItem",
+		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
+		"href": "./screens.html#screen-widgets-vectors",
+		"summary": "Workstation dropdown menu bar (File, Edit, View, etc.) for 3D WorldSpace terminal screens with shortcut hints and shared MyGraphicsRaycaster popups."
 	},
 	{
 		"title": "ScreenBootOverlay",

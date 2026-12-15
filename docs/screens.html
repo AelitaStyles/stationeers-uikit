@@ -328,6 +328,11 @@
 								<td data-label="Signature"><code>CreateCompactButton(Transform parent, string text, Action onClick, float width = -1f, float height = 22f, float fontSize = 11f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetSegmentedActive(Button button, bool active)</code></td>
 								<td data-label="Description">Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle.</td>
 							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCheckbox</code></td>
+								<td data-label="Signature"><code>CreateCheckbox(Transform parent, string label, bool initialValue, Action&lt;bool&gt; onChanged, float width = 76f, float height = 24f, float fontSize = 11f)</code></td>
+								<td data-label="Description">Compact inline checkbox (sunken square tick-box with <code>UiAssets.Checkmark</code> beside a label) for WorldSpace terminal toolbars.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>
@@ -392,8 +397,8 @@
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateInlineInput</code></td>
-								<td data-label="Signature"><code>public static ScreenInlineInput CreateInlineInput(Transform parent, string placeholder = "Search...", string initialValue = "", Action&lt;string&gt; onValueChanged = null, Action&lt;string&gt; onSubmitted = null, float height = 34f, float fontSize = 14f, bool unlockCursorWhenFocused = false, Func&lt;bool&gt; focusValidator = null, bool multiLine = false, bool markdown = false)</code></td>
-								<td data-label="Description">Creates a direct 3D text input. Pass <code>unlockCursorWhenFocused: false</code> for stationary Consoles (free-look auto-blurs on look-away), or <code>true</code> for handheld Tablets.</td>
+								<td data-label="Signature"><code>public static ScreenInlineInput CreateInlineInput(Transform parent, string placeholder = "Search...", string initialValue = "", Action&lt;string&gt; onValueChanged = null, Action&lt;string&gt; onSubmitted = null, float height = 34f, float fontSize = 14f, bool unlockCursorWhenFocused = false, Func&lt;bool&gt; focusValidator = null, bool multiLine = false, bool markdown = false, bool showScrollbar = false)</code></td>
+								<td data-label="Description">Creates a direct 3D text input. Pass <code>unlockCursorWhenFocused: false</code> for stationary Consoles (free-look auto-blurs on look-away), or <code>true</code> for handheld Tablets. Pass <code>showScrollbar: true</code> with <code>multiLine</code> or <code>markdown</code> to attach a vertical scrollbar.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateColorSwatchStrip</code> / <code>SetColorSwatchSelected</code></td>
@@ -417,7 +422,7 @@
 					<code>Cancel()</code>.
 				</p>
 
-				<h3 id="screen-inline-input"><code>ScreenInlineInput</code> <span class="sym-kind">sealed ModalWindowBase, IPointerDownHandler</span> &amp; <code>ScreenInlineTextOps</code> <span class="sym-kind">internal static</span></h3>
+				<h3 id="screen-inline-input"><code>ScreenInlineInput</code> <span class="sym-kind">sealed ModalWindowBase, IPointerDownHandler, IDragHandler, IScrollHandler</span> &amp; <code>ScreenInlineTextOps</code> <span class="sym-kind">internal static</span></h3>
 				<div tabindex="0" role="region" aria-labelledby="tbl-inlineinput" class="table-wrapper">
 					<table>
 						<caption id="tbl-inlineinput">ScreenInlineInput and ScreenInlineTextOps members</caption>
@@ -431,18 +436,18 @@
 						<tbody>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> options</td>
-								<td data-label="Signature"><code>bool MultiLine</code>, <code>bool Markdown</code>, <code>bool UnlockCursorWhenFocused</code>, <code>bool SubmitOnBlur</code>, <code>float MaxFocusDistance</code> (3.0 m), <code>int MaxLength</code> (120), <code>Func&lt;bool&gt; FocusValidator</code></td>
-								<td data-label="Description">Configures single/multi-line/Markdown mode, cursor locking, look-away distance, and custom per-frame focus validity predicates.</td>
+								<td data-label="Signature"><code>bool MultiLine</code>, <code>bool Markdown</code>, <code>bool UnlockCursorWhenFocused</code>, <code>bool SubmitOnBlur</code>, <code>bool RevertOnEscape</code> (<code>true</code>), <code>bool CaptureTabKey</code>, <code>bool UseMonospaceSpacing</code>, <code>float MaxFocusDistance</code> (3.0 m), <code>int MaxLength</code> (120), <code>Func&lt;bool&gt; FocusValidator</code>, <code>Action OnSaveShortcut</code></td>
+								<td data-label="Description">Configures single/multi-line/Markdown mode, cursor locking, Escape commit/revert, code-editor <code>Tab</code>/<code>Shift+Tab</code>/<code>Ctrl+/</code> handling, fixed-width <code>&lt;mspace&gt;</code> rendering, <code>Ctrl+S</code> save hook, look-away distance, and custom per-frame focus validity predicates.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> state &amp; callbacks</td>
-								<td data-label="Signature"><code>bool IsFocused</code>, <code>string Value</code>, <code>string Placeholder</code>, <code>Action&lt;string&gt; OnValueChanged</code>, <code>Action&lt;string&gt; OnSubmitted</code></td>
-								<td data-label="Description">Inspects live value/focus and subscribes to edits and submissions (Enter in single-line, Ctrl+Enter in multi-line, or blur when <code>SubmitOnBlur</code> is <code>true</code>).</td>
+								<td data-label="Signature"><code>bool IsFocused</code>, <code>bool CanUndo</code>, <code>bool CanRedo</code>, <code>string Value</code>, <code>string Placeholder</code>, <code>Action&lt;string&gt; OnValueChanged</code>, <code>Action&lt;string&gt; OnSubmitted</code></td>
+								<td data-label="Description">Inspects live value, focus, and undo/redo availability, and subscribes to edits and submissions (Enter in single-line, Ctrl+Enter in multi-line, or blur when <code>SubmitOnBlur</code> is <code>true</code>).</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> methods</td>
-								<td data-label="Signature"><code>SetValue(string value, bool notify = false)</code>, <code>ClearInteractive()</code>, <code>Focus(bool selectAllOnFocus = false)</code>, <code>Blur(bool submit = false, bool silent = false)</code></td>
-								<td data-label="Description">Programmatic text updates and focus control. Double-clicking the field selects all text.</td>
+								<td data-label="Signature"><code>SetValue(string value, bool notify = false)</code>, <code>SetFontSize(float fontSize)</code>, <code>SetScrollNormalized(float normalizedTopToBottom)</code>, <code>Undo()</code>, <code>Redo()</code>, <code>CopyToClipboard()</code>, <code>PasteFromClipboard()</code>, <code>ToggleComments()</code>, <code>ClearInteractive()</code>, <code>Focus(bool selectAllOnFocus = false)</code>, <code>Blur(bool submit = false, bool silent = false)</code></td>
+								<td data-label="Description">Programmatic text, font-size, scroll, undo/redo, clipboard, comment-toggling, and focus control. Supports drag-selection, double-click word/all selection, active-line highlighting, and mouse-wheel scrolling even while unfocused.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenInlineTextOps</code></td>
@@ -474,8 +479,8 @@
 						<tbody>
 							<tr>
 								<td data-label="Method"><code>Create</code></td>
-								<td data-label="Signature"><code>public static (ScrollRect scroll, RectTransform content, Button stepUpButton, Button stepDownButton) Create(Transform parent, float height = -1f, bool showFrame = true, bool autoHideStepButtons = false)</code></td>
-								<td data-label="Description">Creates a scroll list with flat scrollbar and ▲ / ▼ crosshair step buttons. Set <code>showFrame: false</code> for a frameless reading pane and <code>autoHideStepButtons: true</code> to collapse the gutter when content fits.</td>
+								<td data-label="Signature"><code>public static (ScrollRect scroll, RectTransform content, Button stepUpButton, Button stepDownButton) Create(Transform parent, float height = -1f, bool showFrame = true, bool autoHideStepButtons = false, bool showStepButtons = true, float itemSpacing = 4f)</code></td>
+								<td data-label="Description">Creates a scroll list with flat scrollbar and optional ▲ / ▼ crosshair step buttons. Set <code>showFrame: false</code> for a frameless reading pane, <code>autoHideStepButtons: true</code> to collapse the gutter when content fits, or <code>showStepButtons: false</code> on workstation screens using mouse-wheel and scrollbar scrolling.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateItem</code> (3 overloads)</td>
@@ -751,6 +756,11 @@
 								<td data-label="Description">Compact horizontal tab strip highlighting the active tab with <code>ScreenVariant.Light</code> and toggling bound panels automatically.</td>
 							</tr>
 							<tr>
+								<td data-label="Type"><code>ScreenMenuBar</code> &amp; <code>ScreenMenuItem</code></td>
+								<td data-label="Key Members"><code>ScreenMenuBar.Create(Transform barRow, RectTransform overlayHost)</code>, <code>AddMenu(string title, IReadOnlyList&lt;ScreenMenuItem&gt; items, float width = 46f, float height = 22f)</code>, <code>CloseMenu()</code>, <code>IsMenuOpen</code>; <code>ScreenMenuItem.Command(...)</code>, <code>ScreenMenuItem.Divider()</code></td>
+								<td data-label="Description">Workstation dropdown menu bar (<code>File</code>, <code>Edit</code>, <code>View</code>, etc.) for 3D WorldSpace terminal screens, with shortcut hints, enabled/checked predicates, and shared <code>MyGraphicsRaycaster</code> popups mounted inside <code>overlayHost</code>.</td>
+							</tr>
+							<tr>
 								<td data-label="Type"><code>ScreenBootOverlay</code></td>
 								<td data-label="Key Members">BIOS/POST overlay controller mounted inside a WorldSpace viewport</td>
 								<td data-label="Description">Plays a staggered monochrome self-test overlay on cold boot before revealing the live interface.</td>
@@ -815,7 +825,7 @@
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenAssets</code></td>
-								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code>, <code>Reset()</code></td>
+								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>Folder</code>, <code>FolderPlus</code>, <code>Document</code>, <code>ArrowUp</code>, <code>HistoryClock</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code>, <code>Reset()</code></td>
 								<td data-label="Description">Lazy-loaded procedural flat sprites, icons, and shared PBR transparent matte LCD material (headless-safe; call <code>Reset()</code> on shutdown).</td>
 							</tr>
 							<tr>
