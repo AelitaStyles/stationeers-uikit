@@ -309,10 +309,10 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 				pos = i + 1;
 			}
 		}
+		Focus(selectAllOnFocus: false, refreshVisuals: false);
 		_caretPos = Mathf.Clamp(pos, 0, _value.Length);
 		_selectionAnchor = -1;
 		_preferredCaretX = -1f;
-		Focus(selectAllOnFocus: false);
 		RefreshVisuals();
 	}
 
