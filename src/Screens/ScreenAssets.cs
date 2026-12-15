@@ -28,6 +28,11 @@ public static class ScreenAssets {
 	private static Sprite _clearCross;
 	private static Sprite _settingsGear;
 	private static Sprite _trashCan;
+	private static Sprite _folder;
+	private static Sprite _folderPlus;
+	private static Sprite _document;
+	private static Sprite _arrowUp;
+	private static Sprite _historyClock;
 	private static Sprite _circleFill;
 	private static Sprite _circleRing;
 	private static Sprite _radialGlow;
@@ -80,6 +85,21 @@ public static class ScreenAssets {
 
 	/// <summary>Trash-can icon for delete buttons.</summary>
 	public static Sprite TrashCan        { get { EnsureLoaded(); return _trashCan; } }
+
+	/// <summary>Folder silhouette icon for directory listings.</summary>
+	public static Sprite Folder          { get { EnsureLoaded(); return _folder; } }
+
+	/// <summary>Folder silhouette icon with a plus cutout for "New Folder" actions.</summary>
+	public static Sprite FolderPlus      { get { EnsureLoaded(); return _folderPlus; } }
+
+	/// <summary>Document/script page icon with a folded corner and text lines.</summary>
+	public static Sprite Document        { get { EnsureLoaded(); return _document; } }
+
+	/// <summary>Upward arrow icon for parent-directory navigation.</summary>
+	public static Sprite ArrowUp         { get { EnsureLoaded(); return _arrowUp; } }
+
+	/// <summary>Clock-face icon for backups and timestamped history entries.</summary>
+	public static Sprite HistoryClock    { get { EnsureLoaded(); return _historyClock; } }
 
 	/// <summary>Anti-aliased solid white circle sprite for badges and status dots.</summary>
 	public static Sprite CircleFill      { get { EnsureLoaded(); return _circleFill; } }
@@ -167,6 +187,11 @@ public static class ScreenAssets {
 		_clearCross = ProceduralSprites.CreateCross(24);
 		_settingsGear = ProceduralSprites.CreateGear(28);
 		_trashCan = ProceduralSprites.CreateTrashCan(28);
+		_folder = ProceduralSprites.CreateFolder(28, withPlus: false);
+		_folderPlus = ProceduralSprites.CreateFolder(28, withPlus: true);
+		_document = ProceduralSprites.CreateDocument(28);
+		_arrowUp = ProceduralSprites.CreateArrowUp(28);
+		_historyClock = ProceduralSprites.CreateHistoryClock(28);
 		_circleFill = ProceduralSprites.CreateCircle(96);
 		_circleRing = ProceduralSprites.CreateCircleRing(96, thickness: 4f);
 		_radialGlow = ProceduralSprites.CreateRadialGlow(64);
@@ -194,6 +219,11 @@ public static class ScreenAssets {
 		DestroySprite(ref _clearCross);
 		DestroySprite(ref _settingsGear);
 		DestroySprite(ref _trashCan);
+		DestroySprite(ref _folder);
+		DestroySprite(ref _folderPlus);
+		DestroySprite(ref _document);
+		DestroySprite(ref _arrowUp);
+		DestroySprite(ref _historyClock);
 		DestroySprite(ref _circleFill);
 		DestroySprite(ref _circleRing);
 		DestroySprite(ref _radialGlow);

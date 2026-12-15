@@ -336,6 +336,141 @@ public static class ProceduralSprites {
 	}
 
 	/// <summary>
+	/// Creates a white desktop folder icon sprite, optionally with a centred plus cutout for "New Folder".
+	/// </summary>
+	public static Sprite CreateFolder(int size = 28, bool withPlus = false) {
+		ValidateDimensions(size, size);
+		Color[] pixels = new Color[size * size];
+
+		for (int y = 0; y < size; y++) {
+			float ny = (y + 0.5f) / size;
+			for (int x = 0; x < size; x++) {
+				float nx = (x + 0.5f) / size;
+				bool solid = false;
+
+				// Main folder pocket
+				if (nx >= 0.11f && nx <= 0.89f && ny >= 0.17f && ny <= 0.69f) {
+					solid = true;
+				}
+				// Top-left sloped tab
+				float tabRight = 0.45f - (ny - 0.69f) * 0.60f;
+				if (ny > 0.69f && ny <= 0.83f && nx >= 0.11f && nx <= tabRight) {
+					solid = true;
+				}
+				// Subtle horizontal crease separating back flap from front pocket
+				if (solid && ny >= 0.62f && ny <= 0.665f && nx >= 0.15f && nx <= 0.85f) {
+					solid = false;
+				}
+				// Optional New Folder '+' cutout
+				if (solid && withPlus) {
+					bool vBar = Mathf.Abs(nx - 0.50f) <= 0.045f && ny >= 0.27f && ny <= 0.53f;
+					bool hBar = Mathf.Abs(ny - 0.40f) <= 0.045f && nx >= 0.37f && nx <= 0.63f;
+					if (vBar || hBar) {
+						solid = false;
+					}
+				}
+
+				pixels[y * size + x] = solid ? Color.white : Color.clear;
+			}
+		}
+
+		return BakeSprite(size, size, pixels);
+	}
+
+	/// <summary>
+	/// Creates a white document/script page icon sprite with a folded top-right corner and text-line cutouts.
+	/// </summary>
+	public static Sprite CreateDocument(int size = 28) {
+		ValidateDimensions(size, size);
+		Color[] pixels = new Color[size * size];
+
+		for (int y = 0; y < size; y++) {
+			float ny = (y + 0.5f) / size;
+			for (int x = 0; x < size; x++) {
+				float nx = (x + 0.5f) / size;
+				bool solid = nx >= 0.20f && nx <= 0.80f && ny >= 0.12f && ny <= 0.88f;
+
+				// Dog-ear diagonal cut on top-right
+				if (solid && (nx - 0.58f) + (ny - 0.66f) > 0.22f) {
+					solid = false;
+				}
+				// Dog-ear fold crease cutout
+				if (solid && nx >= 0.55f && ny >= 0.63f) {
+					bool creaseV = nx <= 0.60f;
+					bool creaseH = ny <= 0.68f;
+					if (creaseV || creaseH) {
+						solid = false;
+					}
+				}
+				// Two horizontal code-line cutouts
+				if (solid && ny >= 0.44f && ny <= 0.50f && nx >= 0.30f && nx <= 0.70f) {
+					solid = false;
+				}
+				if (solid && ny >= 0.28f && ny <= 0.34f && nx >= 0.30f && nx <= 0.58f) {
+					solid = false;
+				}
+
+				pixels[y * size + x] = solid ? Color.white : Color.clear;
+			}
+		}
+
+		return BakeSprite(size, size, pixels);
+	}
+
+	/// <summary>
+	/// Creates an anti-aliased white upward arrow icon sprite for parent-folder navigation.
+	/// </summary>
+	public static Sprite CreateArrowUp(int size = 28) {
+		ValidateDimensions(size, size);
+		Color[] pixels = new Color[size * size];
+		Vector2 tip = new(size * 0.50f, size * 0.82f);
+		Vector2 basePt = new(size * 0.50f, size * 0.18f);
+		Vector2 wingL = new(size * 0.24f, size * 0.55f);
+		Vector2 wingR = new(size * 0.76f, size * 0.55f);
+		float stroke = Mathf.Max(1.1f, size * 0.068f);
+
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				Vector2 p = new(x + 0.5f, y + 0.5f);
+				float d = Mathf.Min(
+					DistanceToSegment(p, basePt, tip),
+					Mathf.Min(DistanceToSegment(p, tip, wingL), DistanceToSegment(p, tip, wingR))
+				);
+				float alpha = Mathf.Clamp01(stroke - d + 0.6f);
+				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+			}
+		}
+
+		return BakeSprite(size, size, pixels);
+	}
+
+	/// <summary>
+	/// Creates an anti-aliased white clock-face icon sprite for backup and history entries.
+	/// </summary>
+	public static Sprite CreateHistoryClock(int size = 28) {
+		ValidateDimensions(size, size);
+		Color[] pixels = new Color[size * size];
+		Vector2 centre = new(size * 0.5f, size * 0.5f);
+		Vector2 minHand = new(size * 0.5f, size * 0.72f);
+		Vector2 hrHand = new(size * 0.66f, size * 0.40f);
+		float ringR = size * 0.36f;
+		float stroke = Mathf.Max(1.0f, size * 0.055f);
+
+		for (int y = 0; y < size; y++) {
+			for (int x = 0; x < size; x++) {
+				Vector2 p = new(x + 0.5f, y + 0.5f);
+				float dRing = Mathf.Abs(Vector2.Distance(p, centre) - ringR);
+				float dHands = Mathf.Min(DistanceToSegment(p, centre, minHand), DistanceToSegment(p, centre, hrHand));
+				float d = Mathf.Min(dRing, dHands);
+				float alpha = Mathf.Clamp01(stroke - d + 0.6f);
+				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+			}
+		}
+
+		return BakeSprite(size, size, pixels);
+	}
+
+	/// <summary>
 	/// Creates an anti-aliased white settings gear icon sprite for WorldSpace and modal buttons.
 	/// </summary>
 	public static Sprite CreateGear(int size = 28) {

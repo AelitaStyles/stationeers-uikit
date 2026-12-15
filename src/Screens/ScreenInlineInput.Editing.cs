@@ -21,35 +21,41 @@ public sealed partial class ScreenInlineInput {
 	private void ProcessKeyboardInput() {
 		bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 		bool ctrlShortcut = ctrl && !Input.GetKey(KeyCode.RightAlt);
+		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
-		if (ctrlShortcut && TryHandleCtrlShortcut()) {
+		if (ctrlShortcut && TryHandleCtrlShortcut(shift)) {
 			return;
 		}
 
 		if (!ctrlShortcut && Input.GetKeyDown(KeyCode.Tab)) {
-			bool reverse = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-			if (TryFocusAdjacentField(reverse)) {
+			if (CaptureTabKey && IsMultiLine) {
+				HandleCodeIndent(unindent: shift);
+				return;
+			}
+			if (TryFocusAdjacentField(shift)) {
 				return;
 			}
 		}
 
 		if (Input.GetKeyDown(KeyCode.Home)) {
-			_selectAll = false;
+			BeginOrClearSelection(shift);
 			_preferredCaretX = -1f;
 			_caretPos = (IsMultiLine && !ctrlShortcut) ? ScreenInlineTextOps.FindLineStart(_value, _caretPos) : 0;
 			ResetCaretBlinkAndRefresh();
 		} else if (Input.GetKeyDown(KeyCode.End)) {
-			_selectAll = false;
+			BeginOrClearSelection(shift);
 			_preferredCaretX = -1f;
 			_caretPos = (IsMultiLine && !ctrlShortcut) ? ScreenInlineTextOps.FindLineEnd(_value, _caretPos) : _value.Length;
 			ResetCaretBlinkAndRefresh();
 		}
 
-		HandleRepeatableNavKey(KeyCode.LeftArrow, () => MoveCaretHorizontal(-1, ctrlShortcut));
-		HandleRepeatableNavKey(KeyCode.RightArrow, () => MoveCaretHorizontal(1, ctrlShortcut));
+		HandleRepeatableNavKey(KeyCode.LeftArrow, () => MoveCaretHorizontal(-1, ctrlShortcut, shift));
+		HandleRepeatableNavKey(KeyCode.RightArrow, () => MoveCaretHorizontal(1, ctrlShortcut, shift));
 		if (IsMultiLine) {
-			HandleRepeatableNavKey(KeyCode.UpArrow, () => MoveCaretVertical(-1));
-			HandleRepeatableNavKey(KeyCode.DownArrow, () => MoveCaretVertical(1));
+			HandleRepeatableNavKey(KeyCode.UpArrow, () => MoveCaretVertical(-1, shift));
+			HandleRepeatableNavKey(KeyCode.DownArrow, () => MoveCaretVertical(1, shift));
+			HandleRepeatableNavKey(KeyCode.PageUp, () => MoveCaretVertical(-12, shift));
+			HandleRepeatableNavKey(KeyCode.PageDown, () => MoveCaretVertical(12, shift));
 		}
 		HandleRepeatableNavKey(KeyCode.Delete, () => {
 			if (ctrlShortcut) {
@@ -60,6 +66,7 @@ public sealed partial class ScreenInlineInput {
 		});
 
 		if (IsMultiLine && !ctrlShortcut && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) {
+			RecordUndoSnapshot(force: true);
 			if (InsertChar('\n')) {
 				NotifyTextMutated();
 			}
@@ -73,11 +80,13 @@ public sealed partial class ScreenInlineInput {
 			char ch = typed[i];
 			if (ch == '\b') {
 				if (!ctrlShortcut) {
+					RecordUndoSnapshot(force: false);
 					mutated |= DeleteBackwardChar();
 				}
 			} else if (ch == '\r' || ch == '\n' || ch == '\t' || ch == '\x1b' || ch == '\x7f' || ch < ' ') {
 				continue;
 			} else if (!ctrlShortcut) {
+				RecordUndoSnapshot(force: false);
 				mutated |= InsertChar(ch);
 			}
 		}
@@ -88,15 +97,22 @@ public sealed partial class ScreenInlineInput {
 	}
 
 	/// <summary>
-	/// Handles Ctrl+Enter, Ctrl+A/C/X/V, and Ctrl+Backspace shortcuts; returns <c>true</c> if one fired.
+	/// Handles Ctrl+Enter, Ctrl+A/C/X/V/S/Z/Y, Ctrl+/, and Ctrl+Backspace shortcuts; returns <c>true</c> if one fired.
 	/// </summary>
-	private bool TryHandleCtrlShortcut() {
+	private bool TryHandleCtrlShortcut(bool shift) {
 		if (IsMultiLine && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))) {
 			Blur(submit: true);
 			return true;
 		}
+		if (Input.GetKeyDown(KeyCode.S)) {
+			if (OnSaveShortcut != null) {
+				OnSaveShortcut.Invoke();
+				return true;
+			}
+			return false;
+		}
 		if (Input.GetKeyDown(KeyCode.A)) {
-			_selectAll = _value.Length > 0;
+			_selectionAnchor = _value.Length > 0 ? 0 : -1;
 			_caretPos = _value.Length;
 			_preferredCaretX = -1f;
 			RefreshVisuals();
@@ -104,46 +120,232 @@ public sealed partial class ScreenInlineInput {
 		}
 		if (Input.GetKeyDown(KeyCode.C)) {
 			if (_value.Length > 0) {
-				GUIUtility.systemCopyBuffer = _value;
+				GUIUtility.systemCopyBuffer = GetSelectedOrDefaultCopyText();
 			}
 			return true;
 		}
 		if (Input.GetKeyDown(KeyCode.X)) {
 			if (_value.Length > 0) {
-				GUIUtility.systemCopyBuffer = _value;
-				SetValue(string.Empty, notify: true);
+				RecordUndoSnapshot(force: true);
+				if (HasSelection) {
+					GUIUtility.systemCopyBuffer = _value.Substring(SelectionStart, SelectionEnd - SelectionStart);
+					DeleteActiveSelection();
+					NotifyTextMutated();
+				} else if (IsMultiLine) {
+					int ls = ScreenInlineTextOps.FindLineStart(_value, _caretPos);
+					int le = ScreenInlineTextOps.FindLineEnd(_value, _caretPos);
+					int cutEnd = le < _value.Length && _value[le] == '\n' ? le + 1 : le;
+					GUIUtility.systemCopyBuffer = _value.Substring(ls, cutEnd - ls);
+					_value = _value.Remove(ls, cutEnd - ls);
+					_caretPos = ls;
+					NotifyTextMutated();
+				} else {
+					GUIUtility.systemCopyBuffer = _value;
+					SetValue(string.Empty, notify: true);
+				}
 			}
 			return true;
 		}
 		if (Input.GetKeyDown(KeyCode.V)) {
 			string clip = ScreenInlineTextOps.Sanitise(GUIUtility.systemCopyBuffer, MaxLength, IsMultiLine);
 			if (clip.Length > 0) {
+				RecordUndoSnapshot(force: true);
 				InsertText(clip);
 			}
 			return true;
 		}
 		if (Input.GetKeyDown(KeyCode.Backspace)) {
+			RecordUndoSnapshot(force: true);
 			DeletePreviousWord();
 			return true;
 		}
 		if (Input.GetKeyDown(KeyCode.Z)) {
-			if (!string.Equals(_value, _valueAtFocus, StringComparison.Ordinal)) {
-				_value = _valueAtFocus;
-				_caretPos = _value.Length;
-				_selectAll = false;
-				_preferredCaretX = -1f;
-				_scrollOffsetX = 0f;
-				if (!IsMultiLine) {
-					_scrollOffsetY = 0f;
-				}
-				_dirtySinceFocus = false;
-				_caretBlinkTimer = 0f;
-				RefreshVisuals();
-				OnValueChanged?.Invoke(_value);
+			if (shift) {
+				PerformRedo();
+			} else {
+				PerformUndo();
 			}
 			return true;
 		}
+		if (Input.GetKeyDown(KeyCode.Y)) {
+			PerformRedo();
+			return true;
+		}
+		if (CaptureTabKey && IsMultiLine && Input.GetKeyDown(KeyCode.Slash)) {
+			ToggleLineComments();
+			return true;
+		}
 		return false;
+	}
+
+	private string GetSelectedOrDefaultCopyText() {
+		if (HasSelection) {
+			return _value.Substring(SelectionStart, SelectionEnd - SelectionStart);
+		}
+		if (IsMultiLine) {
+			int ls = ScreenInlineTextOps.FindLineStart(_value, _caretPos);
+			int le = ScreenInlineTextOps.FindLineEnd(_value, _caretPos);
+			return _value.Substring(ls, le - ls);
+		}
+		return _value;
+	}
+
+	private void BeginOrClearSelection(bool shift) {
+		if (shift) {
+			if (_selectionAnchor < 0) _selectionAnchor = _caretPos;
+		} else {
+			_selectionAnchor = -1;
+		}
+	}
+
+	private void RecordUndoSnapshot(bool force) {
+		float now = Time.unscaledTime;
+		if (!force && (now - _lastUndoPushTime) < UndoCoalesceSeconds && _undoStack.Count > 0) {
+			return;
+		}
+		_lastUndoPushTime = now;
+		if (_undoStack.Count > 0 && string.Equals(_undoStack[_undoStack.Count - 1].Value, _value, StringComparison.Ordinal)) {
+			return;
+		}
+		_undoStack.Add(new UndoSnapshot(_value, _caretPos));
+		if (_undoStack.Count > MaxUndoHistory) {
+			_undoStack.RemoveAt(0);
+		}
+		_redoStack.Clear();
+	}
+
+	/// <summary>Whether at least one undo step is available.</summary>
+	public bool CanUndo => _undoStack.Count > 0 || !string.Equals(_value, _valueAtFocus, StringComparison.Ordinal);
+
+	/// <summary>Whether at least one redo step is available.</summary>
+	public bool CanRedo => _redoStack.Count > 0;
+
+	/// <summary>Reverts the most recent edit step.</summary>
+	public void Undo() => PerformUndo();
+
+	/// <summary>Reapplies the most recently undone edit step.</summary>
+	public void Redo() => PerformRedo();
+
+	/// <summary>Copies the selected range (or entire buffer when unfocused) to the system clipboard.</summary>
+	public void CopyToClipboard() {
+		if (_value.Length == 0) return;
+		GUIUtility.systemCopyBuffer = HasSelection ? _value.Substring(SelectionStart, SelectionEnd - SelectionStart) : _value;
+	}
+
+	/// <summary>Pastes sanitised clipboard text at the caret (or replaces the whole buffer when unfocused).</summary>
+	public void PasteFromClipboard() {
+		string clip = ScreenInlineTextOps.Sanitise(GUIUtility.systemCopyBuffer, MaxLength, IsMultiLine);
+		if (clip.Length == 0) return;
+		RecordUndoSnapshot(force: true);
+		if (IsFocused) {
+			InsertText(clip);
+		} else {
+			_value = clip;
+			_caretPos = _value.Length;
+			_selectionAnchor = -1;
+			NotifyTextMutated();
+		}
+	}
+
+	/// <summary>Toggles <c># </c> comments on the current or selected lines.</summary>
+	public void ToggleComments() {
+		if (!IsMultiLine) return;
+		ToggleLineComments();
+	}
+
+	private void PerformUndo() {
+		if (_undoStack.Count > 0) {
+			_redoStack.Add(new UndoSnapshot(_value, _caretPos));
+			UndoSnapshot snap = _undoStack[_undoStack.Count - 1];
+			_undoStack.RemoveAt(_undoStack.Count - 1);
+			ApplyUndoSnapshot(snap);
+		} else if (!string.Equals(_value, _valueAtFocus, StringComparison.Ordinal)) {
+			_redoStack.Add(new UndoSnapshot(_value, _caretPos));
+			ApplyUndoSnapshot(new UndoSnapshot(_valueAtFocus, _valueAtFocus.Length));
+		}
+	}
+
+	private void PerformRedo() {
+		if (_redoStack.Count == 0) return;
+		_undoStack.Add(new UndoSnapshot(_value, _caretPos));
+		UndoSnapshot snap = _redoStack[_redoStack.Count - 1];
+		_redoStack.RemoveAt(_redoStack.Count - 1);
+		ApplyUndoSnapshot(snap);
+	}
+
+	private void ApplyUndoSnapshot(UndoSnapshot snap) {
+		_value = snap.Value ?? string.Empty;
+		_caretPos = Mathf.Clamp(snap.Caret, 0, _value.Length);
+		_selectionAnchor = -1;
+		_preferredCaretX = -1f;
+		_caretBlinkTimer = 0f;
+		_dirtySinceFocus = !string.Equals(_value, _valueAtFocus, StringComparison.Ordinal);
+		RefreshVisuals();
+		OnValueChanged?.Invoke(_value);
+	}
+
+	private void HandleCodeIndent(bool unindent) {
+		RecordUndoSnapshot(force: true);
+		int rangeStart = ScreenInlineTextOps.FindLineStart(_value, SelectionStart);
+		int rangeEnd = ScreenInlineTextOps.FindLineEnd(_value, SelectionEnd);
+		if (!HasSelection && !unindent) {
+			InsertText("  ");
+			return;
+		}
+
+		string slice = _value.Substring(rangeStart, rangeEnd - rangeStart);
+		string[] lines = slice.Split('\n');
+		for (int i = 0; i < lines.Length; i++) {
+			if (unindent) {
+				if (lines[i].StartsWith("  ", StringComparison.Ordinal)) lines[i] = lines[i].Substring(2);
+				else if (lines[i].StartsWith("\t", StringComparison.Ordinal) || lines[i].StartsWith(" ", StringComparison.Ordinal)) lines[i] = lines[i].Substring(1);
+			} else {
+				lines[i] = "  " + lines[i];
+			}
+		}
+
+		string replaced = string.Join("\n", lines);
+		if (MaxLength > 0 && _value.Length - (rangeEnd - rangeStart) + replaced.Length > MaxLength) return;
+		_value = _value.Substring(0, rangeStart) + replaced + _value.Substring(rangeEnd);
+		_selectionAnchor = rangeStart;
+		_caretPos = rangeStart + replaced.Length;
+		NotifyTextMutated();
+	}
+
+	private void ToggleLineComments() {
+		RecordUndoSnapshot(force: true);
+		int rangeStart = ScreenInlineTextOps.FindLineStart(_value, SelectionStart);
+		int rangeEnd = ScreenInlineTextOps.FindLineEnd(_value, SelectionEnd);
+		string slice = _value.Substring(rangeStart, rangeEnd - rangeStart);
+		string[] lines = slice.Split('\n');
+
+		bool allCommented = true;
+		for (int i = 0; i < lines.Length; i++) {
+			string trimmed = lines[i].TrimStart();
+			if (trimmed.Length > 0 && !trimmed.StartsWith("#", StringComparison.Ordinal)) {
+				allCommented = false;
+				break;
+			}
+		}
+
+		for (int i = 0; i < lines.Length; i++) {
+			if (allCommented) {
+				int hashIdx = lines[i].IndexOf('#');
+				if (hashIdx >= 0) {
+					int removeLen = (hashIdx + 1 < lines[i].Length && lines[i][hashIdx + 1] == ' ') ? 2 : 1;
+					lines[i] = lines[i].Remove(hashIdx, removeLen);
+				}
+			} else if (lines[i].Length > 0) {
+				lines[i] = "# " + lines[i];
+			}
+		}
+
+		string replaced = string.Join("\n", lines);
+		if (MaxLength > 0 && _value.Length - (rangeEnd - rangeStart) + replaced.Length > MaxLength) return;
+		_value = _value.Substring(0, rangeStart) + replaced + _value.Substring(rangeEnd);
+		_selectionAnchor = HasSelection ? rangeStart : -1;
+		_caretPos = rangeStart + replaced.Length;
+		NotifyTextMutated();
 	}
 
 	/// <summary>
@@ -165,16 +367,17 @@ public sealed partial class ScreenInlineInput {
 	}
 
 	/// <summary>
-	/// Moves the caret left or right by one character or word boundary.
+	/// Moves the caret left or right by one character or word boundary, optionally extending selection.
 	/// </summary>
-	private void MoveCaretHorizontal(int dir, bool byWord) {
+	private void MoveCaretHorizontal(int dir, bool byWord, bool extendSelection) {
 		_preferredCaretX = -1f;
-		if (_selectAll) {
-			_selectAll = false;
-			_caretPos = dir < 0 ? 0 : _value.Length;
+		if (!extendSelection && HasSelection) {
+			_caretPos = dir < 0 ? SelectionStart : SelectionEnd;
+			_selectionAnchor = -1;
 			ResetCaretBlinkAndRefresh();
 			return;
 		}
+		BeginOrClearSelection(extendSelection);
 
 		if (dir < 0) {
 			_caretPos = byWord ? ScreenInlineTextOps.FindPrevWordBoundary(_value, _caretPos) : Mathf.Max(0, _caretPos - 1);
@@ -185,12 +388,12 @@ public sealed partial class ScreenInlineInput {
 	}
 
 	/// <summary>
-	/// Moves the caret up or down one visual TMP line while preserving the preferred horizontal column.
+	/// Moves the caret up or down by <paramref name="lineDelta"/> visual TMP lines while preserving preferred X.
 	/// </summary>
-	private void MoveCaretVertical(int lineDelta) {
+	private void MoveCaretVertical(int lineDelta, bool extendSelection) {
 		if (ValueLabel == null || _value.Length == 0) return;
 
-		_selectAll = false;
+		BeginOrClearSelection(extendSelection);
 		ValueLabel.ForceMeshUpdate();
 		TMP_TextInfo info = ValueLabel.textInfo;
 		if (info == null || info.lineCount <= 1 || info.characterCount == 0) return;
@@ -255,7 +458,7 @@ public sealed partial class ScreenInlineInput {
 	/// Inserts a single character at the caret, replacing all text if select-all is active.
 	/// </summary>
 	private bool InsertChar(char ch) {
-		ClearSelectionIfAllSelected();
+		DeleteActiveSelection();
 		if (MaxLength > 0 && _value.Length >= MaxLength) return false;
 
 		_value = _value.Insert(_caretPos, ch.ToString());
@@ -267,7 +470,7 @@ public sealed partial class ScreenInlineInput {
 	/// Inserts a sanitised string at the caret (clamped to remaining <see cref="MaxLength"/>) and notifies listeners.
 	/// </summary>
 	private void InsertText(string text) {
-		ClearSelectionIfAllSelected();
+		DeleteActiveSelection();
 		if (MaxLength > 0) {
 			int room = MaxLength - _value.Length;
 			if (room <= 0) return;
@@ -281,11 +484,11 @@ public sealed partial class ScreenInlineInput {
 	}
 
 	/// <summary>
-	/// Deletes the character immediately before the caret, or clears all text when select-all is active.
+	/// Deletes the character immediately before the caret, or removes the active selection.
 	/// </summary>
 	private bool DeleteBackwardChar() {
-		if (_selectAll) {
-			return ClearSelectionIfAllSelected();
+		if (HasSelection) {
+			return DeleteActiveSelection();
 		}
 		if (_caretPos <= 0 || _value.Length == 0) return false;
 
@@ -295,17 +498,18 @@ public sealed partial class ScreenInlineInput {
 	}
 
 	/// <summary>
-	/// Deletes the character at the caret (or clears all text when select-all is active) and notifies listeners.
+	/// Deletes the character at the caret (or removes the active selection) and notifies listeners.
 	/// </summary>
 	private void DeleteForwardChar() {
-		if (_selectAll) {
-			if (ClearSelectionIfAllSelected()) {
+		if (HasSelection) {
+			if (DeleteActiveSelection()) {
 				NotifyTextMutated();
 			}
 			return;
 		}
 		if (_caretPos >= _value.Length) return;
 
+		RecordUndoSnapshot(force: false);
 		_value = _value.Remove(_caretPos, 1);
 		NotifyTextMutated();
 	}
@@ -314,8 +518,8 @@ public sealed partial class ScreenInlineInput {
 	/// Deletes back to the previous word boundary (<c>Ctrl+Backspace</c>) and notifies listeners.
 	/// </summary>
 	private void DeletePreviousWord() {
-		if (_selectAll) {
-			if (ClearSelectionIfAllSelected()) {
+		if (HasSelection) {
+			if (DeleteActiveSelection()) {
 				NotifyTextMutated();
 			}
 			return;
@@ -333,13 +537,14 @@ public sealed partial class ScreenInlineInput {
 	/// Deletes forward to the next word boundary (<c>Ctrl+Delete</c>) and notifies listeners.
 	/// </summary>
 	private void DeleteNextWord() {
-		if (_selectAll) {
-			if (ClearSelectionIfAllSelected()) {
+		if (HasSelection) {
+			if (DeleteActiveSelection()) {
 				NotifyTextMutated();
 			}
 			return;
 		}
 		if (_caretPos >= _value.Length) return;
+		RecordUndoSnapshot(force: true);
 		int next = ScreenInlineTextOps.FindNextWordBoundary(_value, _caretPos);
 		if (next > _caretPos) {
 			_value = _value.Remove(_caretPos, next - _caretPos);
@@ -380,16 +585,21 @@ public sealed partial class ScreenInlineInput {
 	}
 
 	/// <summary>
-	/// Clears all text and resets the caret when select-all is active; returns <c>true</c> if any text was removed.
+	/// Deletes the currently selected character range and moves the caret to its start.
 	/// </summary>
-	private bool ClearSelectionIfAllSelected() {
-		if (!_selectAll) return false;
-		_selectAll = false;
-		if (_value.Length == 0) return false;
-		_value = string.Empty;
-		_caretPos = 0;
-		_scrollOffsetX = 0f;
-		_scrollOffsetY = 0f;
+	private bool DeleteActiveSelection() {
+		if (!HasSelection) return false;
+		int start = SelectionStart;
+		int len = SelectionEnd - start;
+		_selectionAnchor = -1;
+		if (len <= 0 || start >= _value.Length) return false;
+		len = Mathf.Min(len, _value.Length - start);
+		_value = _value.Remove(start, len);
+		_caretPos = start;
+		if (_value.Length == 0) {
+			_scrollOffsetX = 0f;
+			_scrollOffsetY = 0f;
+		}
 		return true;
 	}
 

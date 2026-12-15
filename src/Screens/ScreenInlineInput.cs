@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Collections.Generic;
 using Assets.Scripts;
 using Assets.Scripts.Objects;
 using TMPro;
@@ -19,17 +20,31 @@ namespace Stationeers.UiKit;
 /// (or Enter in single-line / Ctrl+Enter in multi-line mode).
 /// </summary>
 [DefaultExecutionOrder(10500)]
-public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHandler {
+public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHandler, IDragHandler, IScrollHandler {
 	private const float CaretBlinkInterval = 0.50f;
 	private const float RepeatInitialDelay = 0.40f;
 	private const float RepeatStepInterval = 0.045f;
 	private const float WheelScrollSpeed = 28f;
 	private const float DoubleClickThreshold = 0.35f;
+	private const int MaxUndoHistory = 64;
+	private const float UndoCoalesceSeconds = 0.65f;
+
+	private readonly struct UndoSnapshot {
+		public readonly string Value;
+		public readonly int Caret;
+		public UndoSnapshot(string value, int caret) {
+			Value = value;
+			Caret = caret;
+		}
+	}
 
 	private static int _nextInstanceId;
 	private static ScreenInlineInput _activeInput;
 
 	private readonly ScreenInlineFocusTracker _focusTracker = new();
+	private readonly List<UndoSnapshot> _undoStack = new();
+	private readonly List<UndoSnapshot> _redoStack = new();
+	private readonly List<RectTransform> _multiSelectionRects = new();
 	private string _inputStateKey;
 	private RectTransform _rectTransform;
 
@@ -39,6 +54,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	internal RectTransform CaretRect;
 	internal Image CaretImage;
 	internal RectTransform SelectionRect;
+	internal RectTransform ActiveLineRect;
+	internal Image ActiveLineImage;
+	internal Scrollbar VerticalScrollbar;
 	internal GameObject ClearButtonObject;
 	internal bool AutoFocusOnPointerDown = true;
 
@@ -46,12 +64,15 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	private string _valueAtFocus = string.Empty;
 	private string _placeholder = string.Empty;
 	private int _caretPos;
-	private bool _selectAll;
+	private int _selectionAnchor = -1;
 	private float _scrollOffsetX;
 	private float _scrollOffsetY;
+	private float _lastMaxScrollY;
+	private bool _suppressScrollbarCallback;
 	private float _preferredCaretX = -1f;
 	private float _caretBlinkTimer;
 	private float _lastClickTime = -10f;
+	private float _lastUndoPushTime = -10f;
 	private int _focusFrame = -1;
 	private int _lastInsidePointerDownFrame = -1;
 	private bool _pendingOutsideClickBlur;
@@ -60,6 +81,10 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 	private KeyCode _heldNavKey;
 	private float _nextNavRepeatTime;
+
+	private bool HasSelection => _selectionAnchor >= 0 && _selectionAnchor != _caretPos;
+	private int SelectionStart => HasSelection ? Mathf.Min(_selectionAnchor, _caretPos) : _caretPos;
+	private int SelectionEnd => HasSelection ? Mathf.Max(_selectionAnchor, _caretPos) : _caretPos;
 
 	/// <summary>
 	/// Whether this field accepts multiple wrapped lines (Enter inserts newlines; Ctrl+Enter submits).
@@ -91,6 +116,27 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	/// looking away auto-blurs), or <c>true</c> for handheld Tablets (latching free-cursor mode).
 	/// </summary>
 	public bool UnlockCursorWhenFocused { get; set; }
+
+	/// <summary>
+	/// Whether pressing <c>Escape</c> reverts edits made during the current focus session.
+	/// Defaults to <c>true</c> for short prompts; set to <c>false</c> on code editors so Escape commits cleanly.
+	/// </summary>
+	public bool RevertOnEscape { get; set; } = true;
+
+	/// <summary>
+	/// Whether <c>Tab</c> / <c>Shift+Tab</c> and <c>Ctrl+/</c> edit indentation and comments instead of cycling field focus.
+	/// </summary>
+	public bool CaptureTabKey { get; set; }
+
+	/// <summary>
+	/// Whether to render text with fixed-width monospace glyph advance (<c>&lt;mspace&gt;</c>) for aligned code columns.
+	/// </summary>
+	public bool UseMonospaceSpacing { get; set; }
+
+	/// <summary>
+	/// Optional callback invoked when the user presses <c>Ctrl+S</c> while this field is focused.
+	/// </summary>
+	public Action OnSaveShortcut { get; set; }
 
 	/// <summary>
 	/// Whether auto-blurring (looking away or clicking outside) also fires <see cref="OnSubmitted"/>
@@ -182,6 +228,22 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		}
 	}
 
+	/// <summary>Updates the editor font size and refreshes layout geometry.</summary>
+	public void SetFontSize(float fontSize) {
+		if (ValueLabel == null) return;
+		float clamped = Mathf.Clamp(fontSize, 9f, 28f);
+		if (Mathf.Abs(ValueLabel.fontSize - clamped) < 0.05f) return;
+		ValueLabel.fontSize = clamped;
+		RefreshVisuals();
+	}
+
+	/// <summary>Scrolls a multi-line input to a normalised position (<c>0</c> = top, <c>1</c> = bottom).</summary>
+	public void SetScrollNormalized(float normalizedTopToBottom) {
+		if (!IsMultiLine || _suppressScrollbarCallback) return;
+		_scrollOffsetY = Mathf.Clamp01(normalizedTopToBottom) * _lastMaxScrollY;
+		UpdateCaretAndSelectionGeometry(IsModalInputAcquired, keepCaretInView: false);
+	}
+
 	/// <summary>
 	/// Updates the field's text value programmatically without firing <see cref="OnValueChanged"/>
 	/// unless <paramref name="notify"/> is <c>true</c>.
@@ -191,7 +253,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		bool changed = !string.Equals(_value, clamped, StringComparison.Ordinal);
 		_value = clamped;
 		_caretPos = Mathf.Clamp(_caretPos, 0, _value.Length);
-		_selectAll = false;
+		_selectionAnchor = -1;
+		_undoStack.Clear();
+		_redoStack.Clear();
 		_preferredCaretX = -1f;
 		if (_value.Length == 0) {
 			_scrollOffsetX = 0f;
@@ -209,9 +273,10 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	/// </summary>
 	public void ClearInteractive() {
 		if (_value.Length == 0) return;
+		RecordUndoSnapshot(force: true);
 		_value = string.Empty;
 		_caretPos = 0;
-		_selectAll = false;
+		_selectionAnchor = -1;
 		_scrollOffsetX = 0f;
 		_scrollOffsetY = 0f;
 		_preferredCaretX = -1f;
@@ -238,7 +303,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 			}
 		}
 		_caretPos = Mathf.Clamp(pos, 0, _value.Length);
-		_selectAll = false;
+		_selectionAnchor = -1;
 		_preferredCaretX = -1f;
 		Focus(selectAllOnFocus: false);
 		RefreshVisuals();
@@ -271,7 +336,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 			_valueAtFocus = _value;
 			_dirtySinceFocus = false;
 			_caretPos = _value.Length;
-			_selectAll = selectAllOnFocus && !IsMultiLine && _value.Length > 0;
+			_selectionAnchor = (selectAllOnFocus && !IsMultiLine && _value.Length > 0) ? 0 : -1;
 			ScreenAudio.PlayFocus(transform);
 		}
 		_activeInput = this;
@@ -287,7 +352,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		}
 		if (!IsModalInputAcquired) return;
 
-		_selectAll = false;
+		_selectionAnchor = -1;
 		_pendingOutsideClickBlur = false;
 		_heldNavKey = KeyCode.None;
 		_focusTracker.Reset();
@@ -315,7 +380,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 	/// <summary>
 	/// Focuses the field on pointer down and positions the caret near the clicked character
-	/// (or selects all text on a rapid double-click).
+	/// (or selects the word / all text on a rapid double-click).
 	/// </summary>
 	public void OnPointerDown(PointerEventData eventData) {
 		if (!isActiveAndEnabled || eventData == null || eventData.button != PointerEventData.InputButton.Left) {
@@ -328,10 +393,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 			return;
 		}
 
-		// Ignore clicks directly on the Clear button child so ClearInteractive handles them cleanly.
-		if (ClearButtonObject != null
-			&& eventData.pointerEnter != null
-			&& (eventData.pointerEnter == ClearButtonObject || eventData.pointerEnter.transform.IsChildOf(ClearButtonObject.transform))) {
+		// Ignore clicks directly on the Clear button or vertical Scrollbar so they handle events cleanly.
+		if (IsEventOverChild(eventData, ClearButtonObject)
+			|| (VerticalScrollbar != null && IsEventOverChild(eventData, VerticalScrollbar.gameObject))) {
 			return;
 		}
 
@@ -342,38 +406,90 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 		Focus(selectAllOnFocus: !wasFocused);
 
-		if (wasFocused && ValueLabel != null && _value.Length > 0) {
+		if (ValueLabel != null && _value.Length > 0) {
 			_preferredCaretX = -1f;
 			if (isDoubleClick) {
-				_selectAll = true;
-				_caretPos = _value.Length;
-			} else {
-				_selectAll = false;
-				Camera cam = eventData.pressEventCamera != null ? eventData.pressEventCamera : Camera.main;
-				int idx = TMP_TextUtilities.GetCursorIndexFromPosition(ValueLabel, eventData.position, cam);
-				if (idx >= 0) {
-					_caretPos = Mathf.Clamp(idx, 0, _value.Length);
+				if (IsMultiLine) {
+					int idx = GetCursorIndexAtPointer(eventData);
+					int start = ScreenInlineTextOps.FindPrevWordBoundary(_value, idx);
+					int end = ScreenInlineTextOps.FindNextWordBoundary(_value, idx);
+					_selectionAnchor = start;
+					_caretPos = end;
 				} else {
+					_selectionAnchor = 0;
 					_caretPos = _value.Length;
 				}
+			} else if (wasFocused || IsMultiLine) {
+				int idx = GetCursorIndexAtPointer(eventData);
+				bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+				if (shift) {
+					if (_selectionAnchor < 0) _selectionAnchor = _caretPos;
+				} else {
+					_selectionAnchor = idx;
+				}
+				_caretPos = idx;
 			}
 			_caretBlinkTimer = 0f;
 			RefreshVisuals();
 		}
 	}
 
+	/// <summary>Extends range selection while dragging the pointer across text.</summary>
+	public void OnDrag(PointerEventData eventData) {
+		if (!isActiveAndEnabled || !IsFocused || eventData == null || eventData.button != PointerEventData.InputButton.Left) {
+			return;
+		}
+		if (VerticalScrollbar != null && IsEventOverChild(eventData, VerticalScrollbar.gameObject)) {
+			return;
+		}
+		if (ValueLabel == null || _value.Length == 0) return;
+
+		int idx = GetCursorIndexAtPointer(eventData);
+		if (_selectionAnchor < 0) {
+			_selectionAnchor = _caretPos;
+		}
+		if (idx != _caretPos) {
+			_caretPos = idx;
+			_preferredCaretX = -1f;
+			_caretBlinkTimer = 0f;
+			RefreshVisuals();
+		}
+	}
+
+	/// <summary>Scrolls multi-line text with the mouse wheel even while unfocused.</summary>
+	public void OnScroll(PointerEventData eventData) {
+		if (!isActiveAndEnabled || !IsMultiLine || eventData == null) return;
+		if (Mathf.Abs(eventData.scrollDelta.y) < 0.01f) return;
+		ScrollMultiLineBy(-eventData.scrollDelta.y * WheelScrollSpeed);
+	}
+
+	private static bool IsEventOverChild(PointerEventData eventData, GameObject child) {
+		return child != null
+			&& eventData.pointerEnter != null
+			&& (eventData.pointerEnter == child || eventData.pointerEnter.transform.IsChildOf(child.transform));
+	}
+
+	private int GetCursorIndexAtPointer(PointerEventData eventData) {
+		Camera cam = eventData.pressEventCamera != null ? eventData.pressEventCamera : Camera.main;
+		int idx = TMP_TextUtilities.GetCursorIndexFromPosition(ValueLabel, eventData.position, cam);
+		return idx >= 0 ? Mathf.Clamp(idx, 0, _value.Length) : _value.Length;
+	}
+
 	/// <inheritdoc />
 	protected override void OnEscapePressed() {
-		if (SubmitOnBlur && _dirtySinceFocus) {
+		if (RevertOnEscape && SubmitOnBlur && _dirtySinceFocus) {
 			_value = _valueAtFocus;
 			_caretPos = _value.Length;
+			_selectionAnchor = -1;
 			_dirtySinceFocus = false;
 			_scrollOffsetX = 0f;
 			if (!IsMultiLine) {
 				_scrollOffsetY = 0f;
 			}
+			Blur(submit: false);
+			return;
 		}
-		Blur(submit: false);
+		Blur(submit: SubmitOnBlur && _dirtySinceFocus);
 	}
 
 	/// <inheritdoc />
@@ -427,7 +543,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 		_caretBlinkTimer += Time.unscaledDeltaTime;
 		if (CaretImage != null) {
-			bool showCaret = !_selectAll && (Mathf.FloorToInt(_caretBlinkTimer / CaretBlinkInterval) % 2 == 0);
+			bool showCaret = !HasSelection && (Mathf.FloorToInt(_caretBlinkTimer / CaretBlinkInterval) % 2 == 0);
 			if (CaretImage.enabled != showCaret) {
 				CaretImage.enabled = showCaret;
 			}

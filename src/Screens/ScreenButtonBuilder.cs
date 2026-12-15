@@ -402,6 +402,63 @@ public static class ScreenButtonBuilder {
 	/// <summary>
 	/// Creates an auto-sizing centred text line inside a two-line action pad.
 	/// </summary>
+	/// <summary>
+	/// Creates a compact inline checkbox (sunken square tick-box with <see cref="UiAssets.Checkmark"/>
+	/// beside a label) for WorldSpace terminal toolbars.
+	/// </summary>
+	public static Toggle CreateCheckbox(
+		Transform parent,
+		string label,
+		bool initialValue,
+		Action<bool> onChanged,
+		float width = 76f,
+		float height = 24f,
+		float fontSize = 11f
+	) {
+		GameObject row = UiPrimitives.CreateChild(
+			parent, $"Chk_{label}", typeof(RectTransform), typeof(Image), typeof(Toggle), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+		UiPrimitives.SetFixedSize(row.GetComponent<LayoutElement>(), width, height);
+
+		Image hitBg = row.GetComponent<Image>();
+		hitBg.color = Color.clear;
+		hitBg.raycastTarget = true;
+
+		UiPrimitives.ConfigureHorizontalLayout(
+			row.GetComponent<HorizontalLayoutGroup>(),
+			spacing: 5f,
+			padding: new RectOffset(3, 4, 0, 0),
+			expandHeight: false,
+			alignment: TextAnchor.MiddleLeft
+		);
+
+		float boxSize = Mathf.Clamp(height - 8f, 13f, 18f);
+		GameObject box = UiPrimitives.CreateChild(row.transform, "Box", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+		UiPrimitives.SetFixedSize(box.GetComponent<LayoutElement>(), boxSize, boxSize);
+		Image boxBg = UiPrimitives.ConfigureSlicedImage(box.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
+
+		Image check = UiPrimitives.CreateStretchedImage(
+			box.transform, "Checkmark", UiAssets.Checkmark, ScreenTheme.TextPrimary,
+			raycastTarget: false, sliced: false,
+			offsetMin: new Vector2(2f, 2f), offsetMax: new Vector2(-2f, -2f));
+		check.preserveAspect = true;
+
+		TextMeshProUGUI textLbl = UiPrimitives.CreateLabel(row.transform, label, fontSize, ScreenTheme.TextPrimary, FontStyles.Bold);
+		textLbl.enableWordWrapping = false;
+		textLbl.raycastTarget = false;
+		textLbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+		Toggle toggle = row.GetComponent<Toggle>();
+		toggle.navigation = UiPrimitives.NoNavigation;
+		toggle.targetGraphic = boxBg;
+		toggle.graphic = check;
+		toggle.colors = ScreenTheme.WellControlColors;
+		toggle.isOn = initialValue;
+		toggle.onValueChanged.AddListener(v => onChanged?.Invoke(v));
+		ScreenAudio.Attach(row);
+
+		return toggle;
+	}
+
 	private static TextMeshProUGUI CreatePadStackLine(
 		Transform parent,
 		string name,

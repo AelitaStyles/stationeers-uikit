@@ -224,7 +224,8 @@ public static class ScreenInputBuilder {
 		bool unlockCursorWhenFocused = false,
 		Func<bool> focusValidator = null,
 		bool multiLine = false,
-		bool markdown = false
+		bool markdown = false,
+		bool showScrollbar = false
 	) {
 		bool isMulti = multiLine || markdown;
 		float resolvedHeight = height > 0f ? height : (isMulti ? 104f : 34f);
@@ -252,7 +253,8 @@ public static class ScreenInputBuilder {
 			markdown: markdown,
 			unlockCursorWhenFocused: unlockCursorWhenFocused,
 			focusValidator: focusValidator,
-			autoFocusOnPointerDown: true
+			autoFocusOnPointerDown: true,
+			showScrollbar: showScrollbar && isMulti
 		);
 	}
 
@@ -285,7 +287,8 @@ public static class ScreenInputBuilder {
 		bool markdown,
 		bool unlockCursorWhenFocused,
 		Func<bool> focusValidator,
-		bool autoFocusOnPointerDown
+		bool autoFocusOnPointerDown,
+		bool showScrollbar = false
 	) {
 		bool isMulti = multiLine || markdown;
 		Image focusRing = UiPrimitives.CreateStretchedImage(
@@ -301,6 +304,17 @@ public static class ScreenInputBuilder {
 		RectTransform textViewport = UiPrimitives.CreateScrollViewport(
 			field.transform, new Vector2(8f, 2f), new Vector2(-8f, -2f));
 		textViewport.GetComponent<Image>().raycastTarget = false;
+
+		GameObject activeLineGo = UiPrimitives.CreateChild(
+			textViewport, "ActiveLine", typeof(RectTransform), typeof(Image));
+		Image activeLineImg = UiPrimitives.ConfigureSlicedImage(
+			activeLineGo.GetComponent<Image>(),
+			ScreenAssets.FlatFill,
+			UiTheme.WithAlpha(ScreenTheme.PanelBorder, 0.22f),
+			raycastTarget: false
+		);
+		activeLineImg.enabled = false;
+		RectTransform activeLineRect = activeLineGo.GetComponent<RectTransform>();
 
 		GameObject selectionGo = UiPrimitives.CreateChild(
 			textViewport, "Selection", typeof(RectTransform), typeof(Image));
@@ -367,7 +381,24 @@ public static class ScreenInputBuilder {
 		inlineInput.CaretRect = caretRect;
 		inlineInput.CaretImage = caretImg;
 		inlineInput.SelectionRect = selectionRect;
+		inlineInput.ActiveLineRect = activeLineRect;
+		inlineInput.ActiveLineImage = activeLineImg;
 		inlineInput.ClearButtonObject = clearGo;
+
+		if (showScrollbar) {
+			Scrollbar scrollbar = UiPrimitives.CreateVerticalScrollbar(
+				field.transform,
+				width: 6f,
+				inset: 4f,
+				trackSprite: ScreenAssets.FlatFill,
+				trackColor: ScreenTheme.ScrollbarTrack,
+				handleSprite: ScreenAssets.FlatFill,
+				handleColors: ScreenTheme.ScrollbarHandleColors
+			);
+			scrollbar.gameObject.SetActive(false);
+			scrollbar.onValueChanged.AddListener(v => inlineInput.SetScrollNormalized(1f - v));
+			inlineInput.VerticalScrollbar = scrollbar;
+		}
 		inlineInput.AutoFocusOnPointerDown = autoFocusOnPointerDown;
 		inlineInput.MultiLine = isMulti;
 		inlineInput.Markdown = markdown;

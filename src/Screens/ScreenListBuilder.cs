@@ -15,16 +15,19 @@ namespace Stationeers.UiKit;
 /// </summary>
 public static class ScreenListBuilder {
 	/// <summary>
-	/// Creates a scroll list with a flat scrollbar and right-hand <c>▲</c> / <c>▼</c>
-	/// step buttons for easy 3D crosshair scrolling.
-	/// Pass <paramref name="showFrame"/> = <c>false</c> for a frameless reading pane, and
-	/// <paramref name="autoHideStepButtons"/> = <c>true</c> to hide the step buttons when content fits without scrolling.
+	/// Creates a scroll list with a flat scrollbar and optional right-hand <c>▲</c> / <c>▼</c>
+	/// step buttons for 3D crosshair scrolling.
+	/// Pass <paramref name="showFrame"/> = <c>false</c> for a frameless reading pane,
+	/// <paramref name="autoHideStepButtons"/> = <c>true</c> to hide step buttons when content fits, or
+	/// <paramref name="showStepButtons"/> = <c>false</c> on workstation screens that use mouse-wheel and scrollbar scrolling.
 	/// </summary>
 	public static (ScrollRect scroll, RectTransform content, Button stepUpButton, Button stepDownButton) Create(
 		Transform parent,
 		float height = -1f,
 		bool showFrame = true,
-		bool autoHideStepButtons = false
+		bool autoHideStepButtons = false,
+		bool showStepButtons = true,
+		float itemSpacing = 4f
 	) {
 		GameObject wrapper = ScreenBuilder.CreateRow(parent, "ScrollList", height, spacing: 6f);
 
@@ -52,7 +55,7 @@ public static class ScreenListBuilder {
 
 		UiPrimitives.ConfigureVerticalLayout(
 			contentObject.GetComponent<VerticalLayoutGroup>(),
-			spacing: 4f,
+			spacing: itemSpacing,
 			padding: new RectOffset(0, 0, 0, 0)
 		);
 
@@ -64,17 +67,22 @@ public static class ScreenListBuilder {
 		ScrollRect scroll = UiPrimitives.ConfigureVerticalScrollRect(
 			well.GetComponent<ScrollRect>(), viewport, content, scrollbar, sensitivity: 28f);
 
-		GameObject sideColumn = ScreenBuilder.CreateColumn(wrapper.transform, "StepButtons", width: 38f, spacing: 6f);
-		Button stepUp = ScreenButtonBuilder.CreateIconButton(
-			sideColumn.transform, "StepUp", ScreenAssets.ChevronUp, () => StepScroll(scroll, 1f));
-		Button stepDown = ScreenButtonBuilder.CreateIconButton(
-			sideColumn.transform, "StepDown", ScreenAssets.ChevronDown, () => StepScroll(scroll, -1f));
+		Button stepUp = null;
+		Button stepDown = null;
+		GameObject sideColumn = null;
+		if (showStepButtons) {
+			sideColumn = ScreenBuilder.CreateColumn(wrapper.transform, "StepButtons", width: 38f, spacing: 6f);
+			stepUp = ScreenButtonBuilder.CreateIconButton(
+				sideColumn.transform, "StepUp", ScreenAssets.ChevronUp, () => StepScroll(scroll, 1f));
+			stepDown = ScreenButtonBuilder.CreateIconButton(
+				sideColumn.transform, "StepDown", ScreenAssets.ChevronDown, () => StepScroll(scroll, -1f));
+		}
 
 		ScrollGutterAutoLayout autoLayout = wrapper.AddComponent<ScrollGutterAutoLayout>();
 		autoLayout.Scroll = scroll;
 		autoLayout.CollapsedRightOffset = -pad;
 		autoLayout.ExpandedRightOffset = expandedRight;
-		if (autoHideStepButtons) {
+		if (showStepButtons && autoHideStepButtons) {
 			autoLayout.StepColumn = sideColumn;
 			sideColumn.SetActive(false);
 		}

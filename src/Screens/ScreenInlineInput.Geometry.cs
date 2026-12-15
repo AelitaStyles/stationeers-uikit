@@ -43,7 +43,8 @@ public sealed partial class ScreenInlineInput {
 
 		if (TextViewport != null) {
 			float padY = multi ? 6f : 2f;
-			float rightPad = showClear ? -24f : -8f;
+			bool hasScrollbar = multi && VerticalScrollbar != null && VerticalScrollbar.gameObject.activeSelf;
+			float rightPad = showClear ? -24f : hasScrollbar ? -16f : -8f;
 			TextViewport.offsetMin = new Vector2(8f, padY);
 			TextViewport.offsetMax = new Vector2(rightPad, -padY);
 		}
@@ -68,12 +69,17 @@ public sealed partial class ScreenInlineInput {
 			ValueLabel.fontStyle = FontStyles.Normal;
 		} else if (multi && SyntaxHighlighter != null) {
 			ValueLabel.richText = true;
-			ValueLabel.text = SyntaxHighlighter(_value) + "\u200b";
+			string highlighted = SyntaxHighlighter(_value);
+			ValueLabel.text = UseMonospaceSpacing
+				? $"<mspace=0.60em>{highlighted}</mspace>\u200b"
+				: highlighted + "\u200b";
 			ValueLabel.color = ScreenTheme.TextPrimary;
 			ValueLabel.fontStyle = FontStyles.Normal;
 		} else if (multi) {
-			ValueLabel.richText = false;
-			ValueLabel.text = _value + "\u200b";
+			ValueLabel.richText = UseMonospaceSpacing;
+			ValueLabel.text = UseMonospaceSpacing
+				? $"<mspace=0.60em>{_value}</mspace>\u200b"
+				: _value + "\u200b";
 			ValueLabel.color = ScreenTheme.TextPrimary;
 			ValueLabel.fontStyle = FontStyles.Normal;
 		} else {
@@ -140,17 +146,21 @@ public sealed partial class ScreenInlineInput {
 		CaretRect.pivot = new Vector2(0f, 0.5f);
 		CaretRect.anchoredPosition = new Vector2(caretX - _scrollOffsetX, 0f);
 		CaretRect.sizeDelta = new Vector2(1.6f, 0f);
-		CaretImage.enabled = !_selectAll;
+		CaretImage.enabled = !HasSelection;
 
 		if (SelectionRect != null) {
-			bool showSel = _selectAll && totalAdvance > 0.5f;
+			bool showSel = HasSelection && charCount > 0;
 			SelectionRect.gameObject.SetActive(showSel);
 			if (showSel) {
+				int s0 = Mathf.Clamp(SelectionStart, 0, charCount);
+				int s1 = Mathf.Clamp(SelectionEnd, s0, charCount);
+				float x0 = s0 > 0 ? info.characterInfo[s0 - 1].xAdvance : 0f;
+				float x1 = s1 > 0 ? info.characterInfo[s1 - 1].xAdvance : 0f;
 				SelectionRect.anchorMin = new Vector2(0f, 0.15f);
 				SelectionRect.anchorMax = new Vector2(0f, 0.85f);
 				SelectionRect.pivot = new Vector2(0f, 0.5f);
-				SelectionRect.anchoredPosition = new Vector2(-_scrollOffsetX, 0f);
-				SelectionRect.sizeDelta = new Vector2(totalAdvance, 0f);
+				SelectionRect.anchoredPosition = new Vector2(x0 - _scrollOffsetX, 0f);
+				SelectionRect.sizeDelta = new Vector2(Mathf.Max(2f, x1 - x0), 0f);
 			}
 		}
 	}
@@ -171,12 +181,17 @@ public sealed partial class ScreenInlineInput {
 		float contentH = Mathf.Max(viewportH, ValueLabel.preferredHeight + 8f);
 		labelRt.sizeDelta = new Vector2(0f, contentH);
 		float maxScroll = Mathf.Max(0f, contentH - viewportH);
+		_lastMaxScrollY = maxScroll;
 
 		if (!focused) {
 			_scrollOffsetY = Mathf.Clamp(_scrollOffsetY, 0f, maxScroll);
 			labelRt.anchoredPosition = new Vector2(0f, _scrollOffsetY);
+			OnScrollChanged?.Invoke(_scrollOffsetY);
+			SyncVerticalScrollbar(viewportH, contentH, maxScroll);
 			CaretImage.enabled = false;
+			if (ActiveLineImage != null) ActiveLineImage.enabled = false;
 			if (SelectionRect != null) SelectionRect.gameObject.SetActive(false);
+			HideMultiSelectionRects(0);
 			return;
 		}
 
@@ -209,23 +224,104 @@ public sealed partial class ScreenInlineInput {
 
 		labelRt.anchoredPosition = new Vector2(0f, _scrollOffsetY);
 		OnScrollChanged?.Invoke(_scrollOffsetY);
+		SyncVerticalScrollbar(viewportH, contentH, maxScroll);
+
+		if (ActiveLineRect != null && ActiveLineImage != null) {
+			ActiveLineImage.enabled = true;
+			ActiveLineRect.anchorMin = new Vector2(0f, 1f);
+			ActiveLineRect.anchorMax = new Vector2(1f, 1f);
+			ActiveLineRect.pivot = new Vector2(0f, 1f);
+			ActiveLineRect.anchoredPosition = new Vector2(0f, caretTopY + _scrollOffsetY);
+			ActiveLineRect.sizeDelta = new Vector2(0f, caretHeight);
+		}
 
 		CaretRect.anchorMin = new Vector2(0f, 1f);
 		CaretRect.anchorMax = new Vector2(0f, 1f);
 		CaretRect.pivot = new Vector2(0f, 1f);
 		CaretRect.anchoredPosition = new Vector2(caretX, caretTopY + _scrollOffsetY);
 		CaretRect.sizeDelta = new Vector2(1.6f, caretHeight);
-		CaretImage.enabled = !_selectAll;
+		CaretImage.enabled = !HasSelection;
 
-		if (SelectionRect != null) {
-			bool showSel = _selectAll && _value.Length > 0;
-			SelectionRect.gameObject.SetActive(showSel);
-			if (showSel) {
-				SelectionRect.anchorMin = new Vector2(0f, 0f);
-				SelectionRect.anchorMax = new Vector2(1f, 1f);
-				SelectionRect.pivot = new Vector2(0.5f, 0.5f);
-				SelectionRect.offsetMin = Vector2.zero;
-				SelectionRect.offsetMax = Vector2.zero;
+		if (SelectionRect != null) SelectionRect.gameObject.SetActive(false);
+		UpdateMultiLineSelectionHighlights(info);
+	}
+
+	private void SyncVerticalScrollbar(float viewportH, float contentH, float maxScroll) {
+		if (VerticalScrollbar == null) return;
+		bool show = maxScroll > 1f;
+		if (VerticalScrollbar.gameObject.activeSelf != show) {
+			VerticalScrollbar.gameObject.SetActive(show);
+			if (TextViewport != null) {
+				TextViewport.offsetMax = new Vector2(show ? -16f : -8f, -6f);
+			}
+		}
+		if (!show) return;
+		_suppressScrollbarCallback = true;
+		VerticalScrollbar.size = Mathf.Clamp(viewportH / Mathf.Max(1f, contentH), 0.08f, 1f);
+		VerticalScrollbar.value = Mathf.Clamp01(1f - (_scrollOffsetY / maxScroll));
+		_suppressScrollbarCallback = false;
+	}
+
+	private void UpdateMultiLineSelectionHighlights(TMP_TextInfo info) {
+		if (!HasSelection || info == null || info.characterCount == 0 || info.lineCount == 0) {
+			HideMultiSelectionRects(0);
+			return;
+		}
+
+		int sStart = Mathf.Clamp(SelectionStart, 0, info.characterCount - 1);
+		int sEnd = Mathf.Clamp(SelectionEnd, sStart, info.characterCount - 1);
+		int firstLine = Mathf.Clamp(info.characterInfo[sStart].lineNumber, 0, info.lineCount - 1);
+		int lastLine = Mathf.Clamp(info.characterInfo[sEnd].lineNumber, firstLine, info.lineCount - 1);
+		float vpW = Mathf.Max(20f, TextViewport.rect.width);
+
+		int used = 0;
+		for (int lineIdx = firstLine; lineIdx <= lastLine; lineIdx++) {
+			TMP_LineInfo line = info.lineInfo[lineIdx];
+			float x0 = lineIdx == firstLine ? info.characterInfo[sStart].origin : 0f;
+			float x1;
+			if (lineIdx == lastLine) {
+				x1 = sEnd < info.characterCount ? info.characterInfo[sEnd].origin : vpW;
+				if (x1 <= x0 && sEnd > line.firstCharacterIndex) {
+					x1 = info.characterInfo[Mathf.Clamp(sEnd - 1, 0, info.characterCount - 1)].xAdvance;
+				}
+			} else {
+				x1 = vpW;
+			}
+			float w = Mathf.Max(4f, x1 - x0);
+			float h = Mathf.Max(line.ascender - line.descender, ValueLabel.fontSize);
+
+			RectTransform rt = GetOrCreateMultiSelectionRect(used++);
+			rt.gameObject.SetActive(true);
+			rt.anchorMin = new Vector2(0f, 1f);
+			rt.anchorMax = new Vector2(0f, 1f);
+			rt.pivot = new Vector2(0f, 1f);
+			rt.anchoredPosition = new Vector2(x0, line.ascender + _scrollOffsetY);
+			rt.sizeDelta = new Vector2(w, h);
+		}
+		HideMultiSelectionRects(used);
+	}
+
+	private RectTransform GetOrCreateMultiSelectionRect(int index) {
+		while (_multiSelectionRects.Count <= index) {
+			GameObject go = UiPrimitives.CreateChild(TextViewport, $"SelLine_{_multiSelectionRects.Count}", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+			UiPrimitives.ConfigureSlicedImage(
+				go.GetComponent<UnityEngine.UI.Image>(),
+				ScreenAssets.FlatFill,
+				UiTheme.WithAlpha(UiTheme.AccentOrange, 0.28f),
+				raycastTarget: false
+			);
+			if (ValueLabel != null) {
+				go.transform.SetSiblingIndex(ValueLabel.transform.GetSiblingIndex());
+			}
+			_multiSelectionRects.Add(go.GetComponent<RectTransform>());
+		}
+		return _multiSelectionRects[index];
+	}
+
+	private void HideMultiSelectionRects(int fromIndex) {
+		for (int i = fromIndex; i < _multiSelectionRects.Count; i++) {
+			if (_multiSelectionRects[i] != null && _multiSelectionRects[i].gameObject.activeSelf) {
+				_multiSelectionRects[i].gameObject.SetActive(false);
 			}
 		}
 	}
