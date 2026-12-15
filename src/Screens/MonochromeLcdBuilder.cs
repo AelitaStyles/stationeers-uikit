@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using Assets.Scripts.Objects;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,10 +17,10 @@ namespace Stationeers.UiKit;
 /// </summary>
 public static class MonochromeLcdBuilder {
 	/// <summary>
-	/// Sub-HDR green backlight emission suitable for Stationeers' <c>ColorGreen</c> LCD submeshes.
-	/// Keeps dark ink readable in darkness and under player shadows without triggering post-process bloom.
+	/// Bright green backlight emission matching vanilla Stationeers' <c>ColorGreenEmissive</c>
+	/// on-state material so dark monochrome LCD ink pops cleanly in darkness and shadow.
 	/// </summary>
-	public static readonly Color DefaultGreenBacklightEmission = new(0.14f, 0.34f, 0.10f, 1f);
+	public static readonly Color DefaultGreenBacklightEmission = new(0.286f, 1.3f, 0.0f, 1f);
 
 	/// <summary>
 	/// Creates a <see cref="DeviceScreenHost"/> pre-configured for a monochrome LCD display:
@@ -283,6 +284,7 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 	private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
 	private MeshRenderer _renderer;
+	private ThingRenderer _thingRenderer;
 	private int _submeshIndex = -1;
 	private Material _originalMaterial;
 	private Material _clonedMaterial;
@@ -344,8 +346,10 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 				};
 				ApplyEmission(clone, startLit ? litColor : Color.black);
 
+				ThingRenderer thingRenderer = FindThingRenderer(root, mr);
 				MonochromeLcdBacklight backlight = new() {
 					_renderer = mr,
+					_thingRenderer = thingRenderer,
 					_submeshIndex = s,
 					_originalMaterial = mats[s],
 					_clonedMaterial = clone,
@@ -354,7 +358,7 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 				};
 
 				mats[s] = clone;
-				mr.sharedMaterials = mats;
+				ApplyMaterials(mr, thingRenderer, mats);
 				return backlight;
 			}
 		}
@@ -362,11 +366,34 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 		return null;
 	}
 
-	/// <summary>Switches the backlight emission on or off.</summary>
+	/// <summary>Switches the backlight emission on or off and keeps <see cref="ThingRenderer"/> synced.</summary>
 	public void SetLit(bool lit) {
-		if (_clonedMaterial == null || _isLit == lit) return;
-		_isLit = lit;
-		ApplyEmission(_clonedMaterial, lit ? _emissionOn : Color.black);
+		if (_clonedMaterial == null) return;
+
+		bool stateChanged = _isLit != lit;
+		if (stateChanged) {
+			_isLit = lit;
+			ApplyEmission(_clonedMaterial, lit ? _emissionOn : Color.black);
+		}
+
+		if (_thingRenderer == null && _renderer != null) {
+			_thingRenderer = FindThingRenderer(_renderer.transform, _renderer);
+		}
+
+		// Re-bind if Stationeers' ThingRenderer/RocketRenderer was swapped or reset (e.g. after paint or load).
+		bool needsRebind = NeedsMaterialRebind();
+		if (needsRebind || stateChanged) {
+			if (_renderer != null && _submeshIndex >= 0) {
+				Material[] mats = _renderer.sharedMaterials;
+				if (mats != null && _submeshIndex < mats.Length) {
+					if (needsRebind && mats[_submeshIndex] != _clonedMaterial) {
+						_originalMaterial = mats[_submeshIndex];
+					}
+					mats[_submeshIndex] = _clonedMaterial;
+					ApplyMaterials(_renderer, _thingRenderer, mats);
+				}
+			}
+		}
 	}
 
 	/// <summary>Restores the host renderer's original shared material and destroys the cloned material.</summary>
@@ -375,7 +402,7 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 			Material[] mats = _renderer.sharedMaterials;
 			if (mats != null && _submeshIndex < mats.Length && mats[_submeshIndex] == _clonedMaterial) {
 				mats[_submeshIndex] = _originalMaterial;
-				_renderer.sharedMaterials = mats;
+				ApplyMaterials(_renderer, _thingRenderer, mats);
 			}
 		}
 		if (_clonedMaterial != null) {
@@ -383,9 +410,52 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 		}
 		_clonedMaterial = null;
 		_originalMaterial = null;
+		_thingRenderer = null;
 		_renderer = null;
 		_submeshIndex = -1;
 		_isLit = false;
+	}
+
+	/// <summary>Finds the owning <see cref="ThingRenderer"/> for <paramref name="mr"/> on the parent <see cref="Thing"/>.</summary>
+	private static ThingRenderer FindThingRenderer(Transform root, MeshRenderer mr) {
+		if (root == null || mr == null) return null;
+		Thing thing = root.GetComponentInParent<Thing>();
+		if (thing == null || thing.Renderers == null) return null;
+		for (int i = 0; i < thing.Renderers.Count; i++) {
+			ThingRenderer tr = thing.Renderers[i];
+			if (tr != null && ReferenceEquals(tr.UnityRenderer, mr)) {
+				return tr;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// Returns <c>true</c> if the Unity renderer or its <see cref="ThingRenderer.RocketRenderer"/> no longer
+	/// references <see cref="_clonedMaterial"/> at <see cref="_submeshIndex"/>.
+	/// </summary>
+	private bool NeedsMaterialRebind() {
+		if (_renderer == null || _submeshIndex < 0) return false;
+		Material[] unityMats = _renderer.sharedMaterials;
+		if (unityMats != null && _submeshIndex < unityMats.Length && !ReferenceEquals(unityMats[_submeshIndex], _clonedMaterial)) {
+			return true;
+		}
+		if (_thingRenderer?.RocketRenderer != null) {
+			Material[] rocketMats = _thingRenderer.RocketRenderer.Materials;
+			if (rocketMats != null && _submeshIndex < rocketMats.Length && !ReferenceEquals(rocketMats[_submeshIndex], _clonedMaterial)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>Applies <paramref name="mats"/> to both Unity's <see cref="MeshRenderer"/> and Stationeers' <see cref="ThingRenderer"/>.</summary>
+	private static void ApplyMaterials(MeshRenderer mr, ThingRenderer tr, Material[] mats) {
+		if (tr != null) {
+			tr.sharedMaterials = mats;
+		} else if (mr != null) {
+			mr.sharedMaterials = mats;
+		}
 	}
 
 	/// <summary>Toggles the shader emission keyword and writes <paramref name="emission"/> to <c>_EmissionColor</c>.</summary>

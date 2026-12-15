@@ -310,7 +310,7 @@ public static class ScreenInputBuilder {
 		Image activeLineImg = UiPrimitives.ConfigureSlicedImage(
 			activeLineGo.GetComponent<Image>(),
 			ScreenAssets.FlatFill,
-			UiTheme.WithAlpha(ScreenTheme.PanelBorder, 0.22f),
+			new Color(1f, 1f, 1f, 0.055f),
 			raycastTarget: false
 		);
 		activeLineImg.enabled = false;

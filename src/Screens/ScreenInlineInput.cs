@@ -65,6 +65,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	private string _placeholder = string.Empty;
 	private int _caretPos;
 	private int _selectionAnchor = -1;
+	private int _lastReportedCaretLine = -2;
 	private float _scrollOffsetX;
 	private float _scrollOffsetY;
 	private float _lastMaxScrollY;
@@ -109,6 +110,12 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 	/// <summary>Optional callback invoked whenever the vertical scroll offset changes in multi-line mode.</summary>
 	public Action<float> OnScrollChanged { get; set; }
+
+	/// <summary>Zero-based logical line index of the caret while focused in multi-line mode, or <c>-1</c> when unfocused.</summary>
+	public int CurrentLineIndex => IsModalInputAcquired && IsMultiLine ? ComputeCaretLineIndex() : -1;
+
+	/// <summary>Optional callback invoked whenever the focused caret moves to a different logical line (or <c>-1</c> on blur).</summary>
+	public Action<int> OnCaretLineChanged { get; set; }
 
 	/// <summary>
 	/// Whether the mouse cursor should remain unlocked while this field is focused.
@@ -312,7 +319,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	/// <summary>
 	/// Acquires keyboard typing focus on this field.
 	/// </summary>
-	public void Focus(bool selectAllOnFocus = false) {
+	public void Focus(bool selectAllOnFocus = false) => Focus(selectAllOnFocus, refreshVisuals: true);
+
+	private void Focus(bool selectAllOnFocus, bool refreshVisuals) {
 		if (UiPrimitives.IsHeadless || !isActiveAndEnabled) return;
 
 		// Blur any previously focused inline field so focus rings and modal stack entries never pile up.
@@ -340,7 +349,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 			ScreenAudio.PlayFocus(transform);
 		}
 		_activeInput = this;
-		RefreshVisuals();
+		if (refreshVisuals) {
+			RefreshVisuals();
+		}
 	}
 
 	/// <summary>
@@ -404,15 +415,20 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		bool isDoubleClick = wasFocused && (now - _lastClickTime) <= DoubleClickThreshold;
 		_lastClickTime = now;
 
-		Focus(selectAllOnFocus: !wasFocused);
+		// Resolve the clicked character index BEFORE Focus() so a scrolled multi-line view
+		// never snaps back to the previous caret position prior to hit-testing the pointer.
+		int clickedIdx = (ValueLabel != null && _value.Length > 0)
+			? GetCursorIndexAtPointer(eventData)
+			: _value.Length;
+
+		Focus(selectAllOnFocus: !wasFocused, refreshVisuals: false);
 
 		if (ValueLabel != null && _value.Length > 0) {
 			_preferredCaretX = -1f;
 			if (isDoubleClick) {
 				if (IsMultiLine) {
-					int idx = GetCursorIndexAtPointer(eventData);
-					int start = ScreenInlineTextOps.FindPrevWordBoundary(_value, idx);
-					int end = ScreenInlineTextOps.FindNextWordBoundary(_value, idx);
+					int start = ScreenInlineTextOps.FindPrevWordBoundary(_value, clickedIdx);
+					int end = ScreenInlineTextOps.FindNextWordBoundary(_value, clickedIdx);
 					_selectionAnchor = start;
 					_caretPos = end;
 				} else {
@@ -420,18 +436,17 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 					_caretPos = _value.Length;
 				}
 			} else if (wasFocused || IsMultiLine) {
-				int idx = GetCursorIndexAtPointer(eventData);
 				bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 				if (shift) {
 					if (_selectionAnchor < 0) _selectionAnchor = _caretPos;
 				} else {
-					_selectionAnchor = idx;
+					_selectionAnchor = clickedIdx;
 				}
-				_caretPos = idx;
+				_caretPos = clickedIdx;
 			}
 			_caretBlinkTimer = 0f;
-			RefreshVisuals();
 		}
+		RefreshVisuals();
 	}
 
 	/// <summary>Extends range selection while dragging the pointer across text.</summary>

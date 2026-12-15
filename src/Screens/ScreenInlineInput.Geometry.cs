@@ -192,6 +192,7 @@ public sealed partial class ScreenInlineInput {
 			if (ActiveLineImage != null) ActiveLineImage.enabled = false;
 			if (SelectionRect != null) SelectionRect.gameObject.SetActive(false);
 			HideMultiSelectionRects(0);
+			NotifyCaretLineChanged(-1);
 			return;
 		}
 
@@ -244,6 +245,22 @@ public sealed partial class ScreenInlineInput {
 
 		if (SelectionRect != null) SelectionRect.gameObject.SetActive(false);
 		UpdateMultiLineSelectionHighlights(info);
+		NotifyCaretLineChanged(ComputeCaretLineIndex());
+	}
+
+	private int ComputeCaretLineIndex() {
+		int limit = Mathf.Clamp(_caretPos, 0, _value.Length);
+		int line = 0;
+		for (int i = 0; i < limit; i++) {
+			if (_value[i] == '\n') line++;
+		}
+		return line;
+	}
+
+	private void NotifyCaretLineChanged(int lineIndex) {
+		if (_lastReportedCaretLine == lineIndex) return;
+		_lastReportedCaretLine = lineIndex;
+		OnCaretLineChanged?.Invoke(lineIndex);
 	}
 
 	private void SyncVerticalScrollbar(float viewportH, float contentH, float maxScroll) {
