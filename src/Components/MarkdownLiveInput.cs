@@ -3,6 +3,7 @@
 
 using System;
 using System.Reflection;
+using HarmonyLib;
 using TMPro;
 using UnityEngine;
 
@@ -16,10 +17,7 @@ namespace Stationeers.UiKit;
 /// </summary>
 [DefaultExecutionOrder(1000)]
 public sealed class MarkdownLiveInput : MonoBehaviour {
-	private static readonly FieldInfo PreventCallbackField = typeof(TMP_InputField).GetField(
-		"m_PreventCallback",
-		BindingFlags.Instance | BindingFlags.NonPublic
-	);
+	private static readonly FieldInfo PreventCallbackField = AccessTools.Field(typeof(TMP_InputField), "m_PreventCallback");
 
 	private TMP_InputField _input;
 	private TMP_Text _subscribedText;
@@ -87,32 +85,13 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 	/// and remaps <c>characterInfo.index</c> to match raw character offsets.
 	/// </summary>
 	public void ApplyFormatting() {
-		if (!_enabled || _input == null || _input.textComponent == null || !isActiveAndEnabled) {
-			return;
-		}
-		if (_input.isFocused && !string.IsNullOrEmpty(Input.compositionString)) {
-			return;
-		}
+		if (!CanFormatNow()) return;
 
 		EnsureTextSubscription();
-
-		if (!_input.richText) {
-			_input.richText = true;
-		}
-
 		TMP_Text textComponent = _input.textComponent;
-		if (!textComponent.richText) {
-			textComponent.richText = true;
-		}
-		if (textComponent.parseCtrlCharacters) {
-			textComponent.parseCtrlCharacters = false;
-		}
+		EnsureRichTextFlags(textComponent);
+		RefreshFormattedCache();
 
-		string raw = _input.text ?? string.Empty;
-		if (!string.Equals(raw, _lastRaw, StringComparison.Ordinal)) {
-			_lastRaw = raw;
-			_lastFormatted = UiTextFormatter.FormatMarkdownInPlace(raw) + "\u200b";
-		}
 		if (textComponent.text == _lastFormatted) {
 			return;
 		}
@@ -127,6 +106,36 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 			RemapCharacterIndices(textComponent.textInfo);
 		} finally {
 			PreventCallbackField?.SetValue(_input, false);
+		}
+	}
+
+	private bool CanFormatNow() {
+		if (_input == null) {
+			_input = GetComponent<TMP_InputField>();
+		}
+		if (!_enabled || _input == null || _input.textComponent == null || !isActiveAndEnabled) {
+			return false;
+		}
+		return !_input.isFocused || string.IsNullOrEmpty(Input.compositionString);
+	}
+
+	private void EnsureRichTextFlags(TMP_Text textComponent) {
+		if (!_input.richText) {
+			_input.richText = true;
+		}
+		if (!textComponent.richText) {
+			textComponent.richText = true;
+		}
+		if (textComponent.parseCtrlCharacters) {
+			textComponent.parseCtrlCharacters = false;
+		}
+	}
+
+	private void RefreshFormattedCache() {
+		string raw = _input.text ?? string.Empty;
+		if (!string.Equals(raw, _lastRaw, StringComparison.Ordinal)) {
+			_lastRaw = raw;
+			_lastFormatted = UiTextFormatter.FormatMarkdownInPlace(raw) + "\u200b";
 		}
 	}
 

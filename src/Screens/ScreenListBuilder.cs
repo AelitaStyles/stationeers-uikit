@@ -28,67 +28,7 @@ public static class ScreenListBuilder {
 		bool autoHideStepButtons = false,
 		bool showStepButtons = true,
 		float itemSpacing = 4f
-	) {
-		GameObject wrapper = ScreenBuilder.CreateRow(parent, "ScrollList", height, spacing: 6f);
-
-		GameObject well = UiPrimitives.CreateChild(
-			wrapper.transform, "Well", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(LayoutElement));
-		Image wellBg = well.GetComponent<Image>();
-		if (showFrame) {
-			UiPrimitives.ConfigureSlicedImage(wellBg, ScreenAssets.FramedWell, Color.white);
-		} else {
-			wellBg.color = Color.clear;
-			wellBg.raycastTarget = true;
-		}
-		LayoutElement wellLayout = well.GetComponent<LayoutElement>();
-		wellLayout.flexibleWidth = 1f;
-		wellLayout.flexibleHeight = 1f;
-
-		float pad = showFrame ? 6f : 0f;
-		float expandedRight = showFrame ? -16f : -12f;
-		RectTransform viewport = UiPrimitives.CreateScrollViewport(
-			well.transform, new Vector2(pad, pad), new Vector2(-pad, -pad));
-
-		GameObject contentObject = UiPrimitives.CreateChild(
-			viewport, "Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-		RectTransform content = UiPrimitives.AnchorTopStretch(contentObject.GetComponent<RectTransform>());
-
-		UiPrimitives.ConfigureVerticalLayout(
-			contentObject.GetComponent<VerticalLayoutGroup>(),
-			spacing: itemSpacing,
-			padding: new RectOffset(0, 0, 0, 0)
-		);
-
-		ContentSizeFitter fitter = contentObject.GetComponent<ContentSizeFitter>();
-		fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-		fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-
-		Scrollbar scrollbar = CreateFlatScrollbar(well.transform, width: 6f, inset: 4f);
-		ScrollRect scroll = UiPrimitives.ConfigureVerticalScrollRect(
-			well.GetComponent<ScrollRect>(), viewport, content, scrollbar, sensitivity: 28f);
-
-		Button stepUp = null;
-		Button stepDown = null;
-		GameObject sideColumn = null;
-		if (showStepButtons) {
-			sideColumn = ScreenBuilder.CreateColumn(wrapper.transform, "StepButtons", width: 38f, spacing: 6f);
-			stepUp = ScreenButtonBuilder.CreateIconButton(
-				sideColumn.transform, "StepUp", ScreenAssets.ChevronUp, () => StepScroll(scroll, 1f));
-			stepDown = ScreenButtonBuilder.CreateIconButton(
-				sideColumn.transform, "StepDown", ScreenAssets.ChevronDown, () => StepScroll(scroll, -1f));
-		}
-
-		ScrollGutterAutoLayout autoLayout = wrapper.AddComponent<ScrollGutterAutoLayout>();
-		autoLayout.Scroll = scroll;
-		autoLayout.CollapsedRightOffset = -pad;
-		autoLayout.ExpandedRightOffset = expandedRight;
-		if (showStepButtons && autoHideStepButtons) {
-			autoLayout.StepColumn = sideColumn;
-			sideColumn.SetActive(false);
-		}
-
-		return (scroll, content, stepUp, stepDown);
-	}
+	) => ScreenListScrollHelpers.Create(parent, height, showFrame, autoHideStepButtons, showStepButtons, itemSpacing);
 
 	/// <summary>
 	/// Populates <paramref name="listContent"/> with items paired into two equal-width columns per row,
@@ -102,22 +42,7 @@ public static class ScreenListBuilder {
 		float rowHeight = 32f,
 		float spacing = 6f,
 		string rowPrefix = "PairRow"
-	) {
-		if (listContent == null || items == null || populateItem == null) {
-			return;
-		}
-		for (int i = 0; i < items.Count; i += 2) {
-			GameObject pairRow = ScreenBuilder.CreateRow(listContent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
-			createdRows?.Add(pairRow);
-			populateItem(pairRow.transform, items[i]);
-			if (i + 1 < items.Count) {
-				populateItem(pairRow.transform, items[i + 1]);
-			} else {
-				GameObject spacer = UiPrimitives.CreateChild(pairRow.transform, "Spacer", typeof(RectTransform), typeof(LayoutElement));
-				UiPrimitives.SetFixedHeight(spacer.GetComponent<LayoutElement>(), rowHeight, flexibleWidth: 1f);
-			}
-		}
-	}
+	) => ScreenListGridHelpers.PopulateTwoColumn(listContent, items, populateItem, createdRows, rowHeight, spacing, rowPrefix);
 
 	/// <summary>
 	/// Creates a selectable high-contrast row inside a <see cref="Create"/> list content container.
@@ -128,7 +53,7 @@ public static class ScreenListBuilder {
 		Action onClick,
 		bool selected = false,
 		float height = 32f
-	) => CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: false, out _);
+	) => ScreenListItemHelpers.CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: false, out _);
 
 	/// <summary>
 	/// Creates a selectable high-contrast row with a left-aligned <see cref="Texture"/> icon thumbnail
@@ -143,21 +68,7 @@ public static class ScreenListBuilder {
 		bool selected = false,
 		float height = 32f,
 		Color? iconColor = null
-	) {
-		Button button = CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: true, out float iconBox);
-		if (icon != null) {
-			float aspect = icon.height > 0 ? (float)icon.width / icon.height : 1f;
-			Vector2 fitted = FitIconSize(iconBox, aspect);
-			GameObject iconGo = UiPrimitives.CreateChild(button.transform, "Icon", typeof(RectTransform), typeof(RawImage));
-			ConfigureIconRect(iconGo.GetComponent<RectTransform>(), iconBox, fitted);
-
-			RawImage rawImage = iconGo.GetComponent<RawImage>();
-			rawImage.texture = icon;
-			rawImage.color = iconColor ?? ScreenTheme.TextPrimary;
-			rawImage.raycastTarget = false;
-		}
-		return button;
-	}
+	) => ScreenListItemHelpers.CreateTextureItem(listContent, text, icon, onClick, selected, height, iconColor);
 
 	/// <summary>
 	/// Creates a selectable high-contrast row with a left-aligned <see cref="Sprite"/> icon thumbnail
@@ -172,88 +83,7 @@ public static class ScreenListBuilder {
 		bool selected = false,
 		float height = 32f,
 		Color? iconColor = null
-	) {
-		Button button = CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: true, out float iconBox);
-		GameObject iconGo = UiPrimitives.CreateChild(button.transform, "Icon", typeof(RectTransform), typeof(Image));
-		ConfigureIconRect(iconGo.GetComponent<RectTransform>(), iconBox, new Vector2(iconBox, iconBox));
-
-		Image image = iconGo.GetComponent<Image>();
-		image.sprite = icon;
-		image.preserveAspect = true;
-		image.color = iconColor ?? ScreenTheme.TextPrimary;
-		image.raycastTarget = false;
-		image.enabled = icon != null;
-		return button;
-	}
-
-	/// <summary>
-	/// Builds the shared list item row frame, button, and text label, optionally reserving a left icon slot.
-	/// </summary>
-	private static Button CreateItemCore(
-		Transform listContent,
-		string text,
-		Action onClick,
-		bool selected,
-		float height,
-		bool reserveIconSlot,
-		out float iconBox
-	) {
-		GameObject row = UiPrimitives.CreateChild(
-			listContent, $"Item_{text}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-
-		Image background = UiPrimitives.ConfigureSlicedImage(
-			row.GetComponent<Image>(), ScreenAssets.FlatFill, Color.white);
-
-		Button button = UiPrimitives.ConfigureButton(
-			row.GetComponent<Button>(),
-			background,
-			selected ? ScreenTheme.InteractiveColors(ScreenVariant.Light) : ScreenTheme.RowColors,
-			onClick
-		);
-		ScreenAudio.Attach(row);
-
-		UiPrimitives.SetFixedHeight(row.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
-
-		iconBox = Mathf.Max(14f, height - 8f);
-		float leftPad = reserveIconSlot ? 8f + iconBox + 8f : 10f;
-
-		TextMeshProUGUI label = UiPrimitives.CreateLabel(
-			row.transform,
-			text,
-			fontSize: 15f,
-			color: selected ? ScreenTheme.TextDark : ScreenTheme.TextPrimary,
-			style: FontStyles.Bold
-		);
-		label.enableWordWrapping = false;
-		label.overflowMode = TextOverflowModes.Ellipsis;
-		label.raycastTarget = false;
-		UiPrimitives.StretchFull(label.rectTransform, new Vector2(leftPad, 2f), new Vector2(-10f, -2f));
-
-		return button;
-	}
-
-	/// <summary>
-	/// Fits an icon with the given width-to-height aspect ratio inside a square <paramref name="boxSize"/> frame.
-	/// </summary>
-	private static Vector2 FitIconSize(float boxSize, float aspect) {
-		if (aspect <= 0.001f || float.IsNaN(aspect) || float.IsInfinity(aspect)) {
-			return new Vector2(boxSize, boxSize);
-		}
-		return aspect >= 1f
-			? new Vector2(boxSize, boxSize / aspect)
-			: new Vector2(boxSize * aspect, boxSize);
-	}
-
-	/// <summary>
-	/// Anchors an icon <see cref="RectTransform"/> centred inside the left icon slot of a list row.
-	/// </summary>
-	private static void ConfigureIconRect(RectTransform rect, float boxSize, Vector2 fittedSize) {
-		rect.anchorMin = new Vector2(0f, 0.5f);
-		rect.anchorMax = new Vector2(0f, 0.5f);
-		rect.pivot = new Vector2(0.5f, 0.5f);
-		rect.anchoredPosition = new Vector2(8f + boxSize * 0.5f, 0f);
-		rect.sizeDelta = fittedSize;
-	}
+	) => ScreenListItemHelpers.CreateSpriteItem(listContent, text, icon, onClick, selected, height, iconColor);
 
 	/// <summary>
 	/// Updates a list item row's selection state (dark slate when unselected, light off-white with dark text when selected).
@@ -344,52 +174,8 @@ public static class ScreenListBuilder {
 		Action<Transform, T> renderCell,
 		int maxItems = int.MaxValue,
 		Predicate<T> isWide = null
-	) {
-		if (items == null || items.Count == 0 || renderCell == null) return;
-
-		int cols = Math.Max(1, columns);
-		int limit = Math.Min(items.Count, maxItems);
-		if (isWide == null) {
-			for (int i = 0; i < limit; i += cols) {
-				GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
-				for (int c = 0; c < cols; c++) {
-					if (i + c < limit) {
-						renderCell(row.transform, items[i + c]);
-					} else {
-						CreateGridSpacer(row.transform);
-					}
-				}
-			}
-			return;
-		}
-
-		List<T> compact = new(limit);
-		List<T> wide = new();
-		for (int i = 0; i < limit; i++) {
-			T item = items[i];
-			if (isWide(item)) {
-				wide.Add(item);
-			} else {
-				compact.Add(item);
-			}
-		}
-
-		for (int i = 0; i < compact.Count; i += cols) {
-			GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_{i}", height: rowHeight, spacing: spacing);
-			for (int c = 0; c < cols; c++) {
-				if (i + c < compact.Count) {
-					renderCell(row.transform, compact[i + c]);
-				} else {
-					CreateGridSpacer(row.transform);
-				}
-			}
-		}
-
-		for (int i = 0; i < wide.Count; i++) {
-			GameObject row = ScreenBuilder.CreateRow(parent, $"{rowPrefix}_Wide_{i}", height: rowHeight, spacing: spacing);
-			renderCell(row.transform, wide[i]);
-		}
-	}
+	) => ScreenListGridHelpers.CreateMultiColumnGrid(
+		parent, items, columns, rowPrefix, rowHeight, spacing, renderCell, maxItems, isWide);
 
 	/// <summary>
 	/// Creates a flexible-width clickable card suitable for a 2-column grid row.
@@ -435,43 +221,120 @@ public static class ScreenListBuilder {
 	/// Scrolls <paramref name="scroll"/> vertically so the top edge of <paramref name="target"/>
 	/// (including children nested inside sub-containers) sits flush with the top of the viewport.
 	/// </summary>
-	public static void ScrollToChild(ScrollRect scroll, RectTransform target) {
-		if (scroll == null || scroll.content == null || scroll.viewport == null || target == null || !target.gameObject.activeInHierarchy) {
-			return;
-		}
-
-		float contentHeight = scroll.content.rect.height;
-		float viewportHeight = scroll.viewport.rect.height;
-		float scrollable = contentHeight - viewportHeight;
-		if (scrollable <= 1f) {
-			return;
-		}
-
-		Vector3 targetTopWorld = target.TransformPoint(new Vector3(0f, target.rect.yMax, 0f));
-		Vector3 localPos = scroll.content.InverseTransformPoint(targetTopWorld);
-		float distanceFromTop = scroll.content.rect.yMax - localPos.y;
-		scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - (distanceFromTop / scrollable));
-	}
+	public static void ScrollToChild(ScrollRect scroll, RectTransform target) =>
+		ScreenListGridHelpers.ScrollToChild(scroll, target);
 
 	/// <summary>
 	/// Creates a flat right-anchored vertical scrollbar styled for in-game screens.
 	/// </summary>
 	internal static Scrollbar CreateFlatScrollbar(Transform parent, float width, float inset) =>
-		UiPrimitives.CreateVerticalScrollbar(
-			parent, width, inset,
-			ScreenAssets.FlatFill, ScreenTheme.ScrollbarTrack,
-			ScreenAssets.FlatFill, ScreenTheme.ScrollbarHandleColors
+		ScreenListScrollHelpers.CreateFlatScrollbar(parent, width, inset);
+}
+
+internal static class ScreenListItemHelpers {
+	internal static Button CreateTextureItem(
+		Transform listContent,
+		string text,
+		Texture icon,
+		Action onClick,
+		bool selected,
+		float height,
+		Color? iconColor
+	) {
+		Button button = CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: true, out float iconBox);
+		if (icon != null) {
+			float aspect = icon.height > 0 ? (float)icon.width / icon.height : 1f;
+			Vector2 fitted = FitIconSize(iconBox, aspect);
+			GameObject iconGo = UiPrimitives.CreateChild(button.transform, "Icon", typeof(RectTransform), typeof(RawImage));
+			ConfigureIconRect(iconGo.GetComponent<RectTransform>(), iconBox, fitted);
+
+			RawImage rawImage = iconGo.GetComponent<RawImage>();
+			rawImage.texture = icon;
+			rawImage.color = iconColor ?? ScreenTheme.TextPrimary;
+			rawImage.raycastTarget = false;
+		}
+		return button;
+	}
+
+	internal static Button CreateSpriteItem(
+		Transform listContent,
+		string text,
+		Sprite icon,
+		Action onClick,
+		bool selected,
+		float height,
+		Color? iconColor
+	) {
+		Button button = CreateItemCore(listContent, text, onClick, selected, height, reserveIconSlot: true, out float iconBox);
+		GameObject iconGo = UiPrimitives.CreateChild(button.transform, "Icon", typeof(RectTransform), typeof(Image));
+		ConfigureIconRect(iconGo.GetComponent<RectTransform>(), iconBox, new Vector2(iconBox, iconBox));
+
+		Image image = iconGo.GetComponent<Image>();
+		image.sprite = icon;
+		image.preserveAspect = true;
+		image.color = iconColor ?? ScreenTheme.TextPrimary;
+		image.raycastTarget = false;
+		image.enabled = icon != null;
+		return button;
+	}
+
+	internal static Button CreateItemCore(
+		Transform listContent,
+		string text,
+		Action onClick,
+		bool selected,
+		float height,
+		bool reserveIconSlot,
+		out float iconBox
+	) {
+		GameObject row = UiPrimitives.CreateChild(
+			listContent, $"Item_{text}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+
+		Image background = UiPrimitives.ConfigureSlicedImage(
+			row.GetComponent<Image>(), ScreenAssets.FlatFill, Color.white);
+
+		Button button = UiPrimitives.ConfigureButton(
+			row.GetComponent<Button>(),
+			background,
+			selected ? ScreenTheme.InteractiveColors(ScreenVariant.Light) : ScreenTheme.RowColors,
+			onClick
 		);
+		ScreenAudio.Attach(row);
 
-	/// <summary>
-	/// Advances <paramref name="scroll"/> vertically by 75% of one viewport page in <paramref name="direction"/>.
-	/// </summary>
-	private static void StepScroll(ScrollRect scroll, float direction) {
-		if (scroll == null || scroll.content == null || scroll.viewport == null) return;
-		float overflow = scroll.content.rect.height - scroll.viewport.rect.height;
-		if (overflow <= 1f) return;
+		UiPrimitives.SetFixedHeight(row.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
 
-		float pageStep = Mathf.Clamp(scroll.viewport.rect.height * 0.75f / overflow, 0.05f, 1f);
-		scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + direction * pageStep);
+		iconBox = Mathf.Max(14f, height - 8f);
+		float leftPad = reserveIconSlot ? 8f + iconBox + 8f : 10f;
+
+		TextMeshProUGUI label = UiPrimitives.CreateLabel(
+			row.transform,
+			text,
+			fontSize: 15f,
+			color: selected ? ScreenTheme.TextDark : ScreenTheme.TextPrimary,
+			style: FontStyles.Bold
+		);
+		label.enableWordWrapping = false;
+		label.overflowMode = TextOverflowModes.Ellipsis;
+		label.raycastTarget = false;
+		UiPrimitives.StretchFull(label.rectTransform, new Vector2(leftPad, 2f), new Vector2(-10f, -2f));
+
+		return button;
+	}
+
+	private static Vector2 FitIconSize(float boxSize, float aspect) {
+		if (aspect <= 0.001f || float.IsNaN(aspect) || float.IsInfinity(aspect)) {
+			return new Vector2(boxSize, boxSize);
+		}
+		return aspect >= 1f
+			? new Vector2(boxSize, boxSize / aspect)
+			: new Vector2(boxSize * aspect, boxSize);
+	}
+
+	private static void ConfigureIconRect(RectTransform rect, float boxSize, Vector2 fittedSize) {
+		rect.anchorMin = new Vector2(0f, 0.5f);
+		rect.anchorMax = new Vector2(0f, 0.5f);
+		rect.pivot = new Vector2(0.5f, 0.5f);
+		rect.anchoredPosition = new Vector2(8f + boxSize * 0.5f, 0f);
+		rect.sizeDelta = fittedSize;
 	}
 }

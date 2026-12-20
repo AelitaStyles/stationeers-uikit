@@ -71,6 +71,9 @@ internal sealed class ScreenGlassOverlay : MonoBehaviour {
 		if (UiPrimitives.IsHeadless) return;
 		EnsureComponents();
 		if (_renderer != null) {
+			if (visible && _renderer.sharedMaterial == null) {
+				_renderer.sharedMaterial = ScreenAssets.MatteLcdMaterial;
+			}
 			_renderer.enabled = visible && _renderer.sharedMaterial != null;
 		}
 	}
@@ -172,4 +175,7 @@ internal sealed class ScreenGlassOverlay : MonoBehaviour {
 /// Marker component attached to full-screen bezel surfaces created by <see cref="ScreenBuilder"/>
 /// so <see cref="ScreenViewportScaler"/> keeps their physical margin and corner radius consistent.
 /// </summary>
-internal sealed class ScreenBezelSurface : MonoBehaviour { }
+internal sealed class ScreenBezelSurface : MonoBehaviour {
+	/// <summary>Returns <c>true</c> when this bezel surface is attached to an active object.</summary>
+	internal bool IsAttached => this != null && gameObject != null;
+}

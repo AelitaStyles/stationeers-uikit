@@ -58,24 +58,18 @@ public sealed class HandheldInspectState {
 	/// player's active hand.
 	/// </summary>
 	public static bool IsLocalActiveHeldTablet(Cartridge cartridge) {
-		if (cartridge == null || InventoryManager.Instance == null) {
-			return false;
-		}
+		if (cartridge == null) return false;
 		Tablet tablet = cartridge.Tablet;
-		if (tablet == null || !tablet.OnOff || !tablet.Powered || tablet.IsOccluded) {
-			return false;
-		}
-		if (tablet.Cartridge != cartridge) {
-			return false;
-		}
-
-		Human human = tablet.RootParentHuman;
-		if (human == null || human.State != EntityState.Alive || human != InventoryManager.ParentHuman || !human.HasAuthority) {
-			return false;
-		}
-
-		return InventoryManager.ActiveHandSlot?.Get() == tablet;
+		if (!IsPoweredActiveTablet(tablet, cartridge)) return false;
+		return IsLocalActiveHeldItem(tablet);
 	}
+
+	private static bool IsPoweredActiveTablet(Tablet tablet, Cartridge cartridge) =>
+		tablet != null
+		&& tablet.OnOff
+		&& tablet.Powered
+		&& !tablet.IsOccluded
+		&& tablet.Cartridge == cartridge;
 
 	/// <summary>
 	/// Returns <c>true</c> when <paramref name="thing"/> is held in the local player's active hand.
@@ -104,13 +98,16 @@ public sealed class HandheldInspectState {
 		}
 		_lastSentInspectState = wantInspect;
 
-		long targetId = thing != null && thing.ReferenceId > 0 ? thing.ReferenceId : _cachedThingId;
-		if (GameManager.GameState == GameState.Running && targetId > 0) {
-			if (!wantInspect || (thing != null && !thing.BeingDestroyed)) {
-				_onLocalInspectChanged?.Invoke(targetId, wantInspect);
-			}
+		long targetId = ResolveTargetThingId(thing);
+		if (GameManager.GameState == GameState.Running
+			&& targetId > 0
+			&& (!wantInspect || (thing != null && !thing.BeingDestroyed))) {
+			_onLocalInspectChanged?.Invoke(targetId, wantInspect);
 		}
 	}
+
+	private long ResolveTargetThingId(Thing thing) =>
+		thing != null && thing.ReferenceId > 0 ? thing.ReferenceId : _cachedThingId;
 
 	/// <summary>Shows or hides the local HUD crosshair while inspecting.</summary>
 	public void SetCrosshairHidden(bool hidden) {
@@ -138,46 +135,16 @@ public sealed class HandheldInspectState {
 		float thirdPersonForwardDistance = HandheldInspectIk.DefaultThirdPersonForwardDistance,
 		float thirdPersonVerticalOffset = HandheldInspectIk.DefaultThirdPersonVerticalOffset
 	) {
-		if (heldItem == null || screenTransform == null) {
-			_inspectBlend = 0f;
-			_remoteInspecting = false;
+		if (!TryResolveHeldHuman(heldItem, screenTransform, out Human human, out bool inLeft)) {
 			return;
 		}
 
-		Human human = heldItem.RootParentHuman;
-		if (human == null || human.State != EntityState.Alive) {
-			_inspectBlend = 0f;
-			_remoteInspecting = false;
-			return;
-		}
-		if (human.IsOccluded || human.Animator == null) {
-			_inspectBlend = 0f;
-			return;
-		}
-
-		bool inLeft = human.LeftHandSlot?.Get() == heldItem;
-		bool inRight = !inLeft && human.RightHandSlot?.Get() == heldItem;
-		if (!inLeft && !inRight) {
-			_inspectBlend = 0f;
-			_remoteInspecting = false;
-			return;
-		}
-
-		bool isLocalHuman = InventoryManager.Instance != null
-			&& human == InventoryManager.ParentHuman
-			&& human.HasAuthority;
+		bool isLocalHuman = IsLocalAuthorityHuman(human);
 		bool wantInspect = isLocalHuman
 			? (InventoryManager.ActiveHandSlot?.Get() == heldItem && wantLocalInspect)
 			: _remoteInspecting;
 
-		float targetBlend = wantInspect ? 1f : 0f;
-		if (_inspectBlend <= 0.0001f && targetBlend <= 0f) {
-			return;
-		}
-
-		_inspectBlend = Mathf.MoveTowards(_inspectBlend, targetBlend, Time.unscaledDeltaTime * transitionSpeed);
-		if (_inspectBlend <= 0.0001f) {
-			_inspectBlend = 0f;
+		if (!StepInspectBlend(wantInspect, transitionSpeed)) {
 			return;
 		}
 
@@ -185,15 +152,67 @@ public sealed class HandheldInspectState {
 		bool useFirstPerson = isLocalHuman && !CameraController.IsThirdPerson;
 
 		HandheldInspectIk.Apply(
-			human,
-			screenTransform,
-			inLeft,
-			useFirstPerson,
-			smooth,
+			human, screenTransform, inLeft, useFirstPerson, smooth,
 			firstPersonDistance: firstPersonDistance,
 			firstPersonVerticalOffset: firstPersonVerticalOffset,
 			thirdPersonForwardDistance: thirdPersonForwardDistance,
 			thirdPersonVerticalOffset: thirdPersonVerticalOffset
 		);
+	}
+
+	private bool TryResolveHeldHuman(Thing heldItem, Transform screenTransform, out Human human, out bool inLeft) {
+		human = null;
+		inLeft = false;
+		if (heldItem == null || screenTransform == null) {
+			ResetBlendAndRemote();
+			return false;
+		}
+
+		human = heldItem.RootParentHuman;
+		if (!IsAliveAndVisibleHuman(human)) {
+			return false;
+		}
+
+		inLeft = human.LeftHandSlot?.Get() == heldItem;
+		bool inRight = !inLeft && human.RightHandSlot?.Get() == heldItem;
+		if (!inLeft && !inRight) {
+			ResetBlendAndRemote();
+			return false;
+		}
+		return true;
+	}
+
+	private bool IsAliveAndVisibleHuman(Human human) {
+		if (human == null || human.State != EntityState.Alive) {
+			ResetBlendAndRemote();
+			return false;
+		}
+		if (human.IsOccluded || human.Animator == null) {
+			_inspectBlend = 0f;
+			return false;
+		}
+		return true;
+	}
+
+	private void ResetBlendAndRemote() {
+		_inspectBlend = 0f;
+		_remoteInspecting = false;
+	}
+
+	private static bool IsLocalAuthorityHuman(Human human) =>
+		InventoryManager.Instance != null && human == InventoryManager.ParentHuman && human.HasAuthority;
+
+	private bool StepInspectBlend(bool wantInspect, float transitionSpeed) {
+		float targetBlend = wantInspect ? 1f : 0f;
+		if (_inspectBlend <= 0.0001f && targetBlend <= 0f) {
+			return false;
+		}
+
+		_inspectBlend = Mathf.MoveTowards(_inspectBlend, targetBlend, Time.unscaledDeltaTime * transitionSpeed);
+		if (_inspectBlend <= 0.0001f) {
+			_inspectBlend = 0f;
+			return false;
+		}
+		return true;
 	}
 }

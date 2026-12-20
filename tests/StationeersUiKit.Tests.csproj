@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
+		<RollForward>Major</RollForward>
 		<LangVersion>latest</LangVersion>
 		<IsPackable>false</IsPackable>
 		<Nullable>disable</Nullable>
@@ -20,7 +21,9 @@
 		<Compile Include="../src/Core/UiTheme.cs" Link="Source/UiTheme.cs" />
 		<Compile Include="../src/Core/UiTextFormatter.cs" Link="Source/UiTextFormatter.cs" />
 		<Compile Include="../src/Core/PixelDrawing.cs" Link="Source/PixelDrawing.cs" />
+		<Compile Include="../src/Screens/ScreenAspectLayout.cs" Link="Source/ScreenAspectLayout.cs" />
 		<Compile Include="../src/Screens/ScreenInlineTextOps.cs" Link="Source/ScreenInlineTextOps.cs" />
 		<Compile Include="../src/Screens/InlineTextEditorState.cs" Link="Source/InlineTextEditorState.cs" />
+		<Compile Include="../src/Controls/ModalResourceBag.cs" Link="Source/ModalResourceBag.cs" />
 	</ItemGroup>
 </Project>

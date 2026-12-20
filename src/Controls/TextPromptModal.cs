@@ -16,7 +16,8 @@ public sealed class TextPromptModal : ModalWindowBase {
 	private const float SingleLineWidth = 540f;
 	private const float MultiLineWidth = 620f;
 
-	private static TextPromptModal _instance;
+	private static readonly SingletonModalHost<TextPromptModal> Host = new("StationeersUiKit_TextPromptHost");
+	private static TextPromptModal Instance => Host.Current;
 
 	private GameObject _modalRoot;
 	private RectTransform _panelRect;
@@ -29,7 +30,6 @@ public sealed class TextPromptModal : ModalWindowBase {
 	private MarkdownLiveInput _liveMarkdown;
 
 	private bool _isMultiLine;
-	private bool _isMarkdown;
 	private Action<string> _onConfirm;
 	private Action _onCancel;
 	private Action<string> _onValueChanged;
@@ -42,10 +42,13 @@ public sealed class TextPromptModal : ModalWindowBase {
 	/// <summary>
 	/// <c>true</c> while the text prompt modal is currently open.
 	/// </summary>
-	public static bool IsOpen => _instance != null && _instance.IsModalInputAcquired;
+	public static bool IsOpen => Host.IsOpen;
 
 	/// <inheritdoc />
 	protected override void OnEscapePressed() => CancelAndClose();
+
+	/// <inheritdoc />
+	public override void CloseModal() => Close();
 
 	/// <inheritdoc />
 	protected override void OnSubmitPressed() {
@@ -70,9 +73,7 @@ public sealed class TextPromptModal : ModalWindowBase {
 			Destroy(_modalRoot);
 			_modalRoot = null;
 		}
-		if (ReferenceEquals(_instance, this)) {
-			_instance = null;
-		}
+		Host.NotifyDestroyed(this);
 	}
 
 	/// <summary>
@@ -93,9 +94,9 @@ public sealed class TextPromptModal : ModalWindowBase {
 		Action<string> onValueChanged = null,
 		bool selectAll = false
 	) {
-		if (UiPrimitives.IsHeadless) return;
-		EnsureInstance();
-		_instance.OpenInternal(
+		TextPromptModal modal = EnsureInstance();
+		if (modal == null) return;
+		modal.OpenInternal(
 			title,
 			initialValue,
 			onConfirm,
@@ -115,32 +116,35 @@ public sealed class TextPromptModal : ModalWindowBase {
 	/// Closes the prompt modal silently without invoking cancel or confirm callbacks.
 	/// </summary>
 	public static void Close() {
-		if (_instance == null) return;
-		_instance._onConfirm = null;
-		_instance._onCancel = null;
-		_instance._onValueChanged = null;
-		_instance._owner = null;
-		_instance._hasOwner = false;
-		if (_instance._modalRoot != null) {
-			_instance._modalRoot.SetActive(false);
+		TextPromptModal modal = Instance;
+		if (modal == null) return;
+		modal._onConfirm = null;
+		modal._onCancel = null;
+		modal._onValueChanged = null;
+		modal._owner = null;
+		modal._hasOwner = false;
+		if (modal._modalRoot != null) {
+			modal._modalRoot.SetActive(false);
 		}
-		_instance.ReleaseModalInput();
+		modal.ReleaseModalInput();
 	}
 
 	/// <summary>
 	/// Cancels and closes the prompt modal if open, invoking any registered cancel callback.
 	/// </summary>
 	public static void Cancel() {
-		if (_instance == null || !_instance.IsModalInputAcquired) return;
-		_instance.CancelAndClose();
+		TextPromptModal modal = Instance;
+		if (modal == null || !modal.IsModalInputAcquired) return;
+		modal.CancelAndClose();
 	}
 
 	/// <summary>
 	/// Closes the prompt modal if it is currently open and owned by <paramref name="owner"/>.
 	/// </summary>
 	public static void CloseIfOwner(Component owner) {
-		if (_instance == null || owner == null) return;
-		if (_instance._hasOwner && ReferenceEquals(_instance._owner, owner)) {
+		TextPromptModal modal = Instance;
+		if (modal == null || owner == null) return;
+		if (modal._hasOwner && ReferenceEquals(modal._owner, owner)) {
 			Close();
 		}
 	}
@@ -148,27 +152,17 @@ public sealed class TextPromptModal : ModalWindowBase {
 	/// <summary>
 	/// Closes any open prompt and destroys the persistent modal host on plugin unload.
 	/// </summary>
-	public static void Shutdown() {
-		if (_instance == null) return;
-		Close();
-		Destroy(_instance.gameObject);
-		_instance = null;
-	}
+	public static void Shutdown() => Host.Reset();
 
 	/// <summary>
 	/// Lazily creates the persistent singleton modal host and rebuilds its UI if destroyed.
 	/// </summary>
-	private static void EnsureInstance() {
-		if (_instance != null) {
-			if (_instance._modalRoot == null) {
-				_instance.BuildUi();
-			}
-			return;
+	private static TextPromptModal EnsureInstance() {
+		TextPromptModal modal = Host.GetOrCreate();
+		if (modal != null && modal._modalRoot == null) {
+			modal.BuildUi();
 		}
-		GameObject host = new("StationeersUiKit_TextPromptHost");
-		UnityEngine.Object.DontDestroyOnLoad(host);
-		_instance = host.AddComponent<TextPromptModal>();
-		_instance.BuildUi();
+		return modal;
 	}
 
 	/// <summary>
@@ -223,7 +217,6 @@ public sealed class TextPromptModal : ModalWindowBase {
 		bool selectAll
 	) {
 		_isMultiLine = multiLine || markdown;
-		_isMarkdown = markdown;
 		_onConfirm = onConfirm;
 		_onCancel = onCancel;
 		_onValueChanged = onValueChanged;
@@ -231,30 +224,45 @@ public sealed class TextPromptModal : ModalWindowBase {
 		_hasOwner = owner != null;
 
 		_titleLabel.text = (string.IsNullOrWhiteSpace(title) ? "ENTER TEXT" : title).ToUpperInvariant();
+		ConfigureFieldMode(markdown);
 
+		TMP_InputField activeField = ConfigureActiveField(initialValue, placeholder, characterLimit, contentType);
+		ShowAndFocusField(activeField, markdown, selectAll);
+	}
+
+	private void ConfigureFieldMode(bool markdown) {
 		float targetWidth = _isMultiLine ? MultiLineWidth : SingleLineWidth;
 		_panelRect.sizeDelta = new Vector2(targetWidth, _panelRect.sizeDelta.y);
 
 		_singleInput.gameObject.SetActive(!_isMultiLine);
 		_multiContainer.SetActive(_isMultiLine);
-		_markdownToolbar.SetActive(_isMarkdown);
+		_markdownToolbar.SetActive(markdown);
 
 		if (_liveMarkdown != null) {
-			_liveMarkdown.IsEnabled = _isMarkdown;
+			_liveMarkdown.IsEnabled = markdown;
 		}
+	}
 
-		string startText = initialValue ?? string.Empty;
+	private TMP_InputField ConfigureActiveField(
+		string initialValue,
+		string placeholder,
+		int characterLimit,
+		TMP_InputField.ContentType contentType
+	) {
 		TMP_InputField activeField = _isMultiLine ? _multiInput : _singleInput;
 		activeField.contentType = _isMultiLine ? TMP_InputField.ContentType.Standard : contentType;
 		activeField.characterLimit = Mathf.Max(0, characterLimit);
 		InputFieldBuilder.SetPlaceholder(activeField, placeholder ?? "Enter text...");
-		activeField.SetTextWithoutNotify(startText);
+		activeField.SetTextWithoutNotify(initialValue ?? string.Empty);
+		return activeField;
+	}
 
+	private void ShowAndFocusField(TMP_InputField activeField, bool markdown, bool selectAll) {
 		_modalRoot.SetActive(true);
 		_modalRoot.transform.SetAsLastSibling();
 		LayoutRebuilder.ForceRebuildLayoutImmediate(_panelRect);
 
-		if (_isMarkdown && _liveMarkdown != null) {
+		if (markdown && _liveMarkdown != null) {
 			_liveMarkdown.ApplyFormatting();
 		}
 

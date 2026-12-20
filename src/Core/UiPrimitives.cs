@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System;
-using Assets.Scripts;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,13 +16,13 @@ public static class UiPrimitives {
 	/// <summary>
 	/// <c>true</c> when running on a headless/dedicated server where visuals, cameras, and input modals must not run.
 	/// </summary>
-	internal static bool IsHeadless => GameManager.IsBatchMode || Application.isBatchMode;
+	internal static bool IsHeadless => UiPrimitiveWidgetHelpers.IsHeadless;
 
 	/// <summary>
 	/// Disabled uGUI <see cref="Navigation"/> preset so buttons, toggles, and scrollbars do not
 	/// stay stuck in the Selected visual state after pointer clicks or drags.
 	/// </summary>
-	public static readonly Navigation NoNavigation = new() { mode = Navigation.Mode.None };
+	public static readonly Navigation NoNavigation = UiPrimitiveWidgetHelpers.NoNavigation;
 
 	/// <summary>
 	/// Creates a child <see cref="GameObject"/> parented to <paramref name="parent"/> in local space.
@@ -37,16 +36,7 @@ public static class UiPrimitives {
 	/// <summary>
 	/// Destroys all child <see cref="GameObject"/>s under <paramref name="parent"/>.
 	/// </summary>
-	public static void ClearChildren(Transform parent) {
-		if (parent == null) return;
-		for (int i = parent.childCount - 1; i >= 0; i--) {
-			Transform child = parent.GetChild(i);
-			// Deactivate and detach before deferred Destroy so same-frame repopulation never flashes doubled rows.
-			child.gameObject.SetActive(false);
-			child.SetParent(null, worldPositionStays: false);
-			UnityEngine.Object.Destroy(child.gameObject);
-		}
-	}
+	public static void ClearChildren(Transform parent) => UiPrimitiveWidgetHelpers.ClearChildren(parent);
 
 	/// <summary>
 	/// Adds a flexible horizontal spacer inside a row layout.
@@ -95,23 +85,14 @@ public static class UiPrimitives {
 	/// <summary>
 	/// Creates a <see cref="RectMask2D"/> viewport child stretched with the given offsets.
 	/// </summary>
-	public static RectTransform CreateScrollViewport(Transform parent, Vector2 offsetMin, Vector2 offsetMax) {
-		GameObject viewport = CreateChild(
-			parent, "Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
-		viewport.GetComponent<Image>().color = Color.clear;
-		return StretchFull(viewport.GetComponent<RectTransform>(), offsetMin, offsetMax);
-	}
+	public static RectTransform CreateScrollViewport(Transform parent, Vector2 offsetMin, Vector2 offsetMax) =>
+		UiPrimitiveWidgetHelpers.CreateScrollViewport(parent, offsetMin, offsetMax);
 
 	/// <summary>
 	/// Configures an <see cref="Image"/> as a 9-sliced sprite with the given tint and raycast setting.
 	/// </summary>
-	public static Image ConfigureSlicedImage(Image image, Sprite sprite, Color color, bool raycastTarget = true) {
-		image.sprite = sprite;
-		image.type = Image.Type.Sliced;
-		image.color = color;
-		image.raycastTarget = raycastTarget;
-		return image;
-	}
+	public static Image ConfigureSlicedImage(Image image, Sprite sprite, Color color, bool raycastTarget = true) =>
+		UiPrimitiveWidgetHelpers.ConfigureSlicedImage(image, sprite, color, raycastTarget);
 
 	/// <summary>
 	/// Creates a child <see cref="Image"/> stretched across <paramref name="parent"/>.
@@ -126,25 +107,8 @@ public static class UiPrimitives {
 		bool ignoreLayout = false,
 		Vector2? offsetMin = null,
 		Vector2? offsetMax = null
-	) {
-		GameObject child = ignoreLayout
-			? CreateChild(parent, name, typeof(RectTransform), typeof(Image), typeof(LayoutElement))
-			: CreateChild(parent, name, typeof(RectTransform), typeof(Image));
-
-		if (ignoreLayout) {
-			child.GetComponent<LayoutElement>().ignoreLayout = true;
-		}
-
-		StretchFull(child.GetComponent<RectTransform>(), offsetMin ?? Vector2.zero, offsetMax ?? Vector2.zero);
-		Image image = child.GetComponent<Image>();
-		image.sprite = sprite;
-		if (sliced) {
-			image.type = Image.Type.Sliced;
-		}
-		image.color = color;
-		image.raycastTarget = raycastTarget;
-		return image;
-	}
+	) => UiPrimitiveWidgetHelpers.CreateStretchedImage(
+		parent, name, sprite, color, raycastTarget, sliced, ignoreLayout, offsetMin, offsetMax);
 
 	/// <summary>
 	/// Adds a soft drop shadow (sibling 0) and 9-sliced background (sibling 1) to a parent that
@@ -159,19 +123,9 @@ public static class UiPrimitives {
 		Vector2 shadowOffsetMax,
 		float shadowAlpha,
 		bool ignoreLayout
-	) {
-		CreateStretchedImage(
-			parent, shadowName, UiAssets.WindowShadow,
-			new Color(1f, 1f, 1f, shadowAlpha),
-			raycastTarget: false, sliced: true, ignoreLayout: ignoreLayout,
-			offsetMin: shadowOffsetMin, offsetMax: shadowOffsetMax
-		);
-
-		return CreateStretchedImage(
-			parent, backgroundName, backgroundSprite, Color.white,
-			raycastTarget: true, sliced: true, ignoreLayout: ignoreLayout
-		);
-	}
+	) => UiPrimitiveWidgetHelpers.AddFramedSurface(
+		parent, shadowName, backgroundName, backgroundSprite,
+		shadowOffsetMin, shadowOffsetMax, shadowAlpha, ignoreLayout);
 
 	/// <summary>
 	/// Locks a <see cref="LayoutElement"/> to a fixed width with optional flexible height.
@@ -187,6 +141,18 @@ public static class UiPrimitives {
 	}
 
 	/// <summary>
+	/// Locks a <see cref="GameObject"/>'s <see cref="LayoutElement"/> (adding one if missing) to a fixed width.
+	/// </summary>
+	public static LayoutElement SetFixedWidth(GameObject target, float width, float? flexibleHeight = null) =>
+		SetFixedWidth(GetOrAddLayoutElement(target), width, flexibleHeight);
+
+	/// <summary>
+	/// Locks a <see cref="TMP_Text"/>'s <see cref="LayoutElement"/> (adding one if missing) to a fixed width.
+	/// </summary>
+	public static LayoutElement SetFixedWidth(TMP_Text target, float width, float? flexibleHeight = null) =>
+		SetFixedWidth(GetOrAddLayoutElement(target.gameObject), width, flexibleHeight);
+
+	/// <summary>
 	/// Locks a <see cref="LayoutElement"/> to a fixed height with optional flexible width.
 	/// </summary>
 	public static LayoutElement SetFixedHeight(LayoutElement layoutElement, float height, float? flexibleWidth = null) {
@@ -200,16 +166,62 @@ public static class UiPrimitives {
 	}
 
 	/// <summary>
+	/// Locks a <see cref="GameObject"/>'s <see cref="LayoutElement"/> (adding one if missing) to a fixed height.
+	/// </summary>
+	public static LayoutElement SetFixedHeight(GameObject target, float height, float? flexibleWidth = null) =>
+		SetFixedHeight(GetOrAddLayoutElement(target), height, flexibleWidth);
+
+	/// <summary>
+	/// Locks a <see cref="TMP_Text"/>'s <see cref="LayoutElement"/> (adding one if missing) to a fixed height.
+	/// </summary>
+	public static LayoutElement SetFixedHeight(TMP_Text target, float height, float? flexibleWidth = null) =>
+		SetFixedHeight(GetOrAddLayoutElement(target.gameObject), height, flexibleWidth);
+
+	/// <summary>
+	/// Configures a <see cref="LayoutElement"/> with flexible width and optional minimum and preferred widths.
+	/// </summary>
+	public static LayoutElement SetFlexibleWidth(
+		LayoutElement layoutElement,
+		float flexibleWidth = 1f,
+		float? minWidth = null,
+		float? preferredWidth = null
+	) {
+		layoutElement.flexibleWidth = flexibleWidth;
+		if (minWidth.HasValue) {
+			layoutElement.minWidth = minWidth.Value;
+		}
+		if (preferredWidth.HasValue) {
+			layoutElement.preferredWidth = preferredWidth.Value;
+		}
+		return layoutElement;
+	}
+
+	/// <summary>
+	/// Configures a <see cref="GameObject"/>'s <see cref="LayoutElement"/> (adding one if missing) with flexible width.
+	/// </summary>
+	public static LayoutElement SetFlexibleWidth(
+		GameObject target,
+		float flexibleWidth = 1f,
+		float? minWidth = null,
+		float? preferredWidth = null
+	) => SetFlexibleWidth(GetOrAddLayoutElement(target), flexibleWidth, minWidth, preferredWidth);
+
+	/// <summary>
+	/// Configures a <see cref="TMP_Text"/>'s <see cref="LayoutElement"/> (adding one if missing) with flexible width.
+	/// </summary>
+	public static LayoutElement SetFlexibleWidth(
+		TMP_Text target,
+		float flexibleWidth = 1f,
+		float? minWidth = null,
+		float? preferredWidth = null
+	) => SetFlexibleWidth(GetOrAddLayoutElement(target.gameObject), flexibleWidth, minWidth, preferredWidth);
+
+	/// <summary>
 	/// Assigns <paramref name="text"/> to <paramref name="label"/> only when it differs from the
 	/// current value, avoiding unnecessary TMP mesh rebuilds on polled UI.
 	/// </summary>
-	public static void SetTextIfChanged(TMP_Text label, string text) {
-		if (label == null) return;
-		string next = text ?? string.Empty;
-		if (!string.Equals(label.text, next, StringComparison.Ordinal)) {
-			label.text = next;
-		}
-	}
+	public static void SetTextIfChanged(TMP_Text label, string text) =>
+		UiPrimitiveWidgetHelpers.SetTextIfChanged(label, text);
 
 	/// <summary>
 	/// Locks a <see cref="LayoutElement"/> to a fixed height and either a fixed width (when positive)
@@ -228,6 +240,21 @@ public static class UiPrimitives {
 	}
 
 	/// <summary>
+	/// Locks a <see cref="GameObject"/>'s <see cref="LayoutElement"/> (adding one if missing) to a fixed size.
+	/// </summary>
+	public static LayoutElement SetFixedSize(GameObject target, float width, float height) =>
+		SetFixedSize(GetOrAddLayoutElement(target), width, height);
+
+	/// <summary>
+	/// Locks a <see cref="TMP_Text"/>'s <see cref="LayoutElement"/> (adding one if missing) to a fixed size.
+	/// </summary>
+	public static LayoutElement SetFixedSize(TMP_Text target, float width, float height) =>
+		SetFixedSize(GetOrAddLayoutElement(target.gameObject), width, height);
+
+	private static LayoutElement GetOrAddLayoutElement(GameObject target) =>
+		target.GetComponent<LayoutElement>() ?? target.AddComponent<LayoutElement>();
+
+	/// <summary>
 	/// Creates a left-aligned <see cref="TextMeshProUGUI"/> label using Stationeers' active UI font.
 	/// </summary>
 	public static TextMeshProUGUI CreateLabel(
@@ -236,18 +263,7 @@ public static class UiPrimitives {
 		float fontSize,
 		Color color,
 		FontStyles style = FontStyles.Normal
-	) {
-		GameObject child = CreateChild(parent, "Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-		TextMeshProUGUI label = child.GetComponent<TextMeshProUGUI>();
-		UiAssets.ApplyFont(label);
-		label.text = text ?? string.Empty;
-		label.fontSize = fontSize;
-		label.color = color;
-		label.fontStyle = style;
-		label.alignment = TextAlignmentOptions.MidlineLeft;
-		label.enableWordWrapping = true;
-		return label;
-	}
+	) => UiPrimitiveWidgetHelpers.CreateLabel(parent, text, fontSize, color, style);
 
 	/// <summary>
 	/// Creates a non-raycasted, centred <see cref="TextMeshProUGUI"/> label stretched inside its parent.
@@ -261,27 +277,14 @@ public static class UiPrimitives {
 		float paddingY = 0f,
 		FontStyles style = FontStyles.Normal,
 		float characterSpacing = 0f
-	) {
-		TextMeshProUGUI label = CreateLabel(parent, text, fontSize, color, style);
-		label.characterSpacing = characterSpacing;
-		label.alignment = TextAlignmentOptions.Center;
-		label.raycastTarget = false;
-		StretchFull(label.rectTransform, paddingX, paddingY);
-		return label;
-	}
+	) => UiPrimitiveWidgetHelpers.CreateCenteredLabel(
+		parent, text, fontSize, color, paddingX, paddingY, style, characterSpacing);
 
 	/// <summary>
 	/// Wires a <see cref="Button"/> with disabled keyboard navigation, target graphic, state colours, and click handler.
 	/// </summary>
-	public static Button ConfigureButton(Button button, Graphic targetGraphic, ColorBlock colors, Action onClick) {
-		button.navigation = NoNavigation;
-		button.targetGraphic = targetGraphic;
-		button.colors = colors;
-		if (onClick != null) {
-			button.onClick.AddListener(onClick.Invoke);
-		}
-		return button;
-	}
+	public static Button ConfigureButton(Button button, Graphic targetGraphic, ColorBlock colors, Action onClick) =>
+		UiPrimitiveWidgetHelpers.ConfigureButton(button, targetGraphic, colors, onClick);
 
 	/// <summary>
 	/// Configures a <see cref="VerticalLayoutGroup"/> with child width/height control enabled.
@@ -339,20 +342,8 @@ public static class UiPrimitives {
 		Scrollbar scrollbar = null,
 		float sensitivity = 32f,
 		bool vertical = true
-	) {
-		scrollRect.viewport = viewport;
-		scrollRect.content = content;
-		scrollRect.horizontal = false;
-		scrollRect.vertical = vertical;
-		scrollRect.scrollSensitivity = sensitivity;
-		scrollRect.movementType = ScrollRect.MovementType.Clamped;
-		if (scrollbar != null) {
-			scrollRect.verticalScrollbar = scrollbar;
-			// AutoHideAndExpandViewport zeroes viewport offsets every frame and destroys padding.
-			scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
-		}
-		return scrollRect;
-	}
+	) => UiPrimitiveScrollHelpers.ConfigureVerticalScrollRect(
+		scrollRect, viewport, content, scrollbar, sensitivity, vertical);
 
 	/// <summary>
 	/// Creates a right-anchored vertical <see cref="Scrollbar"/> with the given track and thumb sprites.
@@ -365,31 +356,8 @@ public static class UiPrimitives {
 		Color trackColor,
 		Sprite handleSprite,
 		ColorBlock handleColors
-	) {
-		GameObject bar = CreateChild(parent, "Scrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
-		RectTransform rect = bar.GetComponent<RectTransform>();
-		rect.anchorMin = new Vector2(1f, 0f);
-		rect.anchorMax = new Vector2(1f, 1f);
-		rect.pivot = new Vector2(1f, 0.5f);
-		rect.offsetMin = new Vector2(-width - inset, inset);
-		rect.offsetMax = new Vector2(-inset, -inset);
-
-		ConfigureSlicedImage(bar.GetComponent<Image>(), trackSprite, trackColor, raycastTarget: true);
-
-		GameObject slidingArea = CreateChild(bar.transform, "SlidingArea", typeof(RectTransform));
-		StretchFull(slidingArea.GetComponent<RectTransform>());
-
-		Image handle = CreateStretchedImage(
-			slidingArea.transform, "Handle", handleSprite, Color.white, raycastTarget: true);
-
-		Scrollbar scrollbar = bar.GetComponent<Scrollbar>();
-		scrollbar.navigation = NoNavigation;
-		scrollbar.direction = Scrollbar.Direction.BottomToTop;
-		scrollbar.handleRect = handle.rectTransform;
-		scrollbar.targetGraphic = handle;
-		scrollbar.colors = handleColors;
-		return scrollbar;
-	}
+	) => UiPrimitiveScrollHelpers.CreateVerticalScrollbar(
+		parent, width, inset, trackSprite, trackColor, handleSprite, handleColors);
 
 	/// <summary>
 	/// Creates a vertically centred, non-raycasted square icon anchored along the left (<c>0</c>)
@@ -433,26 +401,8 @@ public static class UiPrimitives {
 		float height,
 		float minWidth,
 		Action onClick
-	) {
-		GameObject cell = CreateChild(
-			parent, name, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-
-		LayoutElement layoutElement = cell.GetComponent<LayoutElement>();
-		layoutElement.preferredHeight = height;
-		layoutElement.minWidth = minWidth;
-		layoutElement.flexibleWidth = 1f;
-
-		Image border = cell.GetComponent<Image>();
-		border.color = borderColor;
-
-		CreateStretchedImage(
-			cell.transform, "Fill", null, swatchColor,
-			raycastTarget: false, sliced: false,
-			offsetMin: new Vector2(2f, 2f), offsetMax: new Vector2(-2f, -2f));
-
-		ConfigureButton(cell.GetComponent<Button>(), border, ColorBlock.defaultColorBlock, onClick);
-		return border;
-	}
+	) => UiPrimitiveMediaHelpers.CreateColorSwatchCell(
+		parent, name, swatchColor, borderColor, height, minWidth, onClick);
 
 	/// <summary>
 	/// Creates a container slot with a child <see cref="RawImage"/> locked to <paramref name="aspectRatio"/>
@@ -464,32 +414,17 @@ public static class UiPrimitives {
 		Transform parent,
 		string name,
 		float aspectRatio = 1f
-	) {
-		GameObject slotGo = CreateChild(parent, name + "Slot", typeof(RectTransform));
-		RectTransform slot = slotGo.GetComponent<RectTransform>();
-		slot.offsetMin = Vector2.zero;
-		slot.offsetMax = Vector2.zero;
-
-		GameObject imgGo = CreateChild(slotGo.transform, name, typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
-		RectTransform imgRect = imgGo.GetComponent<RectTransform>();
-		StretchFull(imgRect);
-
-		AspectRatioFitter arf = imgGo.GetComponent<AspectRatioFitter>();
-		arf.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-		arf.aspectRatio = aspectRatio > 0.001f ? aspectRatio : 1f;
-
-		RawImage img = imgGo.GetComponent<RawImage>();
-		img.raycastTarget = false;
-		return (slot, imgRect, img);
-	}
+	) => UiPrimitiveMediaHelpers.CreateAspectRawImageSlot(parent, name, aspectRatio);
 
 	/// <summary>
 	/// Applies Cover UV cropping to <paramref name="image"/> for a viewport of aspect ratio <paramref name="viewAspect"/>.
 	/// </summary>
-	public static void ApplyCoverUv(RawImage image, float viewAspect) {
-		if (image == null || image.texture == null || image.texture.height <= 0) return;
-		float texAspect = (float)image.texture.width / image.texture.height;
-		var (x, y, w, h) = ScreenAspectClassifier.ComputeCoverUv(viewAspect, texAspect);
-		image.uvRect = new Rect(x, y, w, h);
-	}
+	public static void ApplyCoverUv(RawImage image, float viewAspect) =>
+		UiPrimitiveMediaHelpers.ApplyCoverUv(image, viewAspect);
+
+	/// <summary>
+	/// Destroys a procedurally generated <see cref="Sprite"/> and its backing <see cref="Texture2D"/>, clearing the reference.
+	/// </summary>
+	internal static void DestroySprite(ref Sprite sprite) =>
+		UiPrimitiveMediaHelpers.DestroySprite(ref sprite);
 }

@@ -19,61 +19,62 @@ public sealed class ConfirmModal : ModalWindowBase {
 	/// </summary>
 	public struct Request {
 		/// <summary>Modal header title (defaults to <c>"CONFIRM"</c> when blank).</summary>
-		public string Title;
+		public string Title { get; set; }
 
 		/// <summary>Body message displayed above the action buttons.</summary>
-		public string Message;
+		public string Message { get; set; }
 
 		/// <summary>Label for the first button.</summary>
-		public string Button1Text;
+		public string Button1Text { get; set; }
 
 		/// <summary>Callback invoked when the first button is clicked.</summary>
-		public Action Button1Action;
+		public Action Button1Action { get; set; }
 
 		/// <summary>Visual style for the first button.</summary>
-		public ButtonStyle Button1Style;
+		public ButtonStyle Button1Style { get; set; }
 
 		/// <summary>Label for the optional second button.</summary>
-		public string Button2Text;
+		public string Button2Text { get; set; }
 
 		/// <summary>Callback invoked when the second button is clicked.</summary>
-		public Action Button2Action;
+		public Action Button2Action { get; set; }
 
 		/// <summary>Visual style for the optional second button.</summary>
-		public ButtonStyle Button2Style;
+		public ButtonStyle Button2Style { get; set; }
 
 		/// <summary>Label for the optional third button.</summary>
-		public string Button3Text;
+		public string Button3Text { get; set; }
 
 		/// <summary>Callback invoked when the third button is clicked.</summary>
-		public Action Button3Action;
+		public Action Button3Action { get; set; }
 
 		/// <summary>Visual style for the optional third button.</summary>
-		public ButtonStyle Button3Style;
+		public ButtonStyle Button3Style { get; set; }
 
 		/// <summary>Whether pressing Escape dismisses this dialogue.</summary>
-		public bool CloseOnEscape;
+		public bool CloseOnEscape { get; set; }
 
 		/// <summary>Optional callback invoked when this dialogue is dismissed via Escape.</summary>
-		public Action OnEscape;
+		public Action OnEscape { get; set; }
 
 		/// <summary>Optional icon texture displayed to the left of the header title.</summary>
-		public Texture HeaderIcon;
+		public Texture HeaderIcon { get; set; }
 
 		/// <summary>Tint colour for <see cref="HeaderIcon"/> (defaults to <see cref="Color.white"/> when alpha is 0).</summary>
-		public Color HeaderIconColor;
+		public Color HeaderIconColor { get; set; }
 
 		/// <summary>Optional caller-defined tag exposed via <see cref="TopTag"/> and <see cref="DispatchingTag"/>.</summary>
-		public string Tag;
+		public string Tag { get; set; }
 
 		/// <summary>Optional callback invoked whenever this request becomes the active top dialogue.</summary>
-		public Action OnShown;
+		public Action OnShown { get; set; }
 
 		/// <summary>Optional callback invoked when this request is popped, dismissed, or cleared.</summary>
-		public Action OnClosed;
+		public Action OnClosed { get; set; }
 	}
 
-	private static ConfirmModal _instance;
+	private static readonly SingletonModalHost<ConfirmModal> Host = new("StationeersUiKit_ConfirmModalHost");
+	private static ConfirmModal Instance => Host.Current;
 
 	private readonly Stack<Request> _stack = new();
 	private GameObject _modalRoot;
@@ -96,60 +97,57 @@ public sealed class ConfirmModal : ModalWindowBase {
 	/// <summary>
 	/// <c>true</c> while at least one confirmation dialogue is active.
 	/// </summary>
-	public static bool IsOpen => _instance != null && _instance._stack.Count > 0;
+	public static bool IsOpen => Instance != null && Instance._stack.Count > 0;
 
 	/// <summary>
 	/// <see cref="Request.Tag"/> of the topmost active dialogue, or <c>null</c> when closed.
 	/// </summary>
-	public static string TopTag => _instance != null && _instance._stack.Count > 0 ? _instance._stack.Peek().Tag : null;
+	public static string TopTag => Instance != null && Instance._stack.Count > 0 ? Instance._stack.Peek().Tag : null;
 
 	/// <summary>
 	/// <c>true</c> while a button callback is currently executing.
 	/// </summary>
-	public static bool IsDispatchingCallback => _instance != null && _instance._dispatchingCallback;
+	public static bool IsDispatchingCallback => Instance != null && Instance._dispatchingCallback;
 
 	/// <summary>
 	/// <see cref="Request.Tag"/> of the dialogue whose button callback is currently executing, or <c>null</c>.
 	/// </summary>
-	public static string DispatchingTag => _instance != null && _instance._dispatchingCallback ? _instance._dispatchingTag : null;
+	public static string DispatchingTag => Instance != null && Instance._dispatchingCallback ? Instance._dispatchingTag : null;
 
 	/// <summary>
 	/// Pushes a confirmation request onto the modal stack and displays it.
 	/// </summary>
 	public static void Push(Request request) {
-		if (UiPrimitives.IsHeadless) return;
-		EnsureInstance();
-		_instance._pushVersion++;
-		_instance._stack.Push(request);
-		_instance.ShowTop();
+		ConfirmModal modal = EnsureInstance();
+		if (modal == null) return;
+		modal._pushVersion++;
+		modal._stack.Push(request);
+		modal.ShowTop();
 	}
 
 	/// <summary>
 	/// Pops the current dialogue, showing the next stacked request or closing the modal if empty.
 	/// </summary>
 	public static void PopCurrent() {
-		if (_instance == null || _instance._stack.Count == 0) return;
-		_instance.PopCurrentInternal(refreshUi: true);
+		ConfirmModal modal = Instance;
+		if (modal == null || modal._stack.Count == 0) return;
+		modal.PopCurrentInternal(refreshUi: true);
 	}
 
 	/// <summary>
 	/// Closes all stacked dialogues and invokes each request's <see cref="Request.OnClosed"/> hook.
 	/// </summary>
 	public static void CloseAll() {
-		if (_instance == null) return;
-		_instance.ClearStack();
-		_instance.HideInternal();
+		ConfirmModal modal = Instance;
+		if (modal == null) return;
+		modal.ClearStack();
+		modal.HideInternal();
 	}
 
 	/// <summary>
 	/// Closes any active dialogues and destroys the persistent modal host on plugin unload.
 	/// </summary>
-	public static void Shutdown() {
-		if (_instance == null) return;
-		CloseAll();
-		Destroy(_instance.gameObject);
-		_instance = null;
-	}
+	public static void Shutdown() => Host.Reset();
 
 	/// <inheritdoc />
 	protected override void OnEscapePressed() {
@@ -161,6 +159,12 @@ public sealed class ConfirmModal : ModalWindowBase {
 	protected override void OnSceneUnloaded() => CloseAll();
 
 	/// <inheritdoc />
+	public override void CloseModal() {
+		ClearStack();
+		HideInternal();
+	}
+
+	/// <inheritdoc />
 	protected override void OnDestroy() {
 		ClearStack();
 		base.OnDestroy();
@@ -168,26 +172,18 @@ public sealed class ConfirmModal : ModalWindowBase {
 			Destroy(_modalRoot);
 			_modalRoot = null;
 		}
-		if (ReferenceEquals(_instance, this)) {
-			_instance = null;
-		}
+		Host.NotifyDestroyed(this);
 	}
 
 	/// <summary>
 	/// Lazily creates the persistent confirmation modal host and rebuilds its UI if destroyed.
 	/// </summary>
-	private static void EnsureInstance() {
-		if (_instance != null) {
-			if (_instance._modalRoot == null) {
-				_instance.BuildUi();
-			}
-			return;
+	private static ConfirmModal EnsureInstance() {
+		ConfirmModal modal = Host.GetOrCreate();
+		if (modal != null && modal._modalRoot == null) {
+			modal.BuildUi();
 		}
-
-		GameObject host = new("StationeersUiKit_ConfirmModalHost");
-		DontDestroyOnLoad(host);
-		_instance = host.AddComponent<ConfirmModal>();
-		_instance.BuildUi();
+		return modal;
 	}
 
 	/// <summary>
@@ -248,41 +244,42 @@ public sealed class ConfirmModal : ModalWindowBase {
 		_canCloseOnEscape = req.CloseOnEscape;
 		req.OnShown?.Invoke();
 
-		if (_headerIcon != null) {
-			bool hasIcon = req.HeaderIcon != null;
-			_headerIcon.gameObject.SetActive(hasIcon);
-			if (hasIcon) {
-				_headerIcon.texture = req.HeaderIcon;
-				_headerIcon.color = req.HeaderIconColor.a > 0f ? req.HeaderIconColor : Color.white;
-			}
-		}
-
+		ApplyHeaderIcon(req);
 		_titleLabel.text = string.IsNullOrWhiteSpace(req.Title) ? "CONFIRM" : req.Title.ToUpperInvariant();
 		_messageLabel.text = req.Message ?? string.Empty;
-
-		UiPrimitives.ClearChildren(_buttonRow);
-
-		bool addedAny = false;
-		if (!string.IsNullOrEmpty(req.Button1Text)) {
-			AddActionButton(req.Button1Text, req.Button1Action, req.Button1Style);
-			addedAny = true;
-		}
-		if (!string.IsNullOrEmpty(req.Button2Text)) {
-			AddActionButton(req.Button2Text, req.Button2Action, req.Button2Style);
-			addedAny = true;
-		}
-		if (!string.IsNullOrEmpty(req.Button3Text)) {
-			AddActionButton(req.Button3Text, req.Button3Action, req.Button3Style);
-			addedAny = true;
-		}
-		if (!addedAny) {
-			AddActionButton("OK", null, ButtonStyle.Default);
-		}
+		PopulateButtons(req);
 
 		_modalRoot.SetActive(true);
 		_modalRoot.transform.SetAsLastSibling();
 		LayoutRebuilder.ForceRebuildLayoutImmediate(_panelRect);
 		AcquireModalInput();
+	}
+
+	private void ApplyHeaderIcon(Request req) {
+		if (_headerIcon == null) return;
+		bool hasIcon = req.HeaderIcon != null;
+		_headerIcon.gameObject.SetActive(hasIcon);
+		if (hasIcon) {
+			_headerIcon.texture = req.HeaderIcon;
+			_headerIcon.color = req.HeaderIconColor.a > 0f ? req.HeaderIconColor : Color.white;
+		}
+	}
+
+	private void PopulateButtons(Request req) {
+		UiPrimitives.ClearChildren(_buttonRow);
+
+		bool addedAny = TryAddActionButton(req.Button1Text, req.Button1Action, req.Button1Style);
+		addedAny |= TryAddActionButton(req.Button2Text, req.Button2Action, req.Button2Style);
+		addedAny |= TryAddActionButton(req.Button3Text, req.Button3Action, req.Button3Style);
+		if (!addedAny) {
+			AddActionButton("OK", null, ButtonStyle.Default);
+		}
+	}
+
+	private bool TryAddActionButton(string label, Action action, ButtonStyle style) {
+		if (string.IsNullOrEmpty(label)) return false;
+		AddActionButton(label, action, style);
+		return true;
 	}
 
 	/// <summary>
@@ -297,6 +294,8 @@ public sealed class ConfirmModal : ModalWindowBase {
 	/// and refreshes or closes the modal unless the callback pushed a new request.
 	/// </summary>
 	private void PopAndDispatch(Action action) {
+		if (_stack.Count == 0) return;
+
 		int versionBefore = _pushVersion;
 		Request popped = PopCurrentInternal(refreshUi: false);
 

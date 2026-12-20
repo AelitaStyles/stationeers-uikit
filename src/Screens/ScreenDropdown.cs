@@ -15,6 +15,8 @@ namespace Stationeers.UiKit;
 /// flips upward when near the bottom bezel, and wires <see cref="MyGraphicsRaycaster"/> onto its blocker.
 /// </summary>
 internal sealed class ScreenDropdown : TMP_Dropdown {
+	private static readonly RectTransform NoHostRect = null;
+
 	/// <summary>Minimum popup width in virtual pixels (0 uses the trigger width).</summary>
 	public float MinPopupWidth { get; set; }
 
@@ -66,13 +68,18 @@ internal sealed class ScreenDropdown : TMP_Dropdown {
 		if (_activeList == null) return;
 		RectTransform listRt = _activeList.transform as RectTransform;
 		RectTransform triggerRt = transform as RectTransform;
-		if (listRt == null || triggerRt == null) return;
-
 		RectTransform hostRt = ResolvePopupHost();
-		if (hostRt == null) return;
+		if (listRt == null || triggerRt == null || hostRt == null) return;
 
+		ReparentActiveList(listRt, hostRt);
+		ApplyPopupBounds(listRt, triggerRt, hostRt);
+	}
+
+	private void ReparentActiveList(RectTransform listRt, RectTransform hostRt) {
 		listRt.SetParent(hostRt, worldPositionStays: false);
-		LayoutElement listLe = _activeList.GetComponent<LayoutElement>() ?? _activeList.AddComponent<LayoutElement>();
+		if (!_activeList.TryGetComponent(out LayoutElement listLe)) {
+			listLe = _activeList.AddComponent<LayoutElement>();
+		}
 		listLe.ignoreLayout = true;
 		listRt.SetAsLastSibling();
 		listRt.localScale = Vector3.one;
@@ -80,6 +87,13 @@ internal sealed class ScreenDropdown : TMP_Dropdown {
 
 		Canvas hostCanvas = hostRt.GetComponentInParent<Canvas>();
 		SyncFreeCursorRaycaster(_activeList, UsesFreeCursorRaycaster(hostCanvas != null ? hostCanvas.rootCanvas : null));
+	}
+
+	private void ApplyPopupBounds(RectTransform listRt, RectTransform triggerRt, RectTransform hostRt) {
+		const float margin = 12f;
+		const float itemHeight = 30f;
+		const float viewportPaddingY = 12f;
+		const int maxVisibleItems = 5;
 
 		Vector3[] corners = new Vector3[4];
 		triggerRt.GetWorldCorners(corners);
@@ -88,15 +102,32 @@ internal sealed class ScreenDropdown : TMP_Dropdown {
 		Vector3 tr = hostRt.InverseTransformPoint(corners[2]);
 
 		Rect hostRect = hostRt.rect;
-		const float margin = 12f;
-		const float itemHeight = 30f;
-		const float viewportPaddingY = 12f;
-		const int maxVisibleItems = 5;
-
 		float triggerWidth = Mathf.Abs(tr.x - tl.x);
 		float maxHostWidth = Mathf.Max(80f, hostRect.width - margin * 2f);
 		float popupWidth = Mathf.Clamp(Mathf.Max(triggerWidth, MinPopupWidth), 60f, maxHostWidth);
 
+		float fullContentHeight = ComputeFullContentHeight(itemHeight);
+		float maxUncappedHeight = Mathf.Min(fullContentHeight, maxVisibleItems * itemHeight) + viewportPaddingY;
+
+		float spaceBelow = bl.y - (hostRect.yMin + margin);
+		float spaceAbove = (hostRect.yMax - margin) - tl.y;
+		bool openUpward = spaceBelow < maxUncappedHeight && spaceAbove > spaceBelow;
+		float finalHeight = Mathf.Min(maxUncappedHeight, Mathf.Max(itemHeight + viewportPaddingY, openUpward ? spaceAbove : spaceBelow));
+
+		ConfigurePopupScroll(fullContentHeight + viewportPaddingY, finalHeight);
+
+		float minLeft = hostRect.xMin + margin;
+		float maxLeft = hostRect.xMax - margin - popupWidth;
+		float leftX = maxLeft < minLeft ? minLeft : Mathf.Clamp(bl.x, minLeft, maxLeft);
+
+		listRt.anchorMin = new Vector2(0.5f, 0.5f);
+		listRt.anchorMax = new Vector2(0.5f, 0.5f);
+		listRt.sizeDelta = new Vector2(popupWidth, finalHeight);
+		listRt.pivot = openUpward ? new Vector2(0f, 0f) : new Vector2(0f, 1f);
+		listRt.localPosition = new Vector3(leftX, openUpward ? tl.y + 3f : bl.y - 3f, 0f);
+	}
+
+	private float ComputeFullContentHeight(float itemHeight) {
 		// TMP_Dropdown.Show() shrinks the popup root to Content height without preserving the Viewport's
 		// 12px vertical border inset, clipping the last item. Compute exact height from option count + inset.
 		int optionCount = Mathf.Max(1, options != null ? options.Count : 1);
@@ -105,40 +136,14 @@ internal sealed class ScreenDropdown : TMP_Dropdown {
 		if (sr != null && sr.content != null && sr.content.sizeDelta.y > fullContentHeight) {
 			fullContentHeight = sr.content.sizeDelta.y;
 		}
-		float maxUncappedHeight = Mathf.Min(fullContentHeight, maxVisibleItems * itemHeight) + viewportPaddingY;
+		return fullContentHeight;
+	}
 
-		float spaceBelow = bl.y - (hostRect.yMin + margin);
-		float spaceAbove = (hostRect.yMax - margin) - tl.y;
-		bool openUpward = spaceBelow < maxUncappedHeight && spaceAbove > spaceBelow;
-
-		float availableHeight = Mathf.Max(itemHeight + viewportPaddingY, openUpward ? spaceAbove : spaceBelow);
-		float finalHeight = Mathf.Min(maxUncappedHeight, availableHeight);
-
-		if (sr != null) {
-			sr.vertical = finalHeight < (fullContentHeight + viewportPaddingY - 0.5f);
-			sr.verticalNormalizedPosition = 1f;
-		}
-
-		float leftX = bl.x;
-		float minLeft = hostRect.xMin + margin;
-		float maxLeft = hostRect.xMax - margin - popupWidth;
-		if (maxLeft < minLeft) {
-			leftX = minLeft;
-		} else {
-			leftX = Mathf.Clamp(leftX, minLeft, maxLeft);
-		}
-
-		listRt.anchorMin = new Vector2(0.5f, 0.5f);
-		listRt.anchorMax = new Vector2(0.5f, 0.5f);
-		listRt.sizeDelta = new Vector2(popupWidth, finalHeight);
-
-		if (openUpward) {
-			listRt.pivot = new Vector2(0f, 0f);
-			listRt.localPosition = new Vector3(leftX, tl.y + 3f, 0f);
-		} else {
-			listRt.pivot = new Vector2(0f, 1f);
-			listRt.localPosition = new Vector3(leftX, bl.y - 3f, 0f);
-		}
+	private void ConfigurePopupScroll(float requiredHeight, float finalHeight) {
+		ScrollRect sr = _activeList.GetComponent<ScrollRect>();
+		if (sr == null) return;
+		sr.vertical = finalHeight < (requiredHeight - 0.5f);
+		sr.verticalNormalizedPosition = 1f;
 	}
 
 	private RectTransform ResolvePopupHost() {
@@ -147,7 +152,7 @@ internal sealed class ScreenDropdown : TMP_Dropdown {
 			return scaler.Viewport;
 		}
 		Canvas canvas = GetComponentInParent<Canvas>();
-		return canvas != null ? canvas.rootCanvas.transform as RectTransform : null;
+		return canvas != null ? canvas.rootCanvas.transform as RectTransform : NoHostRect;
 	}
 
 	private static bool UsesFreeCursorRaycaster(Canvas rootCanvas) {
@@ -174,7 +179,9 @@ internal sealed class ScreenDropdown : TMP_Dropdown {
 			}
 		}
 		if (enabled) {
-			plain ??= target.AddComponent<GraphicRaycaster>();
+			if (plain == null) {
+				plain = target.AddComponent<GraphicRaycaster>();
+			}
 			if (!plain.enabled) {
 				plain.enabled = true;
 			}

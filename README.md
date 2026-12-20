@@ -1,15 +1,15 @@
 # Stationeers UI Kit
 
-Code-only uGUI (`UnityEngine.UI` + `TextMeshPro`) library for Stationeers BepInEx / StationeersLaunchPad mods, covering gameplay modals and in-game Computer, Console, and Laptop screens.
+Code-only uGUI (`UnityEngine.UI` + `TextMeshPro`) library for Stationeers BepInEx and StationeersLaunchPad mods: 2D gameplay modals and 3D WorldSpace screens (Computers, Consoles, Laptops, Tablets, Helmet Visors).
 
-Distributed as a source package ([StationeersUiKit.props](StationeersUiKit.props)) that compiles directly into each mod's DLL, avoiding Workshop dependencies and assembly version conflicts.
+Source package ([StationeersUiKit.props](StationeersUiKit.props)); compiles directly into your mod DLL with no Workshop dependency or assembly version conflicts.
 
 ## Features
 
 ### Gameplay Modals (`src/Controls/`)
 - **Vanilla styling**: Diagonal slate gradients, `1 px` bevel rims, feathered drop shadows, recessed wells, and semantic status text colours (`UiTheme.TextSuccess`, `TextWarning`, `TextDanger`).
-- **Cursor & input**: `ModalWindowBase` implements `IModal`, unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses gameplay hotkeys, and handles Escape/Enter on key-up. `SingletonModalHost<T>` wraps lazy `DontDestroyOnLoad` lifecycle and teardown boilerplate.
-- **Text entry & Markdown**: `InputFieldBuilder` clones Stationeers' live `InputWindow` fields for working carets and `Ctrl+V`; `TextPromptModal` provides single-line, multi-line, and live Markdown editing (`MarkdownLiveInput`); `ConfirmModal` provides stacked 1-3 button confirmation prompts.
+- **Cursor & input**: `ModalWindowBase` (`IModal`) unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses gameplay hotkeys, and handles Escape/Enter on key-up. `SingletonModalHost<T>` handles lazy `DontDestroyOnLoad` creation and teardown.
+- **Text entry & Markdown**: `InputFieldBuilder` clones vanilla `InputWindow` fields for working carets and `Ctrl+V`; `TextPromptModal` adds single-line, multi-line, and live Markdown editing (`MarkdownLiveInput`); `ConfirmModal` provides stackable 1-3 button prompts.
 - **Builders**: `ModalBuilder`, `ButtonBuilder`, `InputFieldBuilder`, `DropdownBuilder`, `SliderBuilder`, `ScrollAreaBuilder`, `TileBuilder`, `ConfirmModal`, `TextPromptModal`, `SingletonModalHost<T>`.
 
 ### In-Game Screens (`src/Screens/`)
@@ -21,18 +21,18 @@ Distributed as a source package ([StationeersUiKit.props](StationeersUiKit.props
 - **Builders**: `ScreenBuilder`, `ScreenLayoutBuilder`, `ScreenDisplayBuilder` (readouts, gauges, stat tiles, `CreateStatCard`), `ScreenButtonBuilder` (action pads, tabs, `CreateCompactButton`, `CreateCheckbox`, `SetSegmentedActive`), `ScreenMenuBar`, `ScreenListBuilder`, `ScreenInputBuilder`.
 
 ### Teardown & Headless Safety
-- All UI builders, hosts, and asset caches guard against `UiPrimitives.IsHeadless`.
-- On `WorldManager.ClearWorld` / plugin shutdown, call `DeviceScreenHost.Reset()`, `CircuitboardScreenHost.ClearSessionState()`, `ScreenLodBridge.Reset()`, `UiAssets.Reset()`, `ScreenAssets.Reset()`, and `ModalWindowBase.ShutdownStaticHooks()` as appropriate.
+- Builders, hosts, and asset caches guard against `UiPrimitives.IsHeadless`.
+- On `WorldManager.ClearWorld` or plugin shutdown, call `DeviceScreenHost.Reset()`, `DeviceScreenInputHooks.Reset()`, `CircuitboardScreenHost.ClearSessionState()`, `ScreenLodBridge.Reset()`, `UiAssets.Reset()`, `ScreenAssets.Reset()`, and `ModalWindowBase.ShutdownStaticHooks()` as needed.
 
 ## Usage
 
-### 1. Import into your mod's `.csproj`
+### 1. Import in `.csproj`
 
 ```xml
 <Import Project="../stationeers-uikit/StationeersUiKit.props" />
 ```
 
-### 2. Build a gameplay modal
+### 2. Gameplay modal
 
 ```csharp
 using Stationeers.UiKit;
@@ -68,7 +68,7 @@ public sealed class MyModal : ModalWindowBase {
 }
 ```
 
-### 3. Build an in-game Computer / Console screen
+### 3. Console screen
 
 ```csharp
 using Assets.Scripts.Objects.Items;
@@ -103,7 +103,7 @@ public sealed class MyCircuitboard : Circuitboard {
 
 ## Requirements
 
-Reference Stationeers' `Assembly-CSharp.dll` (publicised via `Krafs.Publicizer` for `InputWindow._singleLineInputField` / `_multiLineInputField`), `UnityEngine.UI.dll`, and `Unity.TextMeshPro.dll`.
+Target `net48` (`LangVersion` `latest`). Reference `Assembly-CSharp.dll` (publicised via `Krafs.Publicizer` for `InputWindow._singleLineInputField` / `_multiLineInputField`), `UnityEngine.UI.dll`, and `Unity.TextMeshPro.dll`.
 
 ## Contributing
 
@@ -111,4 +111,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). AI tools are used for C# coding assistan
 
 ## Licence
 
-[MIT License](LICENSE).
+[MIT Licence](LICENSE).

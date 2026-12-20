@@ -197,18 +197,7 @@ internal sealed class ScreenInlineFocusTracker {
 		if (focusFrame == Time.frameCount) {
 			return false;
 		}
-
-		Camera cam = Camera.main;
-		if (cam == null || fieldRect == null) return true;
-
-		if (_hostComputer != null) {
-			if ((_hostComputer is UnityEngine.Object hostObj && hostObj == null)
-				|| _hostComputer.Screen == null
-				|| !_hostComputer.Screen.activeInHierarchy) {
-				return true;
-			}
-		}
-		if (_hostThing != null && (_hostThing.BeingDestroyed || _hostThing.IsOccluded)) {
+		if (!TryBeginFocusCheck(fieldRect, out Camera cam)) {
 			return true;
 		}
 
@@ -220,43 +209,11 @@ internal sealed class ScreenInlineFocusTracker {
 		Vector3 camPos = camTf.position;
 		Vector3 camForward = camTf.forward;
 		Vector3 outwardNormal = rawNormal * _outwardNormalSign;
-
-		float maxDist = maxFocusDistance;
-		if (_hostComputer != null && CursorManager.MaxInteractDistance > 0.1f) {
-			maxDist = Mathf.Min(maxDist, CursorManager.MaxInteractDistance);
-		}
-
+		float maxDist = ResolveMaxDistance(maxFocusDistance);
 		float dist = ComputeClosestDistanceToQuad(_worldCorners[0], rightDir, upDir, width, height, camPos);
-		if (dist > maxDist) {
+
+		if (IsOutOfRangeOrBehind(camPos, fieldCenter, outwardNormal, dist, maxDist) || HasDriftedFromAnchor(camPos, dist)) {
 			return true;
-		}
-
-		Vector3 centerToCam = camPos - fieldCenter;
-		float centerDist = centerToCam.magnitude;
-		float signedPlaneDist = Vector3.Dot(centerToCam, outwardNormal);
-		if (signedPlaneDist <= MinPlaneDistance) {
-			return true;
-		}
-		if (centerDist > 1e-4f && (signedPlaneDist / centerDist) < MinViewCosine) {
-			return true;
-		}
-
-		if (_hasFocusAnchor) {
-			float distDelta = dist - _focusDistance;
-			if (distDelta > MaxStepBackMeters || distDelta < -MaxStepForwardMeters) {
-				return true;
-			}
-
-			float camDriftSq = (camPos - _focusCamPos).sqrMagnitude;
-			float maxDrift = Mathf.Clamp(BaseDriftMeters + _focusDistance * DriftPerMeter, MinDriftMeters, MaxDriftMeters);
-			if (camDriftSq > maxDrift * maxDrift) {
-				return true;
-			}
-
-			if (_heldMovementKeyTime >= SustainedMoveHoldSeconds && camDriftSq >= SustainedMoveMinMeters * SustainedMoveMinMeters) {
-				_rollbackOnMovementBlur = _hasPreMoveSnapshot;
-				return true;
-			}
 		}
 
 		// While holding Alt for free-cursor interaction, keep spatial/movement checks active but skip centre-crosshair bounds.
@@ -264,26 +221,94 @@ internal sealed class ScreenInlineFocusTracker {
 			return false;
 		}
 
-		if (_wasShouldCastAtFocus
-			&& CursorManager.Instance != null
-			&& (!MyGraphicsRaycaster.ShouldCast || !ReferenceEquals(CursorManager.CursorThing, _hostThing))) {
+		return HasLostCursorTarget()
+			|| IsAimOutsideField(fieldRect, camPos, camForward, fieldCenter, rightDir, upDir, outwardNormal, width, height, maxDist)
+			|| ExceedsFocusCone(camForward, isMultiLine);
+	}
+
+	private bool TryBeginFocusCheck(RectTransform fieldRect, out Camera cam) {
+		cam = Camera.main;
+		return cam != null && fieldRect != null && !IsHostInvalid();
+	}
+
+	private bool IsHostInvalid() {
+		if (_hostComputer != null
+			&& ((_hostComputer is UnityEngine.Object hostObj && hostObj == null)
+				|| _hostComputer.Screen == null
+				|| !_hostComputer.Screen.activeInHierarchy)) {
+			return true;
+		}
+		return _hostThing != null && (_hostThing.BeingDestroyed || _hostThing.IsOccluded);
+	}
+
+	private float ResolveMaxDistance(float maxFocusDistance) {
+		if (_hostComputer != null && CursorManager.MaxInteractDistance > 0.1f) {
+			return Mathf.Min(maxFocusDistance, CursorManager.MaxInteractDistance);
+		}
+		return maxFocusDistance;
+	}
+
+	private static bool IsOutOfRangeOrBehind(
+		Vector3 camPos,
+		Vector3 fieldCenter,
+		Vector3 outwardNormal,
+		float dist,
+		float maxDist
+	) {
+		if (dist > maxDist) return true;
+		Vector3 centerToCam = camPos - fieldCenter;
+		float centerDist = centerToCam.magnitude;
+		float signedPlaneDist = Vector3.Dot(centerToCam, outwardNormal);
+		if (signedPlaneDist <= MinPlaneDistance) return true;
+		return centerDist > 1e-4f && (signedPlaneDist / centerDist) < MinViewCosine;
+	}
+
+	private bool HasDriftedFromAnchor(Vector3 camPos, float dist) {
+		if (!_hasFocusAnchor) return false;
+
+		float distDelta = dist - _focusDistance;
+		if (distDelta > MaxStepBackMeters || distDelta < -MaxStepForwardMeters) {
 			return true;
 		}
 
-		float rayIntoScreen = Vector3.Dot(camForward, -outwardNormal);
-		if (rayIntoScreen <= 0.05f) {
+		float camDriftSq = (camPos - _focusCamPos).sqrMagnitude;
+		float maxDrift = Mathf.Clamp(BaseDriftMeters + _focusDistance * DriftPerMeter, MinDriftMeters, MaxDriftMeters);
+		if (camDriftSq > maxDrift * maxDrift) {
 			return true;
 		}
+
+		if (_heldMovementKeyTime >= SustainedMoveHoldSeconds && camDriftSq >= SustainedMoveMinMeters * SustainedMoveMinMeters) {
+			_rollbackOnMovementBlur = _hasPreMoveSnapshot;
+			return true;
+		}
+		return false;
+	}
+
+	private bool HasLostCursorTarget() =>
+		_wasShouldCastAtFocus
+		&& CursorManager.Instance != null
+		&& (!MyGraphicsRaycaster.ShouldCast || !ReferenceEquals(CursorManager.CursorThing, _hostThing));
+
+	private bool IsAimOutsideField(
+		RectTransform fieldRect,
+		Vector3 camPos,
+		Vector3 camForward,
+		Vector3 fieldCenter,
+		Vector3 rightDir,
+		Vector3 upDir,
+		Vector3 outwardNormal,
+		float width,
+		float height,
+		float maxDist
+	) {
+		float rayIntoScreen = Vector3.Dot(camForward, -outwardNormal);
+		if (rayIntoScreen <= 0.05f) return true;
 
 		float hitDist = Vector3.Dot(fieldCenter - camPos, -outwardNormal) / rayIntoScreen;
-		if (hitDist <= 0.02f || hitDist > maxDist + 0.15f) {
-			return true;
-		}
+		if (hitDist <= 0.02f || hitDist > maxDist + 0.15f) return true;
 
 		Vector3 hitWorld = camPos + camForward * hitDist;
-		if (!IsPointWithinHostScreen(fieldRect, hitWorld, rightDir, upDir)) {
-			return true;
-		}
+		if (!IsPointWithinHostScreen(fieldRect, hitWorld, rightDir, upDir)) return true;
 
 		float padX = Mathf.Clamp(hitDist * FieldPadXPerMeter, MinFieldPadX, MaxFieldPadX);
 		float padY = Mathf.Clamp(hitDist * FieldPadYPerMeter, MinFieldPadY, MaxFieldPadY);
@@ -293,26 +318,21 @@ internal sealed class ScreenInlineFocusTracker {
 
 		if (insideField) {
 			_enteredFieldAim = true;
-		} else if (_enteredFieldAim || !_hasFocusAnchor) {
-			return true;
-		} else if (Vector3.Angle(camForward, _focusAimDir) > AltFocusAngleGraceDegrees) {
-			return true;
+			return false;
 		}
+		return _enteredFieldAim || !_hasFocusAnchor || Vector3.Angle(camForward, _focusAimDir) > AltFocusAngleGraceDegrees;
+	}
 
-		if (_hasFocusAnchor) {
-			float forwardDot = Vector3.Dot(camForward, _focusAimDir);
-			if (forwardDot <= 0.1f) {
-				return true;
-			}
-			float tanMaxYaw = isMultiLine ? MultiLineTanMaxYaw : SingleLineTanMaxYaw;
-			float tanMaxPitch = isMultiLine ? MultiLineTanMaxPitch : SingleLineTanMaxPitch;
-			if (Mathf.Abs(Vector3.Dot(camForward, _focusCamRight)) > forwardDot * tanMaxYaw
-				|| Mathf.Abs(Vector3.Dot(camForward, _focusCamUp)) > forwardDot * tanMaxPitch) {
-				return true;
-			}
-		}
+	private bool ExceedsFocusCone(Vector3 camForward, bool isMultiLine) {
+		if (!_hasFocusAnchor) return false;
 
-		return false;
+		float forwardDot = Vector3.Dot(camForward, _focusAimDir);
+		if (forwardDot <= 0.1f) return true;
+
+		float tanMaxYaw = isMultiLine ? MultiLineTanMaxYaw : SingleLineTanMaxYaw;
+		float tanMaxPitch = isMultiLine ? MultiLineTanMaxPitch : SingleLineTanMaxPitch;
+		return Mathf.Abs(Vector3.Dot(camForward, _focusCamRight)) > forwardDot * tanMaxYaw
+			|| Mathf.Abs(Vector3.Dot(camForward, _focusCamUp)) > forwardDot * tanMaxPitch;
 	}
 
 	private static bool IsAnyMovementKeyHeld() =>

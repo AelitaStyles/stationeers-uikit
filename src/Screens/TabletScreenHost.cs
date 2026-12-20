@@ -122,15 +122,7 @@ public static class TabletScreenHost {
 			return false;
 		}
 		if (!enabled) {
-			if (screenRoot != null) {
-				ScreenInputBuilder.DismissOpenDropdownsUnder(screenRoot.transform);
-			}
-			if (cachedRaycaster != null && cachedRaycaster.enabled) {
-				cachedRaycaster.enabled = false;
-			}
-			if (cachedCanvas != null && Camera.main != null && cachedCanvas.worldCamera != Camera.main) {
-				cachedCanvas.worldCamera = Camera.main;
-			}
+			DisableFreeCursorRaycaster(screenRoot, cachedCanvas, cachedRaycaster);
 			return false;
 		}
 
@@ -147,23 +139,36 @@ public static class TabletScreenHost {
 		}
 
 		HandheldInspectIk.BindWorldCamera(cachedCanvas);
-
 		if (cachedRaycaster == null) {
-			GraphicRaycaster[] raycasters = cachedCanvas.GetComponents<GraphicRaycaster>();
-			for (int i = 0; i < raycasters.Length; i++) {
-				GraphicRaycaster candidate = raycasters[i];
-				if (candidate != null && candidate.GetType() == typeof(GraphicRaycaster)) {
-					cachedRaycaster = candidate;
-					break;
-				}
-			}
-			cachedRaycaster ??= cachedCanvas.gameObject.AddComponent<GraphicRaycaster>();
+			cachedRaycaster = FindOrAddPlainGraphicRaycaster(cachedCanvas);
 		}
-
 		if (!cachedRaycaster.enabled) {
 			cachedRaycaster.enabled = true;
 		}
 		return true;
+	}
+
+	private static void DisableFreeCursorRaycaster(GameObject screenRoot, Canvas cachedCanvas, GraphicRaycaster cachedRaycaster) {
+		if (screenRoot != null) {
+			ScreenInputBuilder.DismissOpenDropdownsUnder(screenRoot.transform);
+		}
+		if (cachedRaycaster != null && cachedRaycaster.enabled) {
+			cachedRaycaster.enabled = false;
+		}
+		if (cachedCanvas != null && Camera.main != null && cachedCanvas.worldCamera != Camera.main) {
+			cachedCanvas.worldCamera = Camera.main;
+		}
+	}
+
+	private static GraphicRaycaster FindOrAddPlainGraphicRaycaster(Canvas canvas) {
+		GraphicRaycaster[] raycasters = canvas.GetComponents<GraphicRaycaster>();
+		for (int i = 0; i < raycasters.Length; i++) {
+			GraphicRaycaster candidate = raycasters[i];
+			if (candidate != null && candidate.GetType() == typeof(GraphicRaycaster)) {
+				return candidate;
+			}
+		}
+		return canvas.gameObject.AddComponent<GraphicRaycaster>();
 	}
 
 	/// <summary>
@@ -194,10 +199,7 @@ public static class TabletScreenHost {
 			return false;
 		}
 
-		Camera renderCam = FindRenderingCamera(cachedCanvas.gameObject.layer) ?? Camera.main;
-		if (renderCam != null && cachedCanvas.worldCamera != renderCam) {
-			cachedCanvas.worldCamera = renderCam;
-		}
+		HandheldInspectIk.BindWorldCamera(cachedCanvas);
 
 		if (cachedRaycaster == null) {
 			cachedRaycaster = cachedCanvas.GetComponent<GraphicRaycaster>();
@@ -236,23 +238,5 @@ public static class TabletScreenHost {
 			}
 			hidCrosshair = false;
 		}
-	}
-
-	private static Camera FindRenderingCamera(int layer) {
-		int mask = 1 << layer;
-		Camera best = null;
-		float bestDepth = float.NegativeInfinity;
-		Camera[] cams = Camera.allCameras;
-		for (int i = 0; i < cams.Length; i++) {
-			Camera cam = cams[i];
-			if (cam == null || !cam.enabled || cam.targetTexture != null || (cam.cullingMask & mask) == 0) {
-				continue;
-			}
-			if (cam.depth >= bestDepth) {
-				bestDepth = cam.depth;
-				best = cam;
-			}
-		}
-		return best;
 	}
 }

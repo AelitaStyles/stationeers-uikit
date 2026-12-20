@@ -11,7 +11,7 @@ namespace Stationeers.UiKit;
 /// Converts lightweight markdown syntax (<c># Heading</c>, <c>## Subheading</c>, <c>- bullet</c>,
 /// <c>**bold**</c>, and <c>*italic*</c>) into TextMeshPro rich text markup.
 /// </summary>
-public static class UiTextFormatter {
+public static partial class UiTextFormatter {
 	private static readonly string SyntaxTag = $"<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.MarkdownSyntax)}>";
 	private static readonly string BulletTag = $"<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.AccentOrange)}>";
 
@@ -71,32 +71,34 @@ public static class UiTextFormatter {
 		for (int i = 0; i < lines.Length; i++) {
 			if (i > 0) sb.Append('\n');
 			string line = lines[i];
-			bool hasCr = line.EndsWith("\r");
+			bool hasCr = line.Length > 0 && line[line.Length - 1] == '\r';
 			string content = hasCr ? line.Substring(0, line.Length - 1) : line;
-
-			if (content.StartsWith("### ")) {
-				sb.Append("<size=112%><b>").Append(SyntaxTag).Append("###</color> ");
-				AppendInline(sb, content.Substring(4), inPlace: true);
-				sb.Append("</b></size>");
-			} else if (content.StartsWith("## ")) {
-				sb.Append("<size=125%><b>").Append(SyntaxTag).Append("##</color> ");
-				AppendInline(sb, content.Substring(3), inPlace: true);
-				sb.Append("</b></size>");
-			} else if (content.StartsWith("# ")) {
-				sb.Append("<size=145%><b>").Append(SyntaxTag).Append("#</color> ");
-				AppendInline(sb, content.Substring(2), inPlace: true);
-				sb.Append("</b></size>");
-			} else if (content.StartsWith("- ") || content.StartsWith("* ")) {
-				sb.Append(BulletTag).Append(content[0]).Append("</color> ");
-				AppendInline(sb, content.Substring(2), inPlace: true);
-			} else {
-				AppendInline(sb, content, inPlace: true);
-			}
-
+			AppendLineInPlace(sb, content);
 			if (hasCr) sb.Append('\r');
 		}
 
 		return sb.ToString();
+	}
+
+	private static void AppendLineInPlace(StringBuilder sb, string content) {
+		if (content.StartsWith("### ")) {
+			sb.Append("<size=112%><b>").Append(SyntaxTag).Append("###</color> ");
+			AppendInline(sb, content.Substring(4), inPlace: true);
+			sb.Append("</b></size>");
+		} else if (content.StartsWith("## ")) {
+			sb.Append("<size=125%><b>").Append(SyntaxTag).Append("##</color> ");
+			AppendInline(sb, content.Substring(3), inPlace: true);
+			sb.Append("</b></size>");
+		} else if (content.StartsWith("# ")) {
+			sb.Append("<size=145%><b>").Append(SyntaxTag).Append("#</color> ");
+			AppendInline(sb, content.Substring(2), inPlace: true);
+			sb.Append("</b></size>");
+		} else if (content.StartsWith("- ") || content.StartsWith("* ")) {
+			sb.Append(BulletTag).Append(content[0]).Append("</color> ");
+			AppendInline(sb, content.Substring(2), inPlace: true);
+		} else {
+			AppendInline(sb, content, inPlace: true);
+		}
 	}
 
 	/// <summary>
@@ -106,35 +108,46 @@ public static class UiTextFormatter {
 		int len = text.Length;
 		int pos = 0;
 		while (pos < len) {
-			if (pos + 1 < len && text[pos] == '*' && text[pos + 1] == '*') {
-				int close = text.IndexOf("**", pos + 2, StringComparison.Ordinal);
-				if (close > pos + 2) {
-					if (inPlace) sb.Append(SyntaxTag).Append("**</color>");
-					sb.Append("<b>");
-					AppendEscaped(sb, text, pos + 2, close - (pos + 2));
-					sb.Append("</b>");
-					if (inPlace) sb.Append(SyntaxTag).Append("**</color>");
-					pos = close + 2;
-					continue;
-				}
+			if (TryAppendBold(sb, text, ref pos, inPlace) || TryAppendItalic(sb, text, ref pos, inPlace)) {
+				continue;
 			}
-
-			if (text[pos] == '*' && (pos + 1 >= len || text[pos + 1] != '*')) {
-				int close = FindClosingSingleAsterisk(text, pos + 1);
-				if (close > pos + 1) {
-					if (inPlace) sb.Append(SyntaxTag).Append("*</color>");
-					sb.Append("<i>");
-					AppendEscaped(sb, text, pos + 1, close - (pos + 1));
-					sb.Append("</i>");
-					if (inPlace) sb.Append(SyntaxTag).Append("*</color>");
-					pos = close + 1;
-					continue;
-				}
-			}
-
 			AppendEscapedChar(sb, text[pos]);
 			pos++;
 		}
+	}
+
+	private static bool TryAppendBold(StringBuilder sb, string text, ref int pos, bool inPlace) {
+		if (pos + 1 >= text.Length || text[pos] != '*' || text[pos + 1] != '*') {
+			return false;
+		}
+		int close = text.IndexOf("**", pos + 2, StringComparison.Ordinal);
+		if (close <= pos + 2) {
+			return false;
+		}
+		if (inPlace) sb.Append(SyntaxTag).Append("**</color>");
+		sb.Append("<b>");
+		AppendEscaped(sb, text, pos + 2, close - (pos + 2));
+		sb.Append("</b>");
+		if (inPlace) sb.Append(SyntaxTag).Append("**</color>");
+		pos = close + 2;
+		return true;
+	}
+
+	private static bool TryAppendItalic(StringBuilder sb, string text, ref int pos, bool inPlace) {
+		if (text[pos] != '*' || (pos + 1 < text.Length && text[pos + 1] == '*')) {
+			return false;
+		}
+		int close = FindClosingSingleAsterisk(text, pos + 1);
+		if (close <= pos + 1) {
+			return false;
+		}
+		if (inPlace) sb.Append(SyntaxTag).Append("*</color>");
+		sb.Append("<i>");
+		AppendEscaped(sb, text, pos + 1, close - (pos + 1));
+		sb.Append("</i>");
+		if (inPlace) sb.Append(SyntaxTag).Append("*</color>");
+		pos = close + 1;
+		return true;
 	}
 
 	/// <summary>
@@ -151,6 +164,20 @@ public static class UiTextFormatter {
 			}
 		}
 		return -1;
+	}
+
+	/// <summary>
+	/// Escapes literal <c>&lt;</c> characters in <paramref name="input"/> using <c>&lt;noparse&gt;</c>
+	/// so user text renders safely inside rich-text TMP labels while preserving a 1-to-1 visible character count.
+	/// </summary>
+	public static string EscapeRichText(string input) {
+		if (string.IsNullOrEmpty(input) || input.IndexOf('<') < 0) {
+			return input ?? string.Empty;
+		}
+
+		StringBuilder sb = new(input.Length + 32);
+		AppendEscaped(sb, input, 0, input.Length);
+		return sb.ToString();
 	}
 
 	/// <summary>

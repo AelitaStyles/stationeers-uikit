@@ -330,39 +330,50 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 		}
 
 		Func<Material, bool> predicate = materialPredicate ?? IsGreenScreenMaterial;
+		Color litColor = emissionOn ?? MonochromeLcdBuilder.DefaultGreenBacklightEmission;
 		MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(includeInactive: true);
 		for (int r = 0; r < renderers.Length; r++) {
-			MeshRenderer mr = renderers[r];
-			if (mr == null) continue;
-			Material[] mats = mr.sharedMaterials;
-			if (mats == null) continue;
-
-			for (int s = 0; s < mats.Length; s++) {
-				if (!predicate(mats[s])) continue;
-
-				Color litColor = emissionOn ?? MonochromeLcdBuilder.DefaultGreenBacklightEmission;
-				Material clone = new(mats[s]) {
-					name = $"{mats[s].name}_UiKitBacklit"
-				};
-				ApplyEmission(clone, startLit ? litColor : Color.black);
-
-				ThingRenderer thingRenderer = FindThingRenderer(root, mr);
-				MonochromeLcdBacklight backlight = new() {
-					_renderer = mr,
-					_thingRenderer = thingRenderer,
-					_submeshIndex = s,
-					_originalMaterial = mats[s],
-					_clonedMaterial = clone,
-					_emissionOn = litColor,
-					_isLit = startLit
-				};
-
-				mats[s] = clone;
-				ApplyMaterials(mr, thingRenderer, mats);
-				return backlight;
-			}
+			MonochromeLcdBacklight attached = TryAttachToRenderer(root, renderers[r], predicate, litColor, startLit);
+			if (attached != null) return attached;
 		}
 
+		return null;
+	}
+
+	private static MonochromeLcdBacklight TryAttachToRenderer(
+		Transform root,
+		MeshRenderer mr,
+		Func<Material, bool> predicate,
+		Color litColor,
+		bool startLit
+	) {
+		if (mr == null) return null;
+		Material[] mats = mr.sharedMaterials;
+		if (mats == null) return null;
+
+		for (int s = 0; s < mats.Length; s++) {
+			if (!predicate(mats[s])) continue;
+
+			Material clone = new(mats[s]) {
+				name = $"{mats[s].name}_UiKitBacklit"
+			};
+			ApplyEmission(clone, startLit ? litColor : Color.black);
+
+			ThingRenderer thingRenderer = FindThingRenderer(root, mr);
+			MonochromeLcdBacklight backlight = new() {
+				_renderer = mr,
+				_thingRenderer = thingRenderer,
+				_submeshIndex = s,
+				_originalMaterial = mats[s],
+				_clonedMaterial = clone,
+				_emissionOn = litColor,
+				_isLit = startLit
+			};
+
+			mats[s] = clone;
+			ApplyMaterials(mr, thingRenderer, mats);
+			return backlight;
+		}
 		return null;
 	}
 
@@ -383,17 +394,20 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 		// Re-bind if Stationeers' ThingRenderer/RocketRenderer was swapped or reset (e.g. after paint or load).
 		bool needsRebind = NeedsMaterialRebind();
 		if (needsRebind || stateChanged) {
-			if (_renderer != null && _submeshIndex >= 0) {
-				Material[] mats = _renderer.sharedMaterials;
-				if (mats != null && _submeshIndex < mats.Length) {
-					if (needsRebind && mats[_submeshIndex] != _clonedMaterial) {
-						_originalMaterial = mats[_submeshIndex];
-					}
-					mats[_submeshIndex] = _clonedMaterial;
-					ApplyMaterials(_renderer, _thingRenderer, mats);
-				}
-			}
+			RebindMaterialSlot(needsRebind);
 		}
+	}
+
+	private void RebindMaterialSlot(bool updateOriginal) {
+		if (_renderer == null || _submeshIndex < 0) return;
+		Material[] mats = _renderer.sharedMaterials;
+		if (mats == null || _submeshIndex >= mats.Length) return;
+
+		if (updateOriginal && mats[_submeshIndex] != _clonedMaterial) {
+			_originalMaterial = mats[_submeshIndex];
+		}
+		mats[_submeshIndex] = _clonedMaterial;
+		ApplyMaterials(_renderer, _thingRenderer, mats);
 	}
 
 	/// <summary>Restores the host renderer's original shared material and destroys the cloned material.</summary>
@@ -436,18 +450,15 @@ public sealed class MonochromeLcdBacklight : IDisposable {
 	/// </summary>
 	private bool NeedsMaterialRebind() {
 		if (_renderer == null || _submeshIndex < 0) return false;
-		Material[] unityMats = _renderer.sharedMaterials;
-		if (unityMats != null && _submeshIndex < unityMats.Length && !ReferenceEquals(unityMats[_submeshIndex], _clonedMaterial)) {
+		if (SlotMismatchesClonedMaterial(_renderer.sharedMaterials)) {
 			return true;
 		}
-		if (_thingRenderer?.RocketRenderer != null) {
-			Material[] rocketMats = _thingRenderer.RocketRenderer.Materials;
-			if (rocketMats != null && _submeshIndex < rocketMats.Length && !ReferenceEquals(rocketMats[_submeshIndex], _clonedMaterial)) {
-				return true;
-			}
-		}
-		return false;
+		return _thingRenderer?.RocketRenderer != null
+			&& SlotMismatchesClonedMaterial(_thingRenderer.RocketRenderer.Materials);
 	}
+
+	private bool SlotMismatchesClonedMaterial(Material[] mats) =>
+		mats != null && _submeshIndex < mats.Length && !ReferenceEquals(mats[_submeshIndex], _clonedMaterial);
 
 	/// <summary>Applies <paramref name="mats"/> to both Unity's <see cref="MeshRenderer"/> and Stationeers' <see cref="ThingRenderer"/>.</summary>
 	private static void ApplyMaterials(MeshRenderer mr, ThingRenderer tr, Material[] mats) {

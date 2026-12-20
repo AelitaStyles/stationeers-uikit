@@ -3,8 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using Assets.Scripts;
-using Assets.Scripts.Objects;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -66,10 +64,6 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	private int _caretPos;
 	private int _selectionAnchor = -1;
 	private int _lastReportedCaretLine = -2;
-	private float _scrollOffsetX;
-	private float _scrollOffsetY;
-	private float _lastMaxScrollY;
-	private bool _suppressScrollbarCallback;
 	private float _preferredCaretX = -1f;
 	private float _caretBlinkTimer;
 	private float _lastClickTime = -10f;
@@ -86,6 +80,17 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	private bool HasSelection => _selectionAnchor >= 0 && _selectionAnchor != _caretPos;
 	private int SelectionStart => HasSelection ? Mathf.Min(_selectionAnchor, _caretPos) : _caretPos;
 	private int SelectionEnd => HasSelection ? Mathf.Max(_selectionAnchor, _caretPos) : _caretPos;
+
+	internal bool IsMultiLineMode => IsMultiLine;
+	internal bool HasSelectionInternal => HasSelection;
+	internal int SelectionStartInternal => SelectionStart;
+	internal int SelectionEndInternal => SelectionEnd;
+	internal int CaretPosInternal => _caretPos;
+	internal float ScrollOffsetXInternal { get; set; }
+	internal float ScrollOffsetYInternal { get; set; }
+	internal float LastMaxScrollYInternal { get; set; }
+	internal bool SuppressScrollbarCallbackInternal { get; set; }
+	internal List<RectTransform> MultiSelectionRectsInternal => _multiSelectionRects;
 
 	/// <summary>
 	/// Whether this field accepts multiple wrapped lines (Enter inserts newlines; Ctrl+Enter submits).
@@ -106,13 +111,13 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	public Func<string, string> SyntaxHighlighter { get; set; }
 
 	/// <summary>Current vertical scroll offset in UI units (for syncing an external line-number gutter).</summary>
-	public float ScrollOffsetY => _scrollOffsetY;
+	public float ScrollOffsetY => ScrollOffsetYInternal;
 
 	/// <summary>Optional callback invoked whenever the vertical scroll offset changes in multi-line mode.</summary>
 	public Action<float> OnScrollChanged { get; set; }
 
 	/// <summary>Zero-based logical line index of the caret while focused in multi-line mode, or <c>-1</c> when unfocused.</summary>
-	public int CurrentLineIndex => IsModalInputAcquired && IsMultiLine ? ComputeCaretLineIndex() : -1;
+	public int CurrentLineIndex => IsModalInputAcquired && IsMultiLine ? ComputeCaretLineIndexInternal() : -1;
 
 	/// <summary>Optional callback invoked whenever the focused caret moves to a different logical line (or <c>-1</c> on blur).</summary>
 	public Action<int> OnCaretLineChanged { get; set; }
@@ -217,15 +222,30 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 	private bool IsMultiLine => MultiLine || Markdown;
 
+	internal void RefreshVisuals() => ScreenInlineInputGeometry.RefreshVisuals(this);
+
+	internal int ComputeCaretLineIndexInternal() {
+		int limit = Mathf.Clamp(_caretPos, 0, _value.Length);
+		int line = 0;
+		for (int i = 0; i < limit; i++) {
+			if (_value[i] == '\n') line++;
+		}
+		return line;
+	}
+
+	internal void NotifyCaretLineChangedInternal(int lineIndex) {
+		if (_lastReportedCaretLine == lineIndex) return;
+		_lastReportedCaretLine = lineIndex;
+		OnCaretLineChanged?.Invoke(lineIndex);
+	}
+
 	private void Awake() {
 		_rectTransform = GetComponent<RectTransform>();
 	}
 
 	/// <inheritdoc />
 	protected override void OnDestroy() {
-		if (ReferenceEquals(_activeInput, this)) {
-			_activeInput = null;
-		}
+		ClearActiveInputIfCurrent(this);
 		base.OnDestroy();
 	}
 
@@ -246,9 +266,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 	/// <summary>Scrolls a multi-line input to a normalised position (<c>0</c> = top, <c>1</c> = bottom).</summary>
 	public void SetScrollNormalized(float normalizedTopToBottom) {
-		if (!IsMultiLine || _suppressScrollbarCallback) return;
-		_scrollOffsetY = Mathf.Clamp01(normalizedTopToBottom) * _lastMaxScrollY;
-		UpdateCaretAndSelectionGeometry(IsModalInputAcquired, keepCaretInView: false);
+		if (!IsMultiLine || SuppressScrollbarCallbackInternal) return;
+		ScrollOffsetYInternal = Mathf.Clamp01(normalizedTopToBottom) * LastMaxScrollYInternal;
+		ScreenInlineInputGeometry.UpdateCaretAndSelectionGeometry(this, IsModalInputAcquired, keepCaretInView: false);
 	}
 
 	/// <summary>
@@ -259,14 +279,19 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		string clamped = ScreenInlineTextOps.Sanitise(value, MaxLength, IsMultiLine);
 		bool changed = !string.Equals(_value, clamped, StringComparison.Ordinal);
 		_value = clamped;
+		if (!IsFocused) {
+			_valueAtFocus = _value;
+			ScrollOffsetXInternal = 0f;
+			ScrollOffsetYInternal = 0f;
+		}
 		_caretPos = Mathf.Clamp(_caretPos, 0, _value.Length);
 		_selectionAnchor = -1;
 		_undoStack.Clear();
 		_redoStack.Clear();
 		_preferredCaretX = -1f;
 		if (_value.Length == 0) {
-			_scrollOffsetX = 0f;
-			_scrollOffsetY = 0f;
+			ScrollOffsetXInternal = 0f;
+			ScrollOffsetYInternal = 0f;
 		}
 		RefreshVisuals();
 		if (notify && changed) {
@@ -284,8 +309,8 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		_value = string.Empty;
 		_caretPos = 0;
 		_selectionAnchor = -1;
-		_scrollOffsetX = 0f;
-		_scrollOffsetY = 0f;
+		ScrollOffsetXInternal = 0f;
+		ScrollOffsetYInternal = 0f;
 		_preferredCaretX = -1f;
 		_caretBlinkTimer = 0f;
 		_dirtySinceFocus = true;
@@ -322,16 +347,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	public void Focus(bool selectAllOnFocus = false) => Focus(selectAllOnFocus, refreshVisuals: true);
 
 	private void Focus(bool selectAllOnFocus, bool refreshVisuals) {
-		if (UiPrimitives.IsHeadless || !isActiveAndEnabled) return;
+		if (ScreenInlineInputHelpers.IsHeadless || !isActiveAndEnabled) return;
 
-		// Blur any previously focused inline field so focus rings and modal stack entries never pile up.
-		if (_activeInput != null && !ReferenceEquals(_activeInput, this)) {
-			ScreenInlineInput previous = _activeInput;
-			if (previous.IsFocused) {
-				previous.Blur(submit: previous.SubmitOnBlur && previous._dirtySinceFocus, silent: true);
-			}
-		}
-
+		BlurPreviousActiveInput(this);
 		_focusFrame = Time.frameCount;
 		_pendingOutsideClickBlur = false;
 		_caretBlinkTimer = 0f;
@@ -340,17 +358,37 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		_focusTracker.Capture(this, _rectTransform);
 
 		if (!IsModalInputAcquired) {
-			_latchedHeldCursor = !UnlockCursorWhenFocused && IsHostedInHeldItem();
-			AcquireModalInput();
-			_valueAtFocus = _value;
-			_dirtySinceFocus = false;
-			_caretPos = _value.Length;
-			_selectionAnchor = (selectAllOnFocus && !IsMultiLine && _value.Length > 0) ? 0 : -1;
-			ScreenAudio.PlayFocus(transform);
+			AcquireFocusSession(selectAllOnFocus);
 		}
-		_activeInput = this;
+		SetActiveInput(this);
 		if (refreshVisuals) {
 			RefreshVisuals();
+		}
+	}
+
+	private void AcquireFocusSession(bool selectAllOnFocus) {
+		_latchedHeldCursor = !UnlockCursorWhenFocused && ScreenInlineInputHelpers.IsHostedInHeldItem(transform);
+		AcquireModalInput();
+		_valueAtFocus = _value;
+		_dirtySinceFocus = false;
+		_caretPos = _value.Length;
+		_selectionAnchor = (selectAllOnFocus && !IsMultiLine && _value.Length > 0) ? 0 : -1;
+		ScreenInlineInputHelpers.PlayFocusAudio(transform);
+	}
+
+	private static void BlurPreviousActiveInput(ScreenInlineInput next) {
+		if (_activeInput == null || ReferenceEquals(_activeInput, next)) return;
+		ScreenInlineInput previous = _activeInput;
+		if (previous.IsFocused) {
+			previous.Blur(submit: previous.SubmitOnBlur && previous._dirtySinceFocus, silent: true);
+		}
+	}
+
+	private static void SetActiveInput(ScreenInlineInput input) => _activeInput = input;
+
+	private static void ClearActiveInputIfCurrent(ScreenInlineInput input) {
+		if (ReferenceEquals(_activeInput, input)) {
+			_activeInput = null;
 		}
 	}
 
@@ -358,9 +396,7 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	/// Releases keyboard typing focus and optionally fires <see cref="OnSubmitted"/>.
 	/// </summary>
 	public void Blur(bool submit = false, bool silent = false) {
-		if (ReferenceEquals(_activeInput, this)) {
-			_activeInput = null;
-		}
+		ClearActiveInputIfCurrent(this);
 		if (!IsModalInputAcquired) return;
 
 		_selectionAnchor = -1;
@@ -368,9 +404,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		_heldNavKey = KeyCode.None;
 		_focusTracker.Reset();
 		_preferredCaretX = -1f;
-		_scrollOffsetX = 0f;
+		ScrollOffsetXInternal = 0f;
 		if (!IsMultiLine) {
-			_scrollOffsetY = 0f;
+			ScrollOffsetYInternal = 0f;
 		}
 		ReleaseModalInput();
 		_latchedHeldCursor = false;
@@ -378,9 +414,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 
 		if (!silent) {
 			if (submit) {
-				ScreenAudio.PlaySubmit(transform);
+				ScreenInlineInputHelpers.PlaySubmitAudio(transform);
 			} else {
-				ScreenAudio.PlayBlur(transform);
+				ScreenInlineInputHelpers.PlayBlurAudio(transform);
 			}
 		}
 
@@ -394,21 +430,13 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 	/// (or selects the word / all text on a rapid double-click).
 	/// </summary>
 	public void OnPointerDown(PointerEventData eventData) {
-		if (!isActiveAndEnabled || eventData == null || eventData.button != PointerEventData.InputButton.Left) {
+		if (!isActiveAndEnabled || !ScreenInlineInputHelpers.IsLeftButton(eventData)) {
 			return;
 		}
 		_lastInsidePointerDownFrame = Time.frameCount;
 		_pendingOutsideClickBlur = false;
 
-		if (!AutoFocusOnPointerDown && !ScreenInputBuilder.PreferInlineInput && !IsFocused) {
-			return;
-		}
-
-		// Ignore clicks directly on the Clear button or vertical Scrollbar so they handle events cleanly.
-		if (IsEventOverChild(eventData, ClearButtonObject)
-			|| (VerticalScrollbar != null && IsEventOverChild(eventData, VerticalScrollbar.gameObject))) {
-			return;
-		}
+		if (ShouldIgnorePointerDown(eventData)) return;
 
 		bool wasFocused = IsFocused;
 		float now = Time.unscaledTime;
@@ -418,48 +446,55 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		// Resolve the clicked character index BEFORE Focus() so a scrolled multi-line view
 		// never snaps back to the previous caret position prior to hit-testing the pointer.
 		int clickedIdx = (ValueLabel != null && _value.Length > 0)
-			? GetCursorIndexAtPointer(eventData)
+			? ScreenInlineInputHelpers.GetCursorIndexAtPointer(ValueLabel, _value.Length, eventData)
 			: _value.Length;
 
 		Focus(selectAllOnFocus: !wasFocused, refreshVisuals: false);
-
-		if (ValueLabel != null && _value.Length > 0) {
-			_preferredCaretX = -1f;
-			if (isDoubleClick) {
-				if (IsMultiLine) {
-					int start = ScreenInlineTextOps.FindPrevWordBoundary(_value, clickedIdx);
-					int end = ScreenInlineTextOps.FindNextWordBoundary(_value, clickedIdx);
-					_selectionAnchor = start;
-					_caretPos = end;
-				} else {
-					_selectionAnchor = 0;
-					_caretPos = _value.Length;
-				}
-			} else if (wasFocused || IsMultiLine) {
-				bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-				if (shift) {
-					if (_selectionAnchor < 0) _selectionAnchor = _caretPos;
-				} else {
-					_selectionAnchor = clickedIdx;
-				}
-				_caretPos = clickedIdx;
-			}
-			_caretBlinkTimer = 0f;
-		}
+		ApplyPointerDownCaret(clickedIdx, wasFocused, isDoubleClick);
 		RefreshVisuals();
+	}
+
+	private bool ShouldIgnorePointerDown(PointerEventData eventData) {
+		if (!AutoFocusOnPointerDown && !ScreenInlineInputHelpers.PreferInlineInput && !IsFocused) {
+			return true;
+		}
+		// Ignore clicks directly on the Clear button or vertical Scrollbar so they handle events cleanly.
+		return ScreenInlineInputHelpers.IsEventOverChild(eventData, ClearButtonObject)
+			|| (VerticalScrollbar != null && ScreenInlineInputHelpers.IsEventOverChild(eventData, VerticalScrollbar.gameObject));
+	}
+
+	private void ApplyPointerDownCaret(int clickedIdx, bool wasFocused, bool isDoubleClick) {
+		if (ValueLabel == null || _value.Length == 0) return;
+		_preferredCaretX = -1f;
+		if (isDoubleClick) {
+			ApplyDoubleClickSelection(clickedIdx);
+		} else if (wasFocused || IsMultiLine) {
+			bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+			if (shift) {
+				if (_selectionAnchor < 0) _selectionAnchor = _caretPos;
+			} else {
+				_selectionAnchor = clickedIdx;
+			}
+			_caretPos = clickedIdx;
+		}
+		_caretBlinkTimer = 0f;
+	}
+
+	private void ApplyDoubleClickSelection(int clickedIdx) {
+		if (IsMultiLine) {
+			_selectionAnchor = ScreenInlineTextOps.FindPrevWordBoundary(_value, clickedIdx);
+			_caretPos = ScreenInlineTextOps.FindNextWordBoundary(_value, clickedIdx);
+		} else {
+			_selectionAnchor = 0;
+			_caretPos = _value.Length;
+		}
 	}
 
 	/// <summary>Extends range selection while dragging the pointer across text.</summary>
 	public void OnDrag(PointerEventData eventData) {
-		if (!isActiveAndEnabled || !IsFocused || eventData == null || eventData.button != PointerEventData.InputButton.Left) {
-			return;
-		}
-		if (VerticalScrollbar != null && IsEventOverChild(eventData, VerticalScrollbar.gameObject)) {
-			return;
-		}
-		if (ValueLabel == null || _value.Length == 0) return;
+		if (!CanHandleDrag(eventData)) return;
 
-		int idx = GetCursorIndexAtPointer(eventData);
+		int idx = ScreenInlineInputHelpers.GetCursorIndexAtPointer(ValueLabel, _value.Length, eventData);
 		if (_selectionAnchor < 0) {
 			_selectionAnchor = _caretPos;
 		}
@@ -471,23 +506,21 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		}
 	}
 
+	private bool CanHandleDrag(PointerEventData eventData) {
+		if (!isActiveAndEnabled || !IsFocused || !ScreenInlineInputHelpers.IsLeftButton(eventData)) {
+			return false;
+		}
+		if (VerticalScrollbar != null && ScreenInlineInputHelpers.IsEventOverChild(eventData, VerticalScrollbar.gameObject)) {
+			return false;
+		}
+		return ValueLabel != null && _value.Length > 0;
+	}
+
 	/// <summary>Scrolls multi-line text with the mouse wheel even while unfocused.</summary>
 	public void OnScroll(PointerEventData eventData) {
 		if (!isActiveAndEnabled || !IsMultiLine || eventData == null) return;
 		if (Mathf.Abs(eventData.scrollDelta.y) < 0.01f) return;
-		ScrollMultiLineBy(-eventData.scrollDelta.y * WheelScrollSpeed);
-	}
-
-	private static bool IsEventOverChild(PointerEventData eventData, GameObject child) {
-		return child != null
-			&& eventData.pointerEnter != null
-			&& (eventData.pointerEnter == child || eventData.pointerEnter.transform.IsChildOf(child.transform));
-	}
-
-	private int GetCursorIndexAtPointer(PointerEventData eventData) {
-		Camera cam = eventData.pressEventCamera != null ? eventData.pressEventCamera : Camera.main;
-		int idx = TMP_TextUtilities.GetCursorIndexFromPosition(ValueLabel, eventData.position, cam);
-		return idx >= 0 ? Mathf.Clamp(idx, 0, _value.Length) : _value.Length;
+		ScreenInlineInputGeometry.ScrollMultiLineBy(this, -eventData.scrollDelta.y * WheelScrollSpeed);
 	}
 
 	/// <inheritdoc />
@@ -497,9 +530,9 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 			_caretPos = _value.Length;
 			_selectionAnchor = -1;
 			_dirtySinceFocus = false;
-			_scrollOffsetX = 0f;
+			ScrollOffsetXInternal = 0f;
 			if (!IsMultiLine) {
-				_scrollOffsetY = 0f;
+				ScrollOffsetYInternal = 0f;
 			}
 			Blur(submit: false);
 			return;
@@ -519,49 +552,59 @@ public sealed partial class ScreenInlineInput : ModalWindowBase, IPointerDownHan
 		base.Update();
 		if (!IsModalInputAcquired) return;
 
-		if (WorldManager.IsGamePaused
-			|| (_latchedHeldCursor && !IsHostedInHeldItem())
-			|| (FocusValidator != null && !FocusValidator())
-			|| Input.GetMouseButtonDown(1)) {
+		if (ShouldBlurImmediately()) {
 			Blur(submit: false);
 			return;
 		}
-
-		if (!UnlockCursor) {
-			_focusTracker.UpdateMovementKeyHold(_value, _caretPos, _dirtySinceFocus);
-			if (_focusTracker.HasLookedAwayOrLeftRange(_rectTransform, _focusFrame, MaxFocusDistance, IsMultiLine)) {
-				if (_focusTracker.TryConsumeMovementRollback(out string prevValue, out int prevCaret, out bool prevDirty)) {
-					bool changed = !string.Equals(_value, prevValue, StringComparison.Ordinal);
-					_value = prevValue;
-					_caretPos = Mathf.Clamp(prevCaret, 0, _value.Length);
-					_dirtySinceFocus = prevDirty;
-					if (changed && !SubmitOnBlur) {
-						OnValueChanged?.Invoke(_value);
-					}
-				}
-				Blur(submit: SubmitOnBlur && _dirtySinceFocus);
-				return;
-			}
+		if (!UnlockCursor && CheckStationaryFocusBlur()) {
+			return;
 		}
-
 		if (!IsTopModal) return;
 
+		PollOutsideClickAndScroll();
+		ProcessKeyboardInput();
+		UpdateCaretBlink();
+	}
+
+	private void PollOutsideClickAndScroll() {
 		if (Input.GetMouseButtonDown(0) && _lastInsidePointerDownFrame != Time.frameCount && _focusFrame != Time.frameCount) {
 			_pendingOutsideClickBlur = true;
 		}
-
 		if (IsMultiLine && Mathf.Abs(Input.mouseScrollDelta.y) > 0.01f) {
-			ScrollMultiLineBy(-Input.mouseScrollDelta.y * WheelScrollSpeed);
+			ScreenInlineInputGeometry.ScrollMultiLineBy(this, -Input.mouseScrollDelta.y * WheelScrollSpeed);
 		}
+	}
 
-		ProcessKeyboardInput();
+	private bool ShouldBlurImmediately() =>
+		ScreenInlineInputHelpers.IsGamePaused
+		|| (_latchedHeldCursor && !ScreenInlineInputHelpers.IsHostedInHeldItem(transform))
+		|| (FocusValidator != null && !FocusValidator())
+		|| Input.GetMouseButtonDown(1);
 
-		_caretBlinkTimer += Time.unscaledDeltaTime;
-		if (CaretImage != null) {
-			bool showCaret = !HasSelection && (Mathf.FloorToInt(_caretBlinkTimer / CaretBlinkInterval) % 2 == 0);
-			if (CaretImage.enabled != showCaret) {
-				CaretImage.enabled = showCaret;
+	private bool CheckStationaryFocusBlur() {
+		_focusTracker.UpdateMovementKeyHold(_value, _caretPos, _dirtySinceFocus);
+		if (!_focusTracker.HasLookedAwayOrLeftRange(_rectTransform, _focusFrame, MaxFocusDistance, IsMultiLine)) {
+			return false;
+		}
+		if (_focusTracker.TryConsumeMovementRollback(out string prevValue, out int prevCaret, out bool prevDirty)) {
+			bool changed = !string.Equals(_value, prevValue, StringComparison.Ordinal);
+			_value = prevValue;
+			_caretPos = Mathf.Clamp(prevCaret, 0, _value.Length);
+			_dirtySinceFocus = prevDirty;
+			if (changed && !SubmitOnBlur) {
+				OnValueChanged?.Invoke(_value);
 			}
+		}
+		Blur(submit: SubmitOnBlur && _dirtySinceFocus);
+		return true;
+	}
+
+	private void UpdateCaretBlink() {
+		_caretBlinkTimer += Time.unscaledDeltaTime;
+		if (CaretImage == null) return;
+		bool showCaret = !HasSelection && (Mathf.FloorToInt(_caretBlinkTimer / CaretBlinkInterval) % 2 == 0);
+		if (CaretImage.enabled != showCaret) {
+			CaretImage.enabled = showCaret;
 		}
 	}
 

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Core &amp; Graphics | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for core theme palettes, assets, 2D audio, layout primitives, Markdown formatting, procedural sprites, pixel drawing, and off-screen UI capture in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./modals-controls.html">Modals &amp; Controls</a></li>
+					<li><a href="./core.html" aria-current="page">Core &amp; Graphics</a></li>
+					<li><a href="./screens-layout.html">Screen Layout</a></li>
+					<li><a href="./screens-inputs.html">Screen Inputs</a></li>
+					<li><a href="./screens-hosts.html">Screen Hosts</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li>
+					<a href="#core-theme-assets">Theme, Assets &amp; Audio</a>
+					<ul>
+						<li><a href="#ui-theme"><code>UiTheme</code></a></li>
+						<li><a href="#ui-assets-audio"><code>UiAssets</code> &amp; <code>UiAudio</code></a></li>
+					</ul>
+				</li>
+				<li><a href="#core-primitives"><code>UiPrimitives</code> &amp; <code>UiTextFormatter</code></a></li>
+				<li>
+					<a href="#core-graphics">Sprites, Pixels &amp; Capture</a>
+					<ul>
+						<li><a href="#procedural-sprites"><code>ProceduralSprites</code></a></li>
+						<li><a href="#procedural-icon-canvas"><code>ProceduralIconCanvas</code></a></li>
+						<li><a href="#pixel-drawing"><code>PixelDrawing</code></a></li>
+						<li><a href="#offscreen-ui-capture"><code>OffscreenUiCapture</code></a></li>
+					</ul>
+				</li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Core &amp; Graphics</h1>
+				<p class="lead">
+					Core theme palettes, 2D audio, layout primitives, Markdown formatting, procedural sprites,
+					icon rasterisation, pixel drawing, and off-screen PNG capture (<code>src/Core/</code>)
+					in <code>Stationeers.UiKit</code>.
+				</p>
+			</section>
+
+			<section aria-labelledby="core-theme-assets">
+				<h2 id="core-theme-assets">Theme, Assets &amp; Audio</h2>
+
+				<h3 id="ui-theme"><code>UiTheme</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					Vanilla Stationeers modal palette and <code>ColorBlock</code> presets. Modal panels and buttons use
+					a top-left to bottom-right diagonal gradient (80% horizontal, 20% vertical) with a 1 px rim.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-uitheme" class="table-wrapper">
+					<table>
+						<caption id="tbl-uitheme">UiTheme palette and helpers</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Value / Signature</th>
+								<th scope="col">Usage</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>Rgb</code> / <code>WithAlpha</code></td>
+								<td data-label="Value / Signature"><code>Rgb(byte r, byte g, byte b, float alpha = 1f)</code><br><code>WithAlpha(Color color, float alpha)</code></td>
+								<td data-label="Usage">0-255 RGB colour helper, or replaces a colour's alpha channel.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>AccentOrange</code> / <code>AccentOrangeHover</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(246 93 24)"></span><code>#F65D18</code> / <span class="swatch" style="background: rgb(255 115 41)"></span><code>#FF7329</code></td>
+								<td data-label="Usage">Primary Stationeers orange accent and hover highlight.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>PanelTopLeft</code> &rarr; <code>PanelBottomRight</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(56 56 66)"></span><code>(56,56,66)</code> &rarr; <span class="swatch" style="background: rgb(35 35 42)"></span><code>(35,35,42)</code>, rim <code>(90,90,105)</code></td>
+								<td data-label="Usage">Modal window panel gradient and 1 px outer rim.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>ButtonTopLeft</code> &rarr; <code>ButtonBottomRight</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(62 62 73)"></span><code>(62,62,73)</code> &rarr; <span class="swatch" style="background: rgb(34 34 40)"></span><code>(34,34,40)</code>, rim <code>(94,94,110)</code></td>
+								<td data-label="Usage">Raised buttons, dropdown triggers, and icon tiles. Also includes <code>PrimaryButton*</code> (orange) and <code>PositiveButton*</code> (green).</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>RecessedTopLeft</code> &rarr; <code>RecessedBottomRight</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(38 38 45)"></span><code>(38,38,45)</code> &rarr; <span class="swatch" style="background: rgb(33 33 39)"></span><code>(33,33,39)</code></td>
+								<td data-label="Usage">Recessed scroll wells and input fields; <code>DropdownPopupFill</code> is flat <code>(23,23,28)</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>TextPrimary</code> / <code>TextMuted</code> / <code>MarkdownSyntax</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(240 242 245)"></span><code>(240,242,245)</code> / <span class="swatch" style="background: rgb(166 172 184)"></span><code>(166,172,184)</code> / <span class="swatch" style="background: rgb(136 146 166)"></span><code>(136,146,166)</code></td>
+								<td data-label="Usage">Primary text, muted headings/placeholders, and live Markdown punctuation tokens.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>TextSuccess</code> / <code>TextWarning</code> / <code>TextDanger</code></td>
+								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(115 224 140)"></span><code>(115,224,140)</code> / <span class="swatch" style="background: rgb(242 166 64)"></span><code>(242,166,64)</code> / <span class="swatch" style="background: rgb(242 89 77)"></span><code>(242,89,77)</code></td>
+								<td data-label="Usage">Semantic modal validation and status text colours (positive, caution, and error states).</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>ColorBlock</code> presets &amp; builders</td>
+								<td data-label="Value / Signature"><code>RaisedControlColors</code>, <code>CheckboxColors</code>, <code>ScrollbarHandleColors</code>, <code>SliderHandleColors</code>, <code>PictureTileColors</code>, <code>TabColors(bool)</code>, <code>TileColors(bool)</code>, <code>CreateColorBlock(...)</code></td>
+								<td data-label="Usage"><code>ColorBlock</code> presets with <code>fadeDuration = 0.04f</code> and no brown-multiplying orange tints on dark sprites.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="ui-assets-audio"><code>UiAssets</code> &amp; <code>UiAudio</code> <span class="sym-kind">static classes</span></h3>
+				<div tabindex="0" role="region" aria-labelledby="tbl-uiassets-audio" class="table-wrapper">
+					<table>
+						<caption id="tbl-uiassets-audio">UiAssets and UiAudio API</caption>
+						<thead>
+							<tr>
+								<th scope="col">Class &amp; member</th>
+								<th scope="col">Signature / Properties</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Class &amp; member"><code>UiAssets.Font</code> / <code>ApplyFont</code></td>
+								<td data-label="Signature / Properties"><code>public static TMP_FontAsset Font =&gt; Localization.CurrentFont</code><br><code>public static void ApplyFont(TextMeshProUGUI text)</code></td>
+								<td data-label="Description">Applies Stationeers' active UI font and default SDF material (avoiding headline dilation distortion on 12-16 px text).</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>UiAssets</code> sprites</td>
+								<td data-label="Signature / Properties"><code>WindowShadow</code>, <code>PanelSurface</code>, <code>ButtonSurface</code>, <code>PrimaryButtonSurface</code>, <code>PositiveButtonSurface</code>, <code>RecessedSurface</code>, <code>DropdownPopupSurface</code>, <code>TabFill</code>, <code>ControlFill</code>, <code>AccentOutline</code>, <code>SelectionOutline</code>, <code>TileRim</code>, <code>RoundedMask</code>, <code>TopScrollCue</code>, <code>BottomScrollCue</code>, <code>ScrollbarTrack</code>, <code>ScrollbarHandle</code>, <code>SliderTrack</code>, <code>SliderFill</code>, <code>SliderHandle</code>, <code>SliderValuePill</code>, <code>Checkmark</code>, <code>ChevronDown</code>, <code>SearchIcon</code></td>
+								<td data-label="Description">Lazy-loaded procedural 9-sliced surfaces and UI icons (headless-safe). Call <code>EnsureLoaded()</code> to pre-warm or <code>Reset()</code> to destroy generated sprites/textures on shutdown.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>UiAudio.Attach</code></td>
+								<td data-label="Signature / Properties"><code>public static void Attach(GameObject target, bool playClick = true, bool playHover = true, bool accentClick = false)</code></td>
+								<td data-label="Description">Attaches 2D non-positional hover and click feedback to a modal control. No-op on headless servers.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>UiAudio</code> playback</td>
+								<td data-label="Signature / Properties"><code>PlayClick(bool medium = false)</code>, <code>PlayHover()</code>, <code>PlayToggle(bool isOn)</code>, <code>PlaySliderTick()</code></td>
+								<td data-label="Description">Triggers vanilla 2D UI sounds (<code>ClickLight</code>, <code>ClickMedium</code>, <code>HoverLight</code>, <code>SFX_UI_Checkbox</code>, <code>SFX_UI_CheckboxOff</code>, <code>SliderClick</code>).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="core-primitives">
+				<h2 id="core-primitives"><code>UiPrimitives</code> &amp; <code>UiTextFormatter</code></h2>
+				<div tabindex="0" role="region" aria-labelledby="tbl-primitives" class="table-wrapper">
+					<table>
+						<caption id="tbl-primitives">UiPrimitives and UiTextFormatter methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>UiPrimitives.NoNavigation</code></td>
+								<td data-label="Signature"><code>public static readonly Navigation NoNavigation</code></td>
+								<td data-label="Description"><code>Navigation.Mode.None</code> preset preventing buttons, toggles, and scrollbars from sticking in the Selected state after clicks.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateChild</code> / <code>ClearChildren</code> / <code>AddFlexSpacer</code></td>
+								<td data-label="Signature"><code>CreateChild(Transform parent, string name, params Type[] components)</code><br><code>ClearChildren(Transform parent)</code><br><code>AddFlexSpacer(Transform parent, string name = "Spacer")</code></td>
+								<td data-label="Description">Hierarchy creation, cleanup, and flexible horizontal row spacers.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>StretchFull</code> / <code>AnchorTopStretch</code></td>
+								<td data-label="Signature"><code>StretchFull(RectTransform rt)</code> / <code>(rt, paddingX, paddingY)</code> / <code>(rt, offsetMin, offsetMax)</code><br><code>AnchorTopStretch(RectTransform rt, float height = 0f)</code></td>
+								<td data-label="Description">RectTransform anchor/offset helpers used in both modals and WorldSpace screens.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>ConfigureSlicedImage</code> / <code>CreateStretchedImage</code> / <code>AddFramedSurface</code></td>
+								<td data-label="Signature"><code>ConfigureSlicedImage(Image, Sprite, Color, bool raycastTarget = true)</code><br><code>CreateStretchedImage(Transform, string, Sprite, Color, bool raycastTarget = false, bool sliced = true, bool ignoreLayout = false, Vector2? offsetMin = null, Vector2? offsetMax = null)</code><br><code>AddFramedSurface(Transform, string shadowName, string bgName, Sprite bgSprite, Vector2 shadowMin, Vector2 shadowMax, float shadowAlpha, bool ignoreLayout)</code></td>
+								<td data-label="Description">9-sliced image setup. <code>AddFramedSurface</code> places the drop shadow at sibling 0 and background at sibling 1 on an Image-less root so children render over the shadow.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>SetFixedWidth</code> / <code>SetFixedHeight</code> / <code>SetFlexibleWidth</code> / <code>SetFixedSize</code></td>
+								<td data-label="Signature"><code>SetFixedWidth(target, float width, float? flexibleHeight = null)</code><br><code>SetFixedHeight(target, float height, float? flexibleWidth = null)</code><br><code>SetFlexibleWidth(target, float flexibleWidth = 1f, float? minWidth = null, float? preferredWidth = null)</code><br><code>SetFixedSize(target, float width, float height)</code></td>
+								<td data-label="Description">Configures <code>LayoutElement</code> min/preferred/flexible dimensions. Each helper accepts a <code>LayoutElement</code>, <code>GameObject</code>, or <code>TMP_Text</code> (adding a <code>LayoutElement</code> if missing).</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>SetTextIfChanged</code></td>
+								<td data-label="Signature"><code>public static void SetTextIfChanged(TMP_Text label, string text)</code></td>
+								<td data-label="Description">Assigns <code>text</code> only when it differs from the current label value, avoiding unnecessary TMP mesh rebuilds on polled UI.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateLabel</code> / <code>CreateCenteredLabel</code></td>
+								<td data-label="Signature"><code>CreateLabel(Transform, string text, float fontSize, Color color, FontStyles style = FontStyles.Normal)</code><br><code>CreateCenteredLabel(Transform, string text, float fontSize, Color color, float paddingX = 0f, float paddingY = 0f, FontStyles style = FontStyles.Normal, float characterSpacing = 0f)</code></td>
+								<td data-label="Description">Creates <code>TextMeshProUGUI</code> labels configured with <code>UiAssets.ApplyFont</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateAspectRawImageSlot</code> / <code>ApplyCoverUv</code></td>
+								<td data-label="Signature"><code>CreateAspectRawImageSlot(Transform parent, string name, float aspectRatio = 1f)</code><br><code>ApplyCoverUv(RawImage image, float viewAspect)</code></td>
+								<td data-label="Description">Creates an <code>AspectRatioFitter</code>-locked <code>RawImage</code> slot (separating slot and image for undistorted scaling animations) and applies Cover UV cropping.</td>
+							</tr>
+							<tr>
+								<td data-label="Member">Layout &amp; scroll helpers</td>
+								<td data-label="Signature"><code>ConfigureButton</code>, <code>ConfigureVerticalLayout</code>, <code>ConfigureHorizontalLayout</code>, <code>CreateScrollViewport</code>, <code>ConfigureVerticalScrollRect</code>, <code>CreateVerticalScrollbar</code>, <code>CreateAnchoredIcon</code></td>
+								<td data-label="Description">Wires buttons with <code>NoNavigation</code>, vertical/horizontal layout groups, and clamped scroll rects using <code>ScrollbarVisibility.AutoHide</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>UiTextFormatter.FormatMarkdown</code></td>
+								<td data-label="Signature"><code>public static string FormatMarkdown(string input)</code></td>
+								<td data-label="Description">Converts <code># Heading</code>, <code>## Subheading</code>, <code>### Heading</code>, <code>- bullet</code>, <code>**bold**</code>, and <code>*italic*</code> into TMP rich text for read-only display, escaping raw <code>&lt;</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>UiTextFormatter.FormatMarkdownInPlace</code></td>
+								<td data-label="Signature"><code>public static string FormatMarkdownInPlace(string input)</code></td>
+								<td data-label="Description">Formats Markdown in-place while preserving a 1-to-1 visible character count so live input carets and selections stay aligned.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>UiTextFormatter.EscapeRichText</code></td>
+								<td data-label="Signature"><code>public static string EscapeRichText(string input)</code></td>
+								<td data-label="Description">Escapes literal <code>&lt;</code> characters using <code>&lt;noparse&gt;</code> so user text renders safely inside rich-text TMP labels while preserving a 1-to-1 visible character count.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>UiTextFormatter.StripNoParseCloseTags</code> / <code>SanitiseNoParseSegment</code></td>
+								<td data-label="Signature"><code>StripNoParseCloseTags(string input)</code><br><code>SanitiseNoParseSegment(string input, int maxLength = 0)</code></td>
+								<td data-label="Description">Iteratively strips <code>&lt;/noparse&gt;</code> tags case-insensitively so untrusted text cannot break out of a <code>&lt;noparse&gt;</code> span, with optional trimming and ellipsis truncation.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="core-graphics">
+				<h2 id="core-graphics">Procedural Sprites, Icons, Pixel Drawing &amp; Capture</h2>
+
+				<h3 id="procedural-sprites"><code>ProceduralSprites</code> <span class="sym-kind">static class</span></h3>
+				<div tabindex="0" role="region" aria-labelledby="tbl-procsprites" class="table-wrapper">
+					<table>
+						<caption id="tbl-procsprites">ProceduralSprites generators</caption>
+						<thead>
+							<tr>
+								<th scope="col">Category</th>
+								<th scope="col">Methods</th>
+								<th scope="col">Notes</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Category">9-sliced surfaces</td>
+								<td data-label="Methods"><code>CreateRounded</code>, <code>CreateHollowBorder</code>, <code>CreateVerticalGradient</code>, <code>CreateDiagonalGradient</code>, <code>CreateRecessedSurface</code></td>
+								<td data-label="Notes">Anti-aliased rounded rectangles with configurable corner radius and border thickness.</td>
+							</tr>
+							<tr>
+								<td data-label="Category">Shadows &amp; fades</td>
+								<td data-label="Methods"><code>CreateSoftShadow(width, height, innerRadius, feather)</code><br><code>CreateVerticalFade(width, height, radius, maxAlpha, darkAtTop)</code><br><code>CreateRadialGlow(size)</code></td>
+								<td data-label="Notes">Match <code>innerRadius</code> to the panel's corner radius for feathered drop shadows.</td>
+							</tr>
+							<tr>
+								<td data-label="Category">Monochrome icons</td>
+								<td data-label="Methods"><code>CreateCheckmark</code>, <code>CreateTriangleUp</code>, <code>CreateTriangleDown</code>, <code>CreateTriangleLeft</code>, <code>CreateTriangleRight</code>, <code>CreateHome</code>, <code>CreateCross</code>, <code>CreateSearchIcon</code>, <code>CreateCircle</code>, <code>CreateCircleRing</code>, <code>CreateTrashCan</code>, <code>CreateGear</code>, <code>CreateFolder</code>, <code>CreateDocument</code>, <code>CreateArrowUp</code>, <code>CreateHistoryClock</code></td>
+								<td data-label="Notes">White-on-transparent sprites tintable via <code>Image.color</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="procedural-icon-canvas"><code>ProceduralIconCanvas</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Anti-aliased 2D monochrome (white-on-transparent) rasteriser for drawing runtime icons without PNG assets.
+				</p>
+<pre><code class="language-csharp">Sprite playIcon = ProceduralIconCanvas.Create("PlayIcon", 32, c =&gt; {
+	c.DrawRing(16f, 16f, radius: 12f, thickness: 2.2f);
+	c.FillCircle(16f, 16f, radius: 4f);
+});</code></pre>
+				<div tabindex="0" role="region" aria-labelledby="tbl-iconcanvas" class="table-wrapper">
+					<table>
+						<caption id="tbl-iconcanvas">ProceduralIconCanvas API</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member">Constructors &amp; <code>Create</code></td>
+								<td data-label="Signature"><code>ProceduralIconCanvas(int size = 32)</code> / <code>(int width, int height)</code><br><code>Create(string name, int size, Action&lt;ProceduralIconCanvas&gt; draw, FilterMode filterMode = FilterMode.Bilinear)</code><br><code>Create(string name, int width, int height, Action&lt;ProceduralIconCanvas&gt; draw, bool trimWhitespace = false, int padPixels = 1, FilterMode filterMode = FilterMode.Bilinear)</code></td>
+								<td data-label="Description">Allocates a canvas, or creates, draws, and converts to a <code>Sprite</code> in one call.</td>
+							</tr>
+							<tr>
+								<td data-label="Member">Drawing primitives</td>
+								<td data-label="Signature"><code>Blend(x, y, alpha)</code>, <code>FillCircle(cx, cy, r)</code>, <code>ClearCircle(cx, cy, r)</code>, <code>ClearSegment(x0, y0, x1, y1, halfWidth)</code>, <code>DrawRing(cx, cy, r, thickness)</code>, <code>DrawSegment(x0, y0, x1, y1, halfWidth)</code>, <code>FillRect(xMin, yMin, xMax, yMax)</code>, <code>DrawRectOutline(xMin, yMin, xMax, yMax, thickness)</code></td>
+								<td data-label="Description">Max-alpha coverage drawing plus <code>ClearCircle</code> / <code>ClearSegment</code> for negative-space cutouts.</td>
+							</tr>
+							<tr>
+								<td data-label="Member">Export &amp; trimming</td>
+								<td data-label="Signature"><code>ToSprite(string name, FilterMode filterMode = FilterMode.Bilinear, bool trimWhitespace = false, int padPixels = 1)</code><br><code>static Rect ComputeTightPixelRect(Color32[] pixels, int width, int height, byte alphaThreshold = 16, int padPixels = 1)</code></td>
+								<td data-label="Description">Uploads pixels to a non-readable <code>Texture2D</code> wrapped in a <code>Sprite</code> (caller owns the returned sprite/texture).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="pixel-drawing"><code>PixelDrawing</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					CPU-side <code>Color32[]</code> RGBA32 buffer drawing primitives for procedural textures,
+					compositing, and live map rendering.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-pixeldrawing" class="table-wrapper">
+					<table>
+						<caption id="tbl-pixeldrawing">PixelDrawing static methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>Fill</code></td>
+								<td data-label="Signature"><code>public static void Fill(Color32[] pixels, Color color)</code></td>
+								<td data-label="Description">Fills buffer with <code>color</code>, preserving alpha (e.g. <code>Color.clear</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>FillRect</code></td>
+								<td data-label="Signature"><code>public static void FillRect(Color32[] pixels, int width, int height, int x, int y, int rectWidth, int rectHeight, Color color)</code></td>
+								<td data-label="Description">Fills a clamped axis-aligned rectangle.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>DrawGrid</code></td>
+								<td data-label="Signature"><code>public static void DrawGrid(Color32[] pixels, int width, int height, int originX, int originY, int step, Color color)</code></td>
+								<td data-label="Description">Draws an evenly spaced 1 px background grid aligned to <code>(originX, originY)</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>DrawDisc</code></td>
+								<td data-label="Signature"><code>public static void DrawDisc(Color32[] pixels, int width, int height, float centerX, float centerY, float radius, Color color)</code></td>
+								<td data-label="Description">Draws an anti-aliased filled circle.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>EraseDisc</code></td>
+								<td data-label="Signature"><code>public static void EraseDisc(Color32[] pixels, int width, int height, float centerX, float centerY, float radius)</code></td>
+								<td data-label="Description">Punches an anti-aliased transparent circular hole so the underlying UI surface shows through.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>DrawThickLine</code></td>
+								<td data-label="Signature"><code>public static void DrawThickLine(Color32[] pixels, int width, int height, Vector2 start, Vector2 end, float radius, Color color)</code></td>
+								<td data-label="Description">Draws an anti-aliased round-capped line segment.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>BlendPixel</code></td>
+								<td data-label="Signature"><code>public static void BlendPixel(Color32[] pixels, int index, Color color, float alpha)</code></td>
+								<td data-label="Description">Porter-Duff source-over alpha blend preserving transparency when the destination pixel is not opaque.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>RotateSquare90CW</code></td>
+								<td data-label="Signature"><code>public static Color32[] RotateSquare90CW(Color32[] source, int size)</code></td>
+								<td data-label="Description">Rotates a square bottom-up RGBA32 buffer 90&deg; clockwise.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>DrawRectOutline</code></td>
+								<td data-label="Signature"><code>public static void DrawRectOutline(Color32[] pixels, int w, int h, int x, int y, int rw, int rh, Color color, int thickness = 1)</code></td>
+								<td data-label="Description">Draws a hollow rectangle outline of <code>thickness</code> pixels inside the specified bounds.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="offscreen-ui-capture"><code>OffscreenUiCapture</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					Off-screen Unity camera and <code>RenderTexture</code> helpers for capturing UI prefabs and
+					cropped textures to PNG bytes. Headless-safe (returns <code>Array.Empty&lt;byte&gt;()</code> on
+					batch-mode servers).
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-offscreencapture" class="table-wrapper">
+					<table>
+						<caption id="tbl-offscreencapture">OffscreenUiCapture static methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>EncodeTextureToPng</code></td>
+								<td data-label="Signature"><code>public static byte[] EncodeTextureToPng(Texture2D src)</code><br><code>public static byte[] EncodeTextureToPng(Texture2D src, Rect cropRect)</code></td>
+								<td data-label="Description">Copies a full texture or rectangular region (in top-left pixel coordinates) via a temporary <code>RenderTexture</code> and encodes it as PNG bytes.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>RenderUiPrefabToPng</code></td>
+								<td data-label="Signature"><code>public static byte[] RenderUiPrefabToPng(GameObject prefab, int width, int height, Color? backgroundColor = null, int captureLayer = 31)</code></td>
+								<td data-label="Description">Instantiates <code>prefab</code> onto an isolated off-screen canvas, rebuilds its layout, renders it via an orthographic camera on <code>captureLayer</code>, and returns PNG bytes.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; Namespace <code>Stationeers.UiKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

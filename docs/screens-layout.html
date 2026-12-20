@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Screen Layout | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for WorldSpace screen roots, composite layouts, readouts, gauges, scroll lists, viewport scaling, matte glass overlays, themes, assets, and 3D audio in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./modals-controls.html">Modals &amp; Controls</a></li>
+					<li><a href="./core.html">Core &amp; Graphics</a></li>
+					<li><a href="./screens-layout.html" aria-current="page">Screen Layout</a></li>
+					<li><a href="./screens-inputs.html">Screen Inputs</a></li>
+					<li><a href="./screens-hosts.html">Screen Hosts</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#screen-builder"><code>ScreenBuilder</code></a></li>
+				<li><a href="#screen-layout"><code>ScreenLayoutBuilder</code></a></li>
+				<li><a href="#screen-display"><code>ScreenDisplayBuilder</code> &amp; <code>ScreenGauge</code></a></li>
+				<li><a href="#screen-lists"><code>ScreenListBuilder</code></a></li>
+				<li><a href="#scaling-glass"><code>ScreenViewportScaler</code> &amp; Glass</a></li>
+				<li><a href="#screen-theme-assets-audio">Theme, Palette, Assets &amp; 3D Audio</a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>WorldSpace Screen Layout</h1>
+				<p class="lead">
+					WorldSpace screen roots, composite layouts, readouts, gauges, scroll lists, multi-size
+					viewport scaling, matte glass overlays, themes, assets, and 3D positional audio in
+					<code>src/Screens/</code> (<code>Stationeers.UiKit</code>).
+				</p>
+			</section>
+
+			<section aria-labelledby="screen-builder">
+				<h2 id="screen-builder"><code>ScreenBuilder</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					WorldSpace screen roots managed by <code>ScreenViewportScaler</code>, bezel-safe headers,
+					Comms-style steel panels, collapsible sections, and full-face rounded LCD surfaces.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screenbuilder" class="table-wrapper">
+					<table>
+						<caption id="tbl-screenbuilder">ScreenBuilder methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>Mount</code></td>
+								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) Mount(Motherboard motherboard, string name, ScreenStyle style = ScreenStyle.Terminal, float referenceSize = 400f, ScreenScaleMode scaleMode = ScreenScaleMode.FitReference)</code></td>
+								<td data-label="Description">Creates a screen root, appends it to <code>motherboard.Screens</code>, and mounts immediately if the board is already inserted.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>Create</code></td>
+								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) Create(string name, ScreenStyle style = ScreenStyle.Terminal, float referenceSize = 400f, Transform parent = null, ScreenScaleMode scaleMode = ScreenScaleMode.FitReference)</code></td>
+								<td data-label="Description">Standalone full-bleed WorldSpace screen root with a <code>ScreenViewportScaler</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SetStyle</code> / <code>SetBackdropColor</code></td>
+								<td data-label="Signature"><code>SetStyle(GameObject screenRoot, ScreenStyle style)</code><br><code>SetBackdropColor(GameObject screenRoot, Color color)</code></td>
+								<td data-label="Description">Updates backdrop preset or custom rounded surface colour at runtime.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateHeader</code></td>
+								<td data-label="Signature"><code>public static (GameObject row, TextMeshProUGUI label) CreateHeader(Transform parent, string title, bool muted = false)</code></td>
+								<td data-label="Description">Bezel-safe uppercase header row. <code>muted: true</code> centres a Console title; <code>false</code> left-aligns a bold Terminal title for inline tabs or badges.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateFramedPanel</code></td>
+								<td data-label="Signature"><code>public static RectTransform CreateFramedPanel(Transform parent, string name = "Panel", float height = -1f, int padding = 12, float spacing = 8f)</code></td>
+								<td data-label="Description">Comms-style dark panel with 2 px steel border. Pass <code>height &lt;= 0</code> to fill remaining vertical space.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateRow</code> / <code>CreateColumn</code> / <code>CreatePage</code></td>
+								<td data-label="Signature"><code>CreateRow(Transform, string name, float height = -1f, float spacing = 8f)</code><br><code>CreateColumn(Transform, string name, float width = -1f, float spacing = 8f)</code><br><code>CreatePage(Transform, string name, float spacing = 8f)</code></td>
+								<td data-label="Description">Horizontal rows, vertical columns, and flexible full-viewport pages (toggle <code>SetActive</code> to switch).</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateDivider</code> / <code>CreateSpacer</code></td>
+								<td data-label="Signature"><code>CreateDivider(Transform parent)</code><br><code>CreateSpacer(Transform parent, float height)</code></td>
+								<td data-label="Description">2 px steel horizontal divider or invisible fixed-height spacer.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateSectionHeader</code></td>
+								<td data-label="Signature"><code>CreateSectionHeader(Transform parent, string text)</code><br><code>CreateSectionHeader(Transform parent, string text, Color color, float fontSize = 13f, float height = 20f)</code></td>
+								<td data-label="Description">Muted uppercase section caption or custom-coloured sub-heading.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCollapsibleSection</code></td>
+								<td data-label="Signature"><code>public static Transform CreateCollapsibleSection(Transform parent, RectTransform layoutRoot, string title, bool defaultExpanded = true, float headerHeight = 24f)</code></td>
+								<td data-label="Description">Collapsible chevron header returning its vertical body container; rebuilds <code>layoutRoot</code> on toggle.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCollapsiblePane</code></td>
+								<td data-label="Signature"><code>public static (RectTransform header, Transform body) CreateCollapsiblePane(Transform parent, RectTransform layoutRoot, string title, bool defaultExpanded = true, bool nested = false)</code></td>
+								<td data-label="Description">Full-width clickable collapsible pane: bordered well card (<code>nested: false</code>) or compact bar with left guide rail (<code>nested: true</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateRoundedSurface</code></td>
+								<td data-label="Signature"><code>public static (RectTransform surface, Image background) CreateRoundedSurface(RectTransform viewport, Color fillColor, string name = "Surface")</code></td>
+								<td data-label="Description">Full-face rounded surface whose bezel margin, concentric corner radius, and matte glass overlay auto-calibrate across 1&times;1, 2&times;2, and 3&times;3 consoles.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>GetCustomThingTitle</code></td>
+								<td data-label="Signature"><code>public static string GetCustomThingTitle(Assets.Scripts.Objects.Thing thing)</code></td>
+								<td data-label="Description">Returns <code>thing</code>'s custom Labeller name in uppercase, or <code>null</code> when blank or matching the prefab default.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="screen-layout">
+				<h2 id="screen-layout"><code>ScreenLayoutBuilder</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Composite layout and navigation helpers for Console, Computer, and Tablet screens.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screenlayout" class="table-wrapper">
+					<table>
+						<caption id="tbl-screenlayout">ScreenLayoutBuilder methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>CreateMaskedSurface</code></td>
+								<td data-label="Signature"><code>public static RectTransform CreateMaskedSurface(RectTransform viewport, Color backgroundColor, string name, RectOffset padding, float spacing)</code></td>
+								<td data-label="Description">Rounded, <code>UnityEngine.UI.Mask</code>-clipped screen surface with a <code>VerticalLayoutGroup</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateVerticalView</code></td>
+								<td data-label="Signature"><code>public static GameObject CreateVerticalView(RectTransform parent, string name, RectOffset padding, float spacing)</code></td>
+								<td data-label="Description">Full-stretch vertical view container inside a parent stage.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateSubPageHeader</code></td>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateSubPageHeader(Transform parent, string title, Action onBack, string rowName = "SubPageHeader", bool ellipsis = false)</code></td>
+								<td data-label="Description">Sub-page header row with a <code>&lt; Back</code> button and bold title label (optionally ellipsised).</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateFramedColorChip</code></td>
+								<td data-label="Signature"><code>public static void CreateFramedColorChip(Transform parent, Color color, bool dimmed, Action onClick)</code></td>
+								<td data-label="Description">Framed 28&times;28 clickable colour chip aligned with list row buttons.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateColoredToggleRow</code></td>
+								<td data-label="Signature"><code>public static void CreateColoredToggleRow(Transform parent, string rowName, bool isOn, Color chipColor, string label, Action onToggle, Action onSelect)</code></td>
+								<td data-label="Description">Composite list row with an ON/OFF toggle, 28&times;28 colour chip, and selectable label button.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>AddRichBlock</code></td>
+								<td data-label="Signature"><code>public static TextMeshProUGUI AddRichBlock(Transform parent, string text, Action&lt;string&gt; onLinkClick = null, Color? color = null, float fontSize = 13f, float lineSpacing = 22f, float paragraphSpacing = 85f)</code></td>
+								<td data-label="Description">Word-wrapped rich-text block with normalised paragraph breaks and optional TMP <code>&lt;link="Id"&gt;</code> click handling. Returns <code>null</code> if <code>text</code> is blank.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>AddLinkChips</code></td>
+								<td data-label="Signature"><code>public static void AddLinkChips(Transform parent, IReadOnlyList&lt;(string key, string label)&gt; links, Action&lt;string&gt; onSelect, int maxItems = 12, float rowHeight = 26f, float spacing = 5f, string rowPrefix = "LinkRow", Sprite icon = null, Color? iconColor = null, int columns = 2)</code></td>
+								<td data-label="Description">Wrapping multi-column grid of clickable navigation chips (defaults to 2 columns).</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateBadgedHeader</code></td>
+								<td data-label="Signature"><code>public static (TextMeshProUGUI title, TextMeshProUGUI badge) CreateBadgedHeader(Transform parent, string defaultTitle, string defaultBadge, float height = 28f, float titleSize = 16f, float badgeSize = 12f, Color? badgeColor = null, string rowName = "Header")</code></td>
+								<td data-label="Description">Single-row header with ellipsised left title and right status badge.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateWell</code> / <code>CreateStatStrip</code></td>
+								<td data-label="Signature"><code>CreateWell(Transform parent, string name, bool verticalLayout = false, int padding = 14, float spacing = 4f)</code><br><code>CreateStatStrip(Transform parent, string name, float height = 68f, float spacing = 8f, int paddingX = 14, int paddingY = 8)</code></td>
+								<td data-label="Description">Flexible recessed framed well, or fixed-height horizontal well for <code>ScreenDisplayBuilder.CreateStatTile</code> readouts.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateFooterLabel</code></td>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateFooterLabel(Transform parent, string initialText, float fontSize = 13f, float height = 22f, Color? color = null, FontStyles style = FontStyles.Normal)</code></td>
+								<td data-label="Description">Centred, single-line ellipsised footer or caption label.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateSplitPane</code></td>
+								<td data-label="Signature"><code>public static (RectTransform Left, RectTransform Right) CreateSplitPane(Transform parent, string name = "SplitBody", float leftWeight = 0.35f, float leftMinWidth = 160f, float leftPreferredWidth = 200f, float rightMinWidth = 260f, float rightPreferredWidth = 380f, int panePadding = 8, float paneSpacing = 6f, float gap = 8f)</code></td>
+								<td data-label="Description">Flexible two-panel framed split layout (left list + right detail) for wide Console and Computer terminals.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateWideRow</code> / <code>CreateFlexColumn</code></td>
+								<td data-label="Signature"><code>CreateWideRow(Transform parent, string name, float spacing = 10f)</code><br><code>CreateFlexColumn(Transform parent, string name, float flexibleWidth = 1f, float spacing = 8f)</code></td>
+								<td data-label="Description">Initially inactive flexible horizontal container for wide (2&times;1) layouts and flexible vertical columns.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SetFlexibleLayout</code> / <code>ReparentInOrder</code></td>
+								<td data-label="Signature"><code>SetFlexibleLayout(LayoutElement layoutElement, float flexibleWidth = 1f, float flexibleHeight = 1f)</code><br><code>ReparentInOrder(Transform parent, int startSiblingIndex, params Transform[] children)</code></td>
+								<td data-label="Description">Clears fixed height constraints so a <code>LayoutElement</code> expands on both axes, or reparents children under contiguous sibling indices for responsive reflow.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="screen-display">
+				<h2 id="screen-display"><code>ScreenDisplayBuilder</code> &amp; <code>ScreenGauge</code></h2>
+				<p>
+					Updatable readouts, metric rows, expandable drawers, striped tables, clickable TMP links,
+					status badges, and horizontal/vertical pill gauges.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screendisplay" class="table-wrapper">
+					<table>
+						<caption id="tbl-screendisplay">ScreenDisplayBuilder and ScreenGauge API</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>CreateReadout</code></td>
+								<td data-label="Signature"><code>public static (TextMeshProUGUI titleLabel, TextMeshProUGUI valueLabel, TextMeshProUGUI unitLabel) CreateReadout(Transform parent, string title, string initialValue = "-", string unit = null, float height = -1f)</code></td>
+								<td data-label="Description">Centred large numeric readout (title, value, unit); returns all three handles for zero-allocation updates.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateMetricRow</code></td>
+								<td data-label="Signature"><code>public static (TextMeshProUGUI labelText, TextMeshProUGUI valueText) CreateMetricRow(Transform parent, string label, string initialValue = "", float height = 26f)</code></td>
+								<td data-label="Description">Compact key-value row with muted left label and bold right value.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateWrappedText</code></td>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateWrappedText(Transform parent, string text, Color color, float fontSize = 13f)</code></td>
+								<td data-label="Description">Word-wrapped label that expands vertically inside a <code>VerticalLayoutGroup</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateInlineDrawer</code></td>
+								<td data-label="Signature"><code>public static GameObject CreateInlineDrawer(Transform parent, string detail, float fontSize = 12f)</code></td>
+								<td data-label="Description">Recessed detail panel for wrapped metadata text.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateExpandableMetricRow</code></td>
+								<td data-label="Signature"><code>public static void CreateExpandableMetricRow(Transform parent, RectTransform layoutRoot, string label, string value, string detail, float metricHeight = 22f, float buttonHeight = 26f)</code></td>
+								<td data-label="Description">Metric row, or tap-to-expand button with toggleable inline drawer when <code>detail</code> is non-empty.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateTable</code></td>
+								<td data-label="Signature"><code>public static void CreateTable(Transform parent, IReadOnlyList&lt;IReadOnlyList&lt;string&gt;&gt; rows)</code></td>
+								<td data-label="Description">Striped multi-column table with styled header row and equal-width columns.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>AttachLinkHandler</code></td>
+								<td data-label="Signature"><code>public static void AttachLinkHandler(TextMeshProUGUI label, Action&lt;string&gt; onLinkClick, Action onNonLinkClick = null)</code></td>
+								<td data-label="Description">Enables 3D pointer clicks on TMP <code>&lt;link="Id"&gt;</code> spans inside a WorldSpace label.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateStatusBadge</code> / <code>SetStatusBadge</code></td>
+								<td data-label="Signature"><code>CreateStatusBadge(Transform, string text, ScreenVariant variant = ScreenVariant.Neutral, float height = 30f, float width = -1f)</code><br><code>SetStatusBadge(Image background, TextMeshProUGUI label, string text, ScreenVariant variant)</code></td>
+								<td data-label="Description">Flat coloured status badges (e.g. <code>ONLINE</code>, <code>PRESSURISING</code>) with automatic contrast text.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateGauge</code></td>
+								<td data-label="Signature"><code>public static ScreenGauge CreateGauge(Transform parent, float initialValue = 0f, ScreenVariant variant = ScreenVariant.Success, bool vertical = false, float thickness = 24f, string initialLabel = null)</code></td>
+								<td data-label="Description">Horizontal pill bar or vertical column gauge with optional text overlay.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>ScreenGauge</code> (MonoBehaviour)</td>
+								<td data-label="Signature"><code>Image Fill</code>, <code>TextMeshProUGUI Label</code>, <code>bool IsVertical</code><br><code>void SetValue(float normalizedValue)</code>, <code>void SetVariant(ScreenVariant variant)</code></td>
+								<td data-label="Description">Clamps <code>normalizedValue</code> to 0-1 and updates fill anchor and variant colour in-place.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateStatTile</code></td>
+								<td data-label="Signature"><code>public static (TextMeshProUGUI caption, TextMeshProUGUI value) CreateStatTile(Transform parent, string name, string captionText, string initialValue = "-", TextAlignmentOptions alignment = TextAlignmentOptions.Left, float captionSize = 12f, float valueMinSize = 12f, float valueMaxSize = 19f, float captionHeight = 16f, float valueHeight = 26f)</code></td>
+								<td data-label="Description">Compact vertical stat tile (muted caption over bold auto-sizing value) for <code>ScreenLayoutBuilder.CreateStatStrip</code> rows.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateStatCard</code> / <code>CreateLabeledStatCard</code></td>
+								<td data-label="Signature"><code>CreateStatCard(Transform parent, string caption, string initialValue = "-", float height = 42f, TextAlignmentOptions alignment = TextAlignmentOptions.Left)</code><br><code>CreateLabeledStatCard(Transform parent, string caption, string initialValue = "-", float height = 42f, TextAlignmentOptions alignment = TextAlignmentOptions.Left)</code></td>
+								<td data-label="Description">Compact framed stat card for tablet and terminal readouts. <code>CreateLabeledStatCard</code> returns <code>(GameObject Card, TextMeshProUGUI Caption, TextMeshProUGUI Value)</code> for relabelling or toggling.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="screen-lists">
+				<h2 id="screen-lists"><code>ScreenListBuilder</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Sunken vertical scroll lists with page-proportional ▲ / ▼ crosshair step buttons, high-contrast
+					selectable rows (with optional <code>Texture</code> or <code>Sprite</code> icons), and 2-column
+					card grids.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screenlists" class="table-wrapper">
+					<table>
+						<caption id="tbl-screenlists">ScreenListBuilder methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>Create</code></td>
+								<td data-label="Signature"><code>public static (ScrollRect scroll, RectTransform content, Button stepUpButton, Button stepDownButton) Create(Transform parent, float height = -1f, bool showFrame = true, bool autoHideStepButtons = false, bool showStepButtons = true, float itemSpacing = 4f)</code></td>
+								<td data-label="Description">Scroll list with flat scrollbar and optional ▲ / ▼ crosshair step buttons. <code>showFrame: false</code> for a frameless reading pane; <code>autoHideStepButtons: true</code> collapses the gutter when content fits; <code>showStepButtons: false</code> for mouse-wheel/scrollbar screens.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateItem</code> (3 overloads)</td>
+								<td data-label="Signature"><code>CreateItem(Transform listContent, string text, Action onClick, bool selected = false, float height = 32f)</code><br><code>CreateItem(Transform listContent, string text, Texture icon, Action onClick, bool selected = false, float height = 32f, Color? iconColor = null)</code><br><code>CreateItem(Transform listContent, string text, Sprite icon, Action onClick, bool selected = false, float height = 32f, Color? iconColor = null)</code></td>
+								<td data-label="Description">Selectable high-contrast row. Icon overloads reserve the icon column even when <code>icon</code> is <code>null</code> to keep sibling rows aligned.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SetItemSelected</code> / <code>SetItemIcon</code> / <code>AttachRightTag</code></td>
+								<td data-label="Signature"><code>SetItemSelected(Button item, bool selected)</code><br><code>SetItemIcon(Button item, Sprite icon)</code><br><code>AttachRightTag(Button item, string tagText, bool selected, float tagWidth = 76f, Color? color = null)</code></td>
+								<td data-label="Description">Switches row state between dark slate (unselected) and light off-white with dark text (<code>ScreenVariant.Light</code>), updates its icon sprite, or attaches a right-aligned uppercase status/category tag without overlapping the primary label.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>PopulateTwoColumn&lt;T&gt;</code></td>
+								<td data-label="Signature"><code>public static void PopulateTwoColumn&lt;T&gt;(Transform listContent, IReadOnlyList&lt;T&gt; items, Action&lt;Transform, T&gt; populateItem, List&lt;GameObject&gt; createdRows = null, float rowHeight = 32f, float spacing = 6f, string rowPrefix = "PairRow")</code></td>
+								<td data-label="Description">Pairs items into two equal-width columns per row, adding a trailing spacer on odd counts so the final cell stays half-width.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateTwoColumnGrid&lt;T&gt;</code> / <code>CreateMultiColumnGrid&lt;T&gt;</code></td>
+								<td data-label="Signature"><code>CreateTwoColumnGrid&lt;T&gt;(Transform parent, IReadOnlyList&lt;T&gt; items, string rowPrefix, float rowHeight, float spacing, Action&lt;Transform, T&gt; renderCell, int maxItems = int.MaxValue, Predicate&lt;T&gt; isWide = null)</code><br><code>CreateMultiColumnGrid&lt;T&gt;(Transform parent, IReadOnlyList&lt;T&gt; items, int columns, string rowPrefix, float rowHeight, float spacing, Action&lt;Transform, T&gt; renderCell, int maxItems = int.MaxValue, Predicate&lt;T&gt; isWide = null)</code></td>
+								<td data-label="Description">Lays out items in balanced 2-column or N-column rows, padding trailing rows with flexible spacers and placing any <code>isWide</code> items in full-width rows underneath.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateGridCard</code> / <code>CreateGridSpacer</code></td>
+								<td data-label="Signature"><code>CreateGridCard(Transform rowParent, string title, Sprite icon, Action onClick, float height = 30f, float fontSize = 13f, Color? iconColor = null)</code><br><code>CreateGridSpacer(Transform rowParent)</code></td>
+								<td data-label="Description">Flexible-width clickable grid card and balancing spacer cell for odd-length rows.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>ScrollToChild</code></td>
+								<td data-label="Signature"><code>public static void ScrollToChild(ScrollRect scroll, RectTransform target)</code></td>
+								<td data-label="Description">Scrolls vertically so <code>target</code> (including nested children) sits flush with the top of the viewport.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="scaling-glass">
+				<h2 id="scaling-glass"><code>ScreenViewportScaler</code> &amp; <code>ScreenGlassOverlay</code></h2>
+				<p>
+					<code>ScreenViewportScaler</code> adapts layouts across vanilla Computers, Consoles, Laptops,
+					2&times;2 / 3&times;3 Large Consoles, and Modular Consoles Reloaded, and enables
+					<code>AdditionalCanvasShaderChannels.TexCoord1</code> on legacy console canvases.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-scaling" class="table-wrapper">
+					<table>
+						<caption id="tbl-scaling">ScreenViewportScaler, ScreenScaleMode and ScreenGlassOverlay</caption>
+						<thead>
+							<tr>
+								<th scope="col">Type / Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Type / Member"><code>ScreenScaleMode</code> (enum)</td>
+								<td data-label="Signature"><code>FitReference</code>, <code>PhysicalDensity</code></td>
+								<td data-label="Description"><code>FitReference</code> normalises the shorter axis to <code>ReferenceSize</code> (magnifying on large consoles); <code>PhysicalDensity</code> scales virtual units from physical metres (<code>PixelsPerMeter</code>), giving 2&times;2/3&times;3 consoles more layout space.</td>
+							</tr>
+							<tr>
+								<td data-label="Type / Member"><code>ScreenViewportScaler</code> properties</td>
+								<td data-label="Signature"><code>RectTransform Viewport</code>, <code>ScreenScaleMode ScaleMode</code>, <code>float ReferenceSize</code> (400), <code>float PixelsPerMeter</code> (850), <code>Vector2 VirtualSize</code>, <code>Vector2 PhysicalSizeMeters</code></td>
+								<td data-label="Description">Calibrated so a vanilla 1&times;1 Console (~0.47 m) maps to ~400&times;400 while a 3&times;3 Large Console maps to ~1200&times;1200 in <code>PhysicalDensity</code> mode.</td>
+							</tr>
+							<tr>
+								<td data-label="Type / Member"><code>OnViewportResized</code> / <code>RefreshBezelSurfaces</code> / <code>ClassifyAspect</code></td>
+								<td data-label="Signature"><code>public event Action&lt;Vector2&gt; OnViewportResized</code><br><code>public void RefreshBezelSurfaces()</code><br><code>public static ScreenAspectLayout ClassifyAspect(float width, float height)</code> / <code>(Vector2 virtualSize)</code></td>
+								<td data-label="Description">Subscribe to adapt responsive layouts for wide/portrait/multi-tile displays, classify viewport aspect buckets, or refresh concentric bezel radii and glass meshes on demand.</td>
+							</tr>
+							<tr>
+								<td data-label="Type / Member"><code>ScreenGlassOverlay</code> (internal MonoBehaviour)</td>
+								<td data-label="Signature"><code>void SetVisible(bool visible)</code><br><code>void UpdateGeometry(float width, float height, float cornerRadius)</code></td>
+								<td data-label="Description">Renders a non-raycasted PBR transparent matte LCD mesh (<code>ScreenAssets.MatteLcdMaterial</code>) in front of the screen. Disables itself on headless servers or when detached from a WorldSpace <code>Canvas</code> (preventing unmounted 1.0-scale circuitboards from spawning 400 m glass panes).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="screen-theme-assets-audio">
+				<h2 id="screen-theme-assets-audio"><code>ScreenTheme</code>, <code>ScreenAssets</code> &amp; <code>ScreenAudio</code></h2>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screentheme" class="table-wrapper">
+					<table>
+						<caption id="tbl-screentheme">ScreenTheme, ScreenAssets and ScreenAudio reference</caption>
+						<thead>
+							<tr>
+								<th scope="col">Class &amp; member</th>
+								<th scope="col">Values / Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenStyle</code> (enum)</td>
+								<td data-label="Values / Signature"><code>Terminal</code> (<span class="swatch" style="background: rgb(26 26 28)"></span>charcoal), <code>Console</code> (transparent for 3D glass)</td>
+								<td data-label="Description">Backdrop presets matching vanilla Comms Terminals and Wall Consoles.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenVariant</code> (enum)</td>
+								<td data-label="Values / Signature"><code>Neutral</code>, <code>Accent</code>, <code>Light</code>, <code>Info</code>, <code>Success</code>, <code>Warning</code>, <code>Danger</code></td>
+								<td data-label="Description">Semantic colour variants for buttons, action pads, status badges, and gauges.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenTheme</code> helpers &amp; palette</td>
+								<td data-label="Values / Signature"><code>GetBackdrop(ScreenStyle)</code>, <code>GetContrastTextColor(Color)</code>, <code>GetVariantColors(ScreenVariant)</code>, <code>TabColors(bool active)</code>, <code>InteractiveColors(ScreenVariant)</code>, <code>LcdBlack</code>, <code>LcdInk</code>, <code>LcdInkMuted</code>, <code>LcdInkTrack</code>, <code>LcdBacklightGreen</code>, <code>PanelFill</code>, <code>PanelBorder</code>, <code>WellFill</code>, <code>RowFill</code>, <code>TextPrimary</code>, <code>TextMuted</code>, <code>TextDark</code></td>
+								<td data-label="Description">High-contrast flat palette, monochrome LCD ink/backlight colours, and <code>ColorBlock</code> presets for WorldSpace lighting.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>PaintPaletteHelper</code></td>
+								<td data-label="Values / Signature"><code>VanillaSwatches</code>, <code>DefaultIndex</code>, <code>Count</code>, <code>HasMetallicPaintsDlc</code>, <code>SelectableCount</code>, <code>IsValid(int)</code>, <code>GetSelectableColors()</code>, <code>GetColor(int)</code></td>
+								<td data-label="Description">Resolves Stationeers vanilla paint swatches (<code>ColorType</code> 0..11) plus Metallic Paints DLC swatches for colour pickers and swatch strips.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenAssets</code></td>
+								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>Folder</code>, <code>FolderPlus</code>, <code>Document</code>, <code>ArrowUp</code>, <code>HistoryClock</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code>, <code>Reset()</code></td>
+								<td data-label="Description">Lazy-loaded procedural flat sprites, icons, and shared PBR transparent matte LCD material (headless-safe; call <code>Reset()</code> on shutdown).</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenAudio</code></td>
+								<td data-label="Values / Signature"><code>Attach(GameObject target, bool playClick = true, bool playHover = true)</code><br><code>PlayClick(Transform, float volume = 0.85f, float pitch = 1f)</code><br><code>PlayHover(Transform, float volume = 0.75f, float pitch = 1f)</code><br><code>PlayFocus(Transform)</code>, <code>PlaySubmit(Transform)</code>, <code>PlayBlur(Transform)</code></td>
+								<td data-label="Description">Plays 3D positional, atmosphere-attenuated vanilla UI clicks and focus ticks from in-world devices. No-op on headless servers.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; Namespace <code>Stationeers.UiKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

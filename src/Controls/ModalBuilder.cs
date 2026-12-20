@@ -12,6 +12,7 @@ namespace Stationeers.UiKit;
 /// Builds modal windows, headers, section labels, and horizontal layout rows.
 /// </summary>
 public static class ModalBuilder {
+	private static readonly Transform NoCanvasParent = null;
 	private static Canvas _modalCanvas;
 
 	/// <summary>
@@ -26,34 +27,14 @@ public static class ModalBuilder {
 	/// </summary>
 	public static Transform ResolveCanvasParent() {
 		if (UiPrimitives.IsHeadless) {
-			return null;
+			return NoCanvasParent;
 		}
 		if (_modalCanvas != null) {
 			return _modalCanvas.transform;
 		}
 
-		GameObject canvasGo = new(
-			"StationeersUiKit_ModalCanvas",
-			typeof(RectTransform),
-			typeof(Canvas),
-			typeof(CanvasScaler),
-			typeof(GraphicRaycaster)
-		);
-		UnityEngine.Object.DontDestroyOnLoad(canvasGo);
-
-		Canvas canvas = canvasGo.GetComponent<Canvas>();
-		canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-		canvas.sortingOrder = 500;
-		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
-
-		CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-		scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-		scaler.referenceResolution = new Vector2(1920f, 1080f);
-		scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-		scaler.matchWidthOrHeight = 0.5f;
-
-		_modalCanvas = canvas;
-		return canvas.transform;
+		_modalCanvas = ModalBuilderHelpers.CreateModalCanvas();
+		return _modalCanvas.transform;
 	}
 
 	/// <summary>
@@ -66,45 +47,7 @@ public static class ModalBuilder {
 		float width,
 		float height,
 		bool autoFitHeight = false
-	) {
-		Transform canvasParent = ResolveCanvasParent();
-
-		GameObject root = UiPrimitives.CreateChild(canvasParent, name, typeof(RectTransform), typeof(Image));
-		UiPrimitives.StretchFull(root.GetComponent<RectTransform>());
-		root.GetComponent<Image>().color = UiTheme.ModalScrim;
-
-		GameObject panel = UiPrimitives.CreateChild(root.transform, "Panel", typeof(RectTransform), typeof(VerticalLayoutGroup));
-		RectTransform panelRect = panel.GetComponent<RectTransform>();
-		panelRect.anchorMin = new Vector2(0.5f, 0.5f);
-		panelRect.anchorMax = new Vector2(0.5f, 0.5f);
-		panelRect.pivot = new Vector2(0.5f, 0.5f);
-		panelRect.sizeDelta = new Vector2(width, height);
-
-		UiPrimitives.AddFramedSurface(
-			panel.transform,
-			shadowName: "WindowShadow",
-			backgroundName: "DialogBg",
-			backgroundSprite: UiAssets.PanelSurface,
-			shadowOffsetMin: new Vector2(-14f, -18f),
-			shadowOffsetMax: new Vector2(14f, 10f),
-			shadowAlpha: 0.84f,
-			ignoreLayout: true
-		);
-
-		UiPrimitives.ConfigureVerticalLayout(
-			panel.GetComponent<VerticalLayoutGroup>(),
-			spacing: 10f,
-			padding: new RectOffset(20, 20, 18, 18)
-		);
-
-		if (autoFitHeight) {
-			ContentSizeFitter fitter = panel.AddComponent<ContentSizeFitter>();
-			fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-		}
-
-		return (root, panelRect);
-	}
+	) => ModalBuilderHelpers.CreateModalPanel(ResolveCanvasParent(), name, width, height, autoFitHeight);
 
 	/// <summary>
 	/// Creates an uppercase bold modal title row.

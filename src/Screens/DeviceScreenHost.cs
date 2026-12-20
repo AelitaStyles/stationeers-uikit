@@ -49,9 +49,6 @@ public readonly struct ScreenSurfacePose {
 /// surface-normal pose resolution, and physical scaling.
 /// </summary>
 public sealed partial class DeviceScreenHost {
-	private const float ColliderForwardMeters = 0.036f;
-	private const float ColliderBackMeters = 0.008f;
-
 	private static readonly Dictionary<Collider, DeviceScreenHost> ActiveHostsByCollider = new();
 
 	/// <summary>
@@ -59,6 +56,7 @@ public sealed partial class DeviceScreenHost {
 	/// </summary>
 	public static void Reset() {
 		ActiveHostsByCollider.Clear();
+		DeviceScreenInputHooks.ClearRuntimeState();
 	}
 
 	private bool _isAlive = true;
@@ -103,6 +101,9 @@ public sealed partial class DeviceScreenHost {
 	/// <summary>Logical active state requested via <see cref="SetActive"/>.</summary>
 	public bool IsDesiredActive => _desiredActive;
 
+	/// <summary><c>true</c> while the unlocked Alt mouse cursor is actively targeting this screen.</summary>
+	public bool IsFreeCursorActive { get; internal set; }
+
 	/// <summary>
 	/// Creates a new <see cref="DeviceScreenHost"/> parented under <paramref name="parent"/>,
 	/// or returns <c>null</c> on headless server builds.
@@ -120,88 +121,37 @@ public sealed partial class DeviceScreenHost {
 		float pixelsPerMeter = 920f,
 		bool interactive = true
 	) {
-		if (UiPrimitives.IsHeadless) return null;
-		if (parent == null) {
-			throw new ArgumentNullException(nameof(parent));
-		}
-
-		GameObject canvasRoot = interactive
-			? new(
-				name ?? "StationeersUiKit_DeviceScreen",
-				typeof(RectTransform),
-				typeof(Canvas),
-				typeof(CanvasScaler),
-				typeof(MyGraphicsRaycaster),
-				typeof(BoxCollider),
-				typeof(InWorldUIScreen)
-			)
-			: new(
-				name ?? "StationeersUiKit_DeviceScreen",
-				typeof(RectTransform),
-				typeof(Canvas),
-				typeof(CanvasScaler)
-			);
-		canvasRoot.layer = parent.gameObject.layer;
-		canvasRoot.transform.SetParent(parent, worldPositionStays: false);
-
-		Canvas canvas = canvasRoot.GetComponent<Canvas>();
-		canvas.renderMode = RenderMode.WorldSpace;
-		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
-
-		CanvasScaler scaler = canvasRoot.GetComponent<CanvasScaler>();
-		scaler.dynamicPixelsPerUnit = dynamicPixelsPerUnit;
-
-		float unitScale = 1f / Mathf.Max(1f, referenceHeight);
-		MyGraphicsRaycaster raycaster = null;
-		BoxCollider screenCollider = null;
-		if (interactive) {
-			raycaster = canvasRoot.GetComponent<MyGraphicsRaycaster>();
-			raycaster.enabled = true;
-
-			screenCollider = canvasRoot.GetComponent<BoxCollider>();
-			screenCollider.isTrigger = true;
-			ConfigureColliderDepth(screenCollider, referenceHeight, referenceHeight, unitScale);
-		}
-		RectTransform canvasRect = canvasRoot.GetComponent<RectTransform>();
-		canvasRect.pivot = new Vector2(0.5f, 0.5f);
-		canvasRect.sizeDelta = new Vector2(referenceHeight, referenceHeight);
-		canvasRect.localScale = new Vector3(unitScale, unitScale, unitScale);
-
-		var (screenRoot, content) = ScreenBuilder.Create(
-			"DeviceTerminal",
-			style,
-			referenceSize: referenceHeight,
-			parent: canvasRoot.transform,
-			scaleMode: scaleMode
-		);
-		ScreenViewportScaler viewportScaler = screenRoot.GetComponent<ScreenViewportScaler>();
-		if (viewportScaler != null && pixelsPerMeter > 1f) {
-			viewportScaler.PixelsPerMeter = pixelsPerMeter;
-			viewportScaler.UpdateViewportScale();
-		}
-
-		Thing ownerThing = parent.GetComponentInParent<Thing>();
-		Transform hostTransform = ownerThing != null ? ownerThing.ThingTransform : parent;
-		Transform backdropTf = content != null ? content.Find("Backdrop") : null;
-		Image backdropImage = backdropTf != null ? backdropTf.GetComponent<Image>() : null;
-
-		DeviceScreenHost host = new() {
-			Root = canvasRoot,
-			HostTransform = hostTransform,
-			Canvas = canvas,
-			CanvasRect = canvasRect,
-			Raycaster = raycaster,
-			ScreenCollider = screenCollider,
-			Content = content,
-			Scaler = viewportScaler,
-			ReferenceHeight = referenceHeight,
-			_backdropImage = backdropImage
-		};
-		if (screenCollider != null) {
-			ActiveHostsByCollider[screenCollider] = host;
+		DeviceScreenHost host = DeviceScreenCanvasFactory.Create(
+			parent, name, style, referenceHeight, dynamicPixelsPerUnit, scaleMode, pixelsPerMeter, interactive);
+		if (host != null && host.ScreenCollider != null) {
+			ActiveHostsByCollider[host.ScreenCollider] = host;
 		}
 		return host;
 	}
+
+	internal static DeviceScreenHost ConstructInternal(
+		GameObject root,
+		Transform hostTransform,
+		Canvas canvas,
+		RectTransform canvasRect,
+		MyGraphicsRaycaster raycaster,
+		BoxCollider screenCollider,
+		RectTransform content,
+		ScreenViewportScaler scaler,
+		float referenceHeight,
+		Image backdropImage
+	) => new() {
+		Root = root,
+		HostTransform = hostTransform,
+		Canvas = canvas,
+		CanvasRect = canvasRect,
+		Raycaster = raycaster,
+		ScreenCollider = screenCollider,
+		Content = content,
+		Scaler = scaler,
+		ReferenceHeight = referenceHeight,
+		_backdropImage = backdropImage
+	};
 
 	/// <summary>
 	/// Positions and scales the WorldSpace canvas to sit flush inside <paramref name="pose"/>.
@@ -219,24 +169,13 @@ public sealed partial class DeviceScreenHost {
 		float scale = pose.HeightMeters / Mathf.Max(1f, ReferenceHeight);
 		CanvasRect.localScale = new Vector3(scale, scale, scale);
 		if (ScreenCollider != null) {
-			ConfigureColliderDepth(ScreenCollider, virtualWidth, ReferenceHeight, scale);
+			DeviceScreenCanvasFactory.ConfigureColliderDepth(ScreenCollider, virtualWidth, ReferenceHeight, scale);
 		}
-		Scaler?.UpdateViewportScale();
-		LayoutRebuilder.ForceRebuildLayoutImmediate(CanvasRect);
+		if (Scaler != null) {
+			Scaler.UpdateViewportScale();
+		}
+		DeviceScreenCanvasFactory.RebuildLayout(CanvasRect);
 		NotifyScreenLodDirty();
-	}
-
-	/// <summary>
-	/// Sizes <paramref name="collider"/> across the virtual screen face while projecting its trigger
-	/// volume forward along <c>-Z</c> (outward screen normal) so recessed bezel monitors clear any
-	/// coarse hull <see cref="BoxCollider"/> on the host structure.
-	/// </summary>
-	private static void ConfigureColliderDepth(BoxCollider collider, float virtualWidth, float virtualHeight, float scale) {
-		float safeScale = Mathf.Max(0.0001f, scale);
-		float depthUnits = (ColliderForwardMeters + ColliderBackMeters) / safeScale;
-		float centerZ = -(ColliderForwardMeters - ColliderBackMeters) * 0.5f / safeScale;
-		collider.center = new Vector3(0f, 0f, centerZ);
-		collider.size = new Vector3(virtualWidth, virtualHeight, depthUnits);
 	}
 
 	/// <summary>
@@ -256,6 +195,7 @@ public sealed partial class DeviceScreenHost {
 		}
 		_lodOwner = owner;
 		Func<bool> combinedCanRender = () => _isAlive && _desiredActive && (canRender == null || canRender());
+		Func<bool> combinedPinnedLive = () => IsFreeCursorActive || (isPinnedLive != null && isPinnedLive());
 		_lodRegistered = ScreenLodBridge.RegisterCustomScreen(
 			owner,
 			Root,
@@ -263,7 +203,7 @@ public sealed partial class DeviceScreenHost {
 			profileKind,
 			eventDriven,
 			combinedCanRender,
-			isPinnedLive
+			combinedPinnedLive
 		);
 		return _lodRegistered;
 	}
@@ -288,20 +228,8 @@ public sealed partial class DeviceScreenHost {
 		_desiredActive = active;
 
 		if (IsManagedByScreenLod) {
-			if (ScreenCollider != null) {
-				ScreenCollider.enabled = active;
-				if (active) {
-					ActiveHostsByCollider[ScreenCollider] = this;
-				} else {
-					ActiveHostsByCollider.Remove(ScreenCollider);
-				}
-			}
-			if (!active && Raycaster != null && Raycaster.enabled) {
-				Raycaster.enabled = false;
-			}
-			if (changed) {
-				NotifyScreenLodDirty();
-			}
+			UpdateLodColliderAndRaycaster(active);
+			if (changed) NotifyScreenLodDirty();
 			return;
 		}
 
@@ -309,6 +237,20 @@ public sealed partial class DeviceScreenHost {
 			Root.SetActive(active);
 		}
 		SetInteractive(active);
+	}
+
+	private void UpdateLodColliderAndRaycaster(bool active) {
+		if (ScreenCollider != null) {
+			ScreenCollider.enabled = active;
+			if (active) {
+				ActiveHostsByCollider[ScreenCollider] = this;
+			} else {
+				ActiveHostsByCollider.Remove(ScreenCollider);
+			}
+		}
+		if (!active && Raycaster != null && Raycaster.enabled) {
+			Raycaster.enabled = false;
+		}
 	}
 
 	/// <summary>
@@ -383,6 +325,7 @@ public sealed partial class DeviceScreenHost {
 	/// </summary>
 	public void Destroy() {
 		_isAlive = false;
+		IsFreeCursorActive = false;
 		if (_lodRegistered && _lodOwner != null) {
 			ScreenLodBridge.Unregister(_lodOwner);
 		}
@@ -403,5 +346,112 @@ public sealed partial class DeviceScreenHost {
 		ScreenCollider = null;
 		Content = null;
 		Scaler = null;
+	}
+}
+
+/// <summary>
+/// Internal WorldSpace canvas and collider factory backing <see cref="DeviceScreenHost"/>.
+/// </summary>
+internal static class DeviceScreenCanvasFactory {
+	private const float ColliderForwardMeters = 0.036f;
+	private const float ColliderBackMeters = 0.008f;
+
+	internal static DeviceScreenHost Create(
+		Transform parent,
+		string name,
+		ScreenStyle style,
+		float referenceHeight,
+		float dynamicPixelsPerUnit,
+		ScreenScaleMode scaleMode,
+		float pixelsPerMeter,
+		bool interactive
+	) {
+		if (UiPrimitives.IsHeadless) return null;
+		if (parent == null) {
+			throw new ArgumentNullException(nameof(parent));
+		}
+
+		GameObject canvasRoot = CreateCanvasRoot(parent, name, interactive);
+		Canvas canvas = ConfigureWorldSpaceCanvas(canvasRoot, dynamicPixelsPerUnit);
+
+		float unitScale = 1f / Mathf.Max(1f, referenceHeight);
+		ConfigureInteractiveComponents(canvasRoot, interactive, referenceHeight, unitScale, out MyGraphicsRaycaster raycaster, out BoxCollider screenCollider);
+
+		RectTransform canvasRect = canvasRoot.GetComponent<RectTransform>();
+		canvasRect.pivot = new Vector2(0.5f, 0.5f);
+		canvasRect.sizeDelta = new Vector2(referenceHeight, referenceHeight);
+		canvasRect.localScale = new Vector3(unitScale, unitScale, unitScale);
+
+		var (screenRoot, content) = ScreenBuilder.Create(
+			"DeviceTerminal", style, referenceSize: referenceHeight, parent: canvasRoot.transform, scaleMode: scaleMode);
+		ScreenViewportScaler viewportScaler = ConfigureViewportScaler(screenRoot, pixelsPerMeter);
+
+		Thing ownerThing = parent.GetComponentInParent<Thing>();
+		Transform hostTransform = ownerThing != null ? ownerThing.ThingTransform : parent;
+		Transform backdropTf = content != null ? content.Find("Backdrop") : null;
+		Image backdropImage = backdropTf != null ? backdropTf.GetComponent<Image>() : null;
+
+		return DeviceScreenHost.ConstructInternal(
+			canvasRoot, hostTransform, canvas, canvasRect, raycaster,
+			screenCollider, content, viewportScaler, referenceHeight, backdropImage);
+	}
+
+	internal static void ConfigureColliderDepth(BoxCollider collider, float virtualWidth, float virtualHeight, float scale) {
+		float safeScale = Mathf.Max(0.0001f, scale);
+		float depthUnits = (ColliderForwardMeters + ColliderBackMeters) / safeScale;
+		float centerZ = -(ColliderForwardMeters - ColliderBackMeters) * 0.5f / safeScale;
+		collider.center = new Vector3(0f, 0f, centerZ);
+		collider.size = new Vector3(virtualWidth, virtualHeight, depthUnits);
+	}
+
+	internal static void RebuildLayout(RectTransform rect) => LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+
+	private static GameObject CreateCanvasRoot(Transform parent, string name, bool interactive) {
+		string resolvedName = name ?? "StationeersUiKit_DeviceScreen";
+		GameObject canvasRoot = interactive
+			? new(resolvedName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(MyGraphicsRaycaster), typeof(BoxCollider), typeof(InWorldUIScreen))
+			: new(resolvedName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+		canvasRoot.layer = parent.gameObject.layer;
+		canvasRoot.transform.SetParent(parent, worldPositionStays: false);
+		return canvasRoot;
+	}
+
+	private static Canvas ConfigureWorldSpaceCanvas(GameObject canvasRoot, float dynamicPixelsPerUnit) {
+		Canvas canvas = canvasRoot.GetComponent<Canvas>();
+		canvas.renderMode = RenderMode.WorldSpace;
+		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+
+		CanvasScaler scaler = canvasRoot.GetComponent<CanvasScaler>();
+		scaler.dynamicPixelsPerUnit = dynamicPixelsPerUnit;
+		return canvas;
+	}
+
+	private static void ConfigureInteractiveComponents(
+		GameObject canvasRoot,
+		bool interactive,
+		float referenceHeight,
+		float unitScale,
+		out MyGraphicsRaycaster raycaster,
+		out BoxCollider screenCollider
+	) {
+		if (!interactive) {
+			raycaster = null;
+			screenCollider = null;
+			return;
+		}
+		raycaster = canvasRoot.GetComponent<MyGraphicsRaycaster>();
+		raycaster.enabled = true;
+		screenCollider = canvasRoot.GetComponent<BoxCollider>();
+		screenCollider.isTrigger = true;
+		ConfigureColliderDepth(screenCollider, referenceHeight, referenceHeight, unitScale);
+	}
+
+	private static ScreenViewportScaler ConfigureViewportScaler(GameObject screenRoot, float pixelsPerMeter) {
+		ScreenViewportScaler viewportScaler = screenRoot.GetComponent<ScreenViewportScaler>();
+		if (viewportScaler != null && pixelsPerMeter > 1f) {
+			viewportScaler.PixelsPerMeter = pixelsPerMeter;
+			viewportScaler.UpdateViewportScale();
+		}
+		return viewportScaler;
 	}
 }

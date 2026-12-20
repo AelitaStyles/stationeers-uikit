@@ -68,6 +68,9 @@ public static class ScreenTheme {
 	/// <summary>Faint ghost-segment / bar-track ink colour for backlit monochrome green LCDs.</summary>
 	public static readonly Color LcdInkTrack      = new(0.06f, 0.11f, 0.05f, 0.18f);
 
+	/// <summary>Lit green LCD panel colour for inverted monochrome button/selection glyphs.</summary>
+	public static readonly Color LcdBacklightGreen = UiTheme.Rgb(20, 155, 6);
+
 	/// <summary>Comms-style framed panel fill colour.</summary>
 	public static readonly Color PanelFill        = UiTheme.Rgb(62, 64, 68);
 

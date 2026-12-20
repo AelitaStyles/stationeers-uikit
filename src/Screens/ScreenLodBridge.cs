@@ -43,11 +43,7 @@ public static class ScreenLodBridge {
 			_subscribed = false;
 		}
 		_dirty = true;
-		_available = false;
-		_isActiveGetter = null;
-		_registerCustom = null;
-		_unregister = null;
-		_notifyDirty = null;
+		ClearDelegates();
 	}
 
 	private static void OnAssemblyLoad(object sender, AssemblyLoadEventArgs args) {
@@ -129,81 +125,100 @@ public static class ScreenLodBridge {
 		if (_available || !_dirty) {
 			return;
 		}
-		if (!_subscribed) {
-			AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
-			_subscribed = true;
+		if (UiPrimitives.IsHeadless) {
+			_dirty = false;
+			return;
 		}
+		EnsureAssemblyLoadHook();
 		_dirty = false;
 
-		if (UiPrimitives.IsHeadless) {
+		try {
+			BindApiDelegates(FindApiType());
+		} catch {
+			ClearDelegates();
+		}
+	}
+
+	private static void EnsureAssemblyLoadHook() {
+		if (_subscribed) return;
+		AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
+		_subscribed = true;
+	}
+
+	private static void BindApiDelegates(Type apiType) {
+		if (apiType == null) return;
+
+		MethodInfo activeGetter = apiType.GetProperty("IsActive", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod();
+		MethodInfo registerMethod = apiType.GetMethod(
+			"RegisterCustomScreen",
+			BindingFlags.Public | BindingFlags.Static,
+			binder: null,
+			types: new[] {
+				typeof(Thing),
+				typeof(GameObject),
+				typeof(GraphicRaycaster),
+				typeof(int),
+				typeof(bool),
+				typeof(Func<bool>),
+				typeof(Func<bool>)
+			},
+			modifiers: null
+		);
+		MethodInfo unregisterMethod = apiType.GetMethod(
+			"Unregister",
+			BindingFlags.Public | BindingFlags.Static,
+			binder: null,
+			types: new[] { typeof(Thing) },
+			modifiers: null
+		);
+		MethodInfo notifyMethod = apiType.GetMethod(
+			"NotifyDirty",
+			BindingFlags.Public | BindingFlags.Static,
+			binder: null,
+			types: new[] { typeof(Thing) },
+			modifiers: null
+		);
+
+		if (activeGetter == null || registerMethod == null || unregisterMethod == null || notifyMethod == null) {
 			return;
 		}
 
-		try {
-			Type apiType = FindApiType();
-			if (apiType == null) {
-				return;
-			}
-
-			PropertyInfo activeProp = apiType.GetProperty("IsActive", BindingFlags.Public | BindingFlags.Static);
-			MethodInfo activeGetter = activeProp?.GetGetMethod();
-			MethodInfo registerMethod = apiType.GetMethod(
-				"RegisterCustomScreen",
-				BindingFlags.Public | BindingFlags.Static,
-				binder: null,
-				types: new[] {
-					typeof(Thing),
-					typeof(GameObject),
-					typeof(GraphicRaycaster),
-					typeof(int),
-					typeof(bool),
-					typeof(Func<bool>),
-					typeof(Func<bool>)
-				},
-				modifiers: null
-			);
-			MethodInfo unregisterMethod = apiType.GetMethod(
-				"Unregister",
-				BindingFlags.Public | BindingFlags.Static,
-				binder: null,
-				types: new[] { typeof(Thing) },
-				modifiers: null
-			);
-			MethodInfo notifyMethod = apiType.GetMethod(
-				"NotifyDirty",
-				BindingFlags.Public | BindingFlags.Static,
-				binder: null,
-				types: new[] { typeof(Thing) },
-				modifiers: null
-			);
-
-			if (activeGetter == null || registerMethod == null || unregisterMethod == null || notifyMethod == null) {
-				return;
-			}
-
-			_isActiveGetter = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), activeGetter);
-			_registerCustom = (Func<Thing, GameObject, GraphicRaycaster, int, bool, Func<bool>, Func<bool>, bool>)Delegate.CreateDelegate(
-				typeof(Func<Thing, GameObject, GraphicRaycaster, int, bool, Func<bool>, Func<bool>, bool>),
-				registerMethod
-			);
-			_unregister = (Action<Thing>)Delegate.CreateDelegate(typeof(Action<Thing>), unregisterMethod);
-			_notifyDirty = (Action<Thing>)Delegate.CreateDelegate(typeof(Action<Thing>), notifyMethod);
-			_available = true;
-		} catch {
-			_available = false;
-			_isActiveGetter = null;
-			_registerCustom = null;
-			_unregister = null;
-			_notifyDirty = null;
+		_isActiveGetter = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), activeGetter);
+		_registerCustom = (Func<Thing, GameObject, GraphicRaycaster, int, bool, Func<bool>, Func<bool>, bool>)Delegate.CreateDelegate(
+			typeof(Func<Thing, GameObject, GraphicRaycaster, int, bool, Func<bool>, Func<bool>, bool>),
+			registerMethod
+		);
+		_unregister = (Action<Thing>)Delegate.CreateDelegate(typeof(Action<Thing>), unregisterMethod);
+		_notifyDirty = (Action<Thing>)Delegate.CreateDelegate(typeof(Action<Thing>), notifyMethod);
+		_available = true;
+		if (_subscribed) {
+			AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
+			_subscribed = false;
 		}
+	}
+
+	private static void ClearDelegates() {
+		_available = false;
+		_isActiveGetter = null;
+		_registerCustom = null;
+		_unregister = null;
+		_notifyDirty = null;
 	}
 
 	private static Type FindApiType() {
 		Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
 		for (int i = 0; i < assemblies.Length; i++) {
-			Type found = assemblies[i].GetType("ScreenLod.ScreenLodApi", throwOnError: false);
-			if (found != null) {
-				return found;
+			Assembly asm = assemblies[i];
+			if (asm == null || asm.IsDynamic) {
+				continue;
+			}
+			try {
+				Type found = asm.GetType("ScreenLod.ScreenLodApi", throwOnError: false);
+				if (found != null) {
+					return found;
+				}
+			} catch {
+				// Ignore assemblies whose metadata cannot be inspected.
 			}
 		}
 		return null;

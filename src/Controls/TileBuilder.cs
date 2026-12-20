@@ -126,18 +126,11 @@ public static class TileBuilder {
 	/// Computes a centred cover-crop UV rectangle matching <paramref name="containerAspect"/> without stretching.
 	/// </summary>
 	private static Rect ComputeCoverUvRect(int textureWidth, int textureHeight, float containerAspect) {
-		if (textureWidth <= 0 || textureHeight <= 0 || !(containerAspect > 0.001f) || float.IsInfinity(containerAspect)) {
+		if (textureWidth <= 0 || textureHeight <= 0) {
 			return new Rect(0f, 0f, 1f, 1f);
 		}
-
-		float textureAspect = (float)textureWidth / textureHeight;
-		if (textureAspect > containerAspect) {
-			float uvWidth = containerAspect / textureAspect;
-			return new Rect((1f - uvWidth) * 0.5f, 0f, uvWidth, 1f);
-		}
-
-		float uvHeight = textureAspect / containerAspect;
-		return new Rect(0f, (1f - uvHeight) * 0.5f, 1f, uvHeight);
+		var (x, y, w, h) = ScreenAspectClassifier.ComputeCoverUv(containerAspect, (float)textureWidth / textureHeight);
+		return new Rect(x, y, w, h);
 	}
 
 	/// <summary>

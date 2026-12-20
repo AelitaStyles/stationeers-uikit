@@ -10,25 +10,25 @@ window.DOCS_INDEX = [
 		"title": "Installation",
 		"page": "Overview",
 		"href": "./index.html#installation",
-		"summary": "Clone stationeers-uikit beside your mod repository (or as a git submodule), then import StationeersUiKit.props in your…"
+		"summary": "Place stationeers-uikit beside your mod repo (or as a submodule) and import StationeersUiKit.props in your .csproj:"
 	},
 	{
 		"title": "Quick start: 2D modal",
 		"page": "Overview",
 		"href": "./index.html#quick-start-modal",
-		"summary": "Subclass ModalWindowBase so Stationeers unlocks the mouse cursor, blocks gameplay hotkeys, and handles Escape/Enter on…"
+		"summary": "Subclass ModalWindowBase for cursor unlock, hotkey suppression, and Escape/Enter on key-up:"
 	},
 	{
 		"title": "Quick start: console screen",
 		"page": "Overview",
 		"href": "./index.html#quick-start-screen",
-		"summary": "Mount screens onto a Circuitboard (or Motherboard ) with ScreenBuilder.Mount . Stationeers displays Screens[0] as the…"
+		"summary": "Mount screens on a Circuitboard (or Motherboard) via ScreenBuilder.Mount. Screens[0] is the live view; Screens[1] opens…"
 	},
 	{
 		"title": "Stationeers UI gotchas",
 		"page": "Overview",
 		"href": "./index.html#gotchas",
-		"summary": "Stationeers UI Kit · Namespace Stationeers.UiKit · MIT Licence"
+		"summary": ""
 	},
 	{
 		"title": "Modal Windows",
@@ -40,241 +40,265 @@ window.DOCS_INDEX = [
 		"title": "ModalWindowBase",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Base class for UI Kit modals. Registers with MouseModeController (keeping the cursor unlocked), claims…"
+		"summary": "Base class for UIKit modals. Registers with MouseModeController (cursor unlock), claims KeyInputState.Typing in…"
 	},
 	{
 		"title": "UnlockCursor",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Implements IModal.UnlockCursor . Override to false for keyboard-only overlays that keep camera free-look active."
+		"summary": "IModal.UnlockCursor. Override to false for keyboard-only overlays that keep camera free-look active."
 	},
 	{
 		"title": "InputStateKey",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Unique key passed to KeyManager.SetInputState while this modal holds typing focus."
+		"summary": "Unique key passed to KeyManager.SetInputState while open."
 	},
 	{
 		"title": "CanCloseOnEscape",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Controls whether releasing the Cancel key triggers OnEscapePressed() ."
+		"summary": "Whether releasing Cancel triggers OnEscapePressed()."
 	},
 	{
 		"title": "IsModalInputAcquired",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "true while registered with MouseModeController and KeyManager ."
+		"summary": "true while registered with MouseModeController and KeyManager."
 	},
 	{
 		"title": "IsTopModal",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "true when this modal sits at the top of the open UIKit modal stack."
+		"summary": "true when topmost on the UIKit modal stack."
 	},
 	{
-		"title": "IsAnyModalOrCursorActive",
+		"title": "IsAnyModalOpen / IsAnyModalOrCursorActive",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Returns true if any UIKit modal, vanilla modal/window, or non-Alt unlocked cursor is active."
+		"summary": "Whether any UIKit modal is open; IsAnyModalOrCursorActive() also checks vanilla modals/windows and non-Alt unlocked…"
 	},
 	{
 		"title": "AcquireModalInput",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Unlocks cursor, claims typing input, disables player hotkeys, and pushes onto the modal stack. Call when showing your…"
+		"summary": "Unlocks cursor, claims typing input, disables player hotkeys, and pushes onto the modal stack. Call on show."
 	},
 	{
 		"title": "ReleaseModalInput",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Restores cursor lock, releases typing input, and pops from the modal stack. Call when hiding your modal."
+		"summary": "Restores cursor lock, releases typing input, and pops from the modal stack. Call on hide."
 	},
 	{
 		"title": "OnEscapePressed",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Invoked in LateUpdate when Cancel is released while topmost and CanCloseOnEscape is true ."
+		"summary": "Called in LateUpdate on Cancel key-up when topmost and CanCloseOnEscape is true."
 	},
 	{
 		"title": "OnSubmitPressed",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Invoked on Return / KeypadEnter release when topmost, no dropdown/higher vanilla modal is open, and no multi-line input…"
+		"summary": "Called on Return / KeypadEnter key-up when topmost, no dropdown or higher vanilla modal is open, and no multi-line…"
 	},
 	{
 		"title": "OnSceneUnloaded",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Called if a Unity scene unloads while open (e.g. disconnect or returning to main menu). Defaults to OnEscapePressed() ."
+		"summary": "Called if a scene unloads while open (disconnect or main menu). Defaults to OnEscapePressed()."
 	},
 	{
 		"title": "HasModalInput / CloseModal / ShutdownStaticHooks",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Public open-state query, overridable close hook used by SingletonModalHost<T> , and static event teardown for plugin…"
+		"summary": "Open-state query, overridable close hook for SingletonModalHost<T>, and static event teardown on plugin unload."
 	},
 	{
 		"title": "SingletonModalHost<T>",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#singleton-modal-host",
-		"summary": "Manages lazy DontDestroyOnLoad singleton creation, headless gating, open-state checks, and world-clear / shutdown…"
+		"summary": "Lazy DontDestroyOnLoad singleton host with headless gating, open-state checks, and world-clear/shutdown teardown for…"
 	},
 	{
 		"title": "SingletonModalHost",
 		"page": "Modals & Controls · SingletonModalHost<T>",
 		"href": "./modals-controls.html#singleton-modal-host",
-		"summary": "Creates a singleton host using hostObjectName for the lazy DontDestroyOnLoad GameObject."
+		"summary": "Host using hostObjectName for the lazy DontDestroyOnLoad GameObject."
 	},
 	{
 		"title": "Current / IsOpen",
 		"page": "Modals & Controls · SingletonModalHost<T>",
 		"href": "./modals-controls.html#singleton-modal-host",
-		"summary": "Returns the live modal instance (or null ) and whether it currently holds modal input."
+		"summary": "Live modal instance (or null) and whether it holds modal input."
 	},
 	{
 		"title": "GetOrCreate",
 		"page": "Modals & Controls · SingletonModalHost<T>",
 		"href": "./modals-controls.html#singleton-modal-host",
-		"summary": "Returns the existing modal or creates one on non-headless builds (returns null when headless)."
+		"summary": "Returns existing modal or creates one (null when headless)."
 	},
 	{
 		"title": "NotifyDestroyed / Reset",
 		"page": "Modals & Controls · SingletonModalHost<T>",
 		"href": "./modals-controls.html#singleton-modal-host",
-		"summary": "Clears the cached reference from OnDestroy() , or closes and destroys the host on world unload/shutdown."
+		"summary": "Clears cached reference from OnDestroy(), or closes and destroys the host on world unload/shutdown."
+	},
+	{
+		"title": "OwnedUnityResourceBag",
+		"page": "Modals & Controls",
+		"href": "./modals-controls.html#owned-unity-resource-bag",
+		"summary": "Tracks runtime-owned Unity objects (modal root GameObjects, dynamic Texture2Ds, Sprites) and destroys them in reverse…"
+	},
+	{
+		"title": "OwnedUnityResourceBag / Count",
+		"page": "Modals & Controls · OwnedUnityResourceBag",
+		"href": "./modals-controls.html#owned-unity-resource-bag",
+		"summary": "Resource bag backed by Object.Destroy; Count reports tracked objects."
+	},
+	{
+		"title": "Track<T> / Untrack",
+		"page": "Modals & Controls · OwnedUnityResourceBag",
+		"href": "./modals-controls.html#owned-unity-resource-bag",
+		"summary": "Registers and returns resource (ignoring null and duplicates), or stops tracking without destroying."
+	},
+	{
+		"title": "DestroyAll / Dispose",
+		"page": "Modals & Controls · OwnedUnityResourceBag",
+		"href": "./modals-controls.html#owned-unity-resource-bag",
+		"summary": "Destroys all alive tracked objects in reverse registration order and clears the bag. Safe to call repeatedly or…"
 	},
 	{
 		"title": "ModalBuilder",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates centred modal panels over a dimmed scrim on a dedicated ScreenSpaceOverlay canvas ( ModalCanvas ), plus…"
+		"summary": "Centred modal panels over a dimmed scrim on a dedicated ScreenSpaceOverlay canvas (ModalCanvas), with headers…"
 	},
 	{
 		"title": "ModalCanvas",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Dedicated overlay Canvas shared by UIKit modals, or null before the first modal is created."
+		"summary": "Dedicated overlay Canvas shared by UIKit modals, or null before first creation."
 	},
 	{
 		"title": "ResolveCanvasParent",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Lazily creates and returns the transform of the dedicated UIKit overlay canvas so modals do not parent under inactive…"
+		"summary": "Lazily creates and returns the UIKit overlay canvas transform so modals never parent under inactive or WorldSpace…"
 	},
 	{
 		"title": "Create",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates a dimmed backdrop ( root , toggled to show/hide) and a framed diagonal-gradient panel with a…"
+		"summary": "Dimmed backdrop (root, toggle to show/hide) and framed diagonal-gradient panel with VerticalLayoutGroup (content)."
 	},
 	{
 		"title": "CreateHeader",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Adds an uppercase bold modal title row."
+		"summary": "Uppercase bold modal title row."
 	},
 	{
 		"title": "CreateRow",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates a fixed-height horizontal layout row for buttons or inline controls."
+		"summary": "Fixed-height horizontal row for buttons or inline controls."
 	},
 	{
 		"title": "CreateSectionHeader",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Adds a muted uppercase section caption label."
+		"summary": "Muted uppercase section caption."
 	},
 	{
 		"title": "CreateSection",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates a non-expanding vertical container for grouping related controls."
+		"summary": "Non-expanding vertical container for related controls."
 	},
 	{
 		"title": "CreateFlexPane",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates a flexible vertical pane that expands to fill remaining modal height."
+		"summary": "Flexible vertical pane filling remaining modal height."
 	},
 	{
 		"title": "CreateRecessedBox",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates a recessed dark well using UiAssets.RecessedSurface ."
+		"summary": "Recessed dark well using UiAssets.RecessedSurface."
 	},
 	{
 		"title": "CreateOverlayLabel",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Creates a centred, non-raycasted muted status or empty-state label stretched across its parent."
+		"summary": "Centred, non-raycasted muted status/empty-state label stretched across its parent."
 	},
 	{
 		"title": "CreateCancelConfirmFooter",
 		"page": "Modals & Controls · ModalBuilder",
 		"href": "./modals-controls.html#modal-builder",
-		"summary": "Adds a standard Cancel / Confirm footer row and returns the Confirm Button ."
+		"summary": "Standard Cancel / Confirm footer row; returns the Confirm Button."
 	},
 	{
 		"title": "ConfirmModal",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Stackable confirmation and choice dialogue supporting 1-3 styled buttons, optional header icon, optional Escape…"
+		"summary": "Stackable 1-3 button confirmation dialogue with optional header icon, Escape dismissal, tag inspection, and lifecycle…"
 	},
 	{
 		"title": "Push",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Pushes a dialogue onto the confirmation stack and displays it immediately."
+		"summary": "Pushes a dialogue onto the stack and shows it immediately."
 	},
 	{
 		"title": "PopCurrent",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Closes the topmost dialogue, revealing the previous stacked request or closing the modal if empty."
+		"summary": "Closes the topmost dialogue, revealing the previous one or closing the modal if empty."
 	},
 	{
 		"title": "CloseAll",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Clears all stacked dialogues and invokes each request's OnClosed hook. Also runs on scene unload."
+		"summary": "Clears all stacked dialogues and invokes each OnClosed hook. Also runs on scene unload."
 	},
 	{
 		"title": "Shutdown",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Closes active dialogues and destroys the persistent host object on plugin unload."
+		"summary": "Closes active dialogues and destroys the host on plugin unload."
 	},
 	{
 		"title": "State properties",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Inspect whether a dialogue is open, its caller-defined Tag , or whether a button callback is mid-dispatch."
+		"summary": "Inspects open state, caller Tag, and whether a button callback is mid-dispatch."
 	},
 	{
 		"title": "Request fields",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Title defaults to \"CONFIRM\" when blank; HeaderIconColor defaults to white when its alpha is 0."
+		"summary": "Title defaults to \"CONFIRM\" when blank; HeaderIconColor defaults to white when alpha is 0."
 	},
 	{
 		"title": "TextPromptModal",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#text-prompt-modal",
-		"summary": "Text entry dialogue supporting single-line input, multi-line input, live in-place Markdown editing with a formatting…"
+		"summary": "Text entry modal supporting single-line, multi-line, live in-place Markdown with a formatting toolbar, and auto-close…"
 	},
 	{
 		"title": "IsOpen",
 		"page": "Modals & Controls · TextPromptModal",
 		"href": "./modals-controls.html#text-prompt-modal",
-		"summary": "true while the prompt modal is open and holding input."
+		"summary": "true while open and holding input."
 	},
 	{
 		"title": "Show",
 		"page": "Modals & Controls · TextPromptModal",
 		"href": "./modals-controls.html#text-prompt-modal",
-		"summary": "Opens the prompt modal. Pass owner to close automatically if the owning structure or screen disappears. No-op on…"
+		"summary": "Opens the prompt. Pass owner to auto-close if the owning structure or screen disappears. No-op when headless."
 	},
 	{
 		"title": "Close",
@@ -286,19 +310,19 @@ window.DOCS_INDEX = [
 		"title": "Cancel",
 		"page": "Modals & Controls · TextPromptModal",
 		"href": "./modals-controls.html#text-prompt-modal",
-		"summary": "Closes the prompt if open and invokes any registered onCancel callback."
+		"summary": "Closes if open and invokes onCancel."
 	},
 	{
 		"title": "CloseIfOwner",
 		"page": "Modals & Controls · TextPromptModal",
 		"href": "./modals-controls.html#text-prompt-modal",
-		"summary": "Closes the prompt only if it is currently bound to owner ."
+		"summary": "Closes only if currently bound to owner."
 	},
 	{
 		"title": "Shutdown",
 		"page": "Modals & Controls · TextPromptModal",
 		"href": "./modals-controls.html#text-prompt-modal",
-		"summary": "Closes any open prompt and destroys the persistent singleton host on plugin unload."
+		"summary": "Closes any open prompt and destroys the singleton host on plugin unload."
 	},
 	{
 		"title": "Control Builders",
@@ -310,127 +334,127 @@ window.DOCS_INDEX = [
 		"title": "ButtonBuilder & ButtonStyle",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "ButtonStyle variants: Default (dark slate), Primary (Stationeers orange), and Positive (Stationeers green)."
+		"summary": "ButtonStyle: Default (dark slate), Primary (Stationeers orange), Positive (Stationeers green)."
 	},
 	{
 		"title": "Create",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Creates a raised bevelled button with 2D UI audio. Pass width <= 0 to stretch flexibly across its parent row."
+		"summary": "Raised bevelled button with 2D audio. Pass width <= 0 to stretch across its parent row."
 	},
 	{
 		"title": "CreateTabBar",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Creates a horizontal pill-tab container distributing tabs evenly across its width."
+		"summary": "Horizontal pill-tab container distributing tabs evenly."
 	},
 	{
 		"title": "CreateTab",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Adds an inactive pill tab button inside a tab bar."
+		"summary": "Adds an inactive pill tab button."
 	},
 	{
 		"title": "SetTabActive",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Updates a tab button's colour block between active orange and inactive slate."
+		"summary": "Switches tab colour block between active orange and inactive slate."
 	},
 	{
 		"title": "CreateCheckbox",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Creates a labelled checkbox toggle with vanilla checkmark sprite and toggle audio."
+		"summary": "Labelled checkbox toggle with vanilla checkmark sprite and toggle audio."
 	},
 	{
 		"title": "CreateColorSwatch",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Creates a colour swatch button with an inset fill and returns its highlightable outer border Image ."
+		"summary": "Colour swatch button with inset fill; returns its highlightable outer border Image."
 	},
 	{
 		"title": "SetLabel",
 		"page": "Modals & Controls · ButtonBuilder & ButtonStyle",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "Updates the text of a button's child TextMeshProUGUI label if present."
+		"summary": "Updates a button's child TextMeshProUGUI label if present."
 	},
 	{
 		"title": "InputFieldBuilder",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#input-field-builder",
-		"summary": "Clones Stationeers' live InputWindow.Instance._singleLineInputField or _multiLineInputField so caret rendering and…"
+		"summary": "Clones InputWindow.Instance._singleLineInputField or _multiLineInputField for working carets and Ctrl+V. Replaces the…"
 	},
 	{
 		"title": "Create",
 		"page": "Modals & Controls · InputFieldBuilder",
 		"href": "./modals-controls.html#input-field-builder",
-		"summary": "Creates a single-line or multi-line input field. Throws InvalidOperationException if InputWindow.Instance is not yet…"
+		"summary": "Single-line or multi-line input field. Throws InvalidOperationException if InputWindow.Instance is unavailable."
 	},
 	{
 		"title": "SetPlaceholder",
 		"page": "Modals & Controls · InputFieldBuilder",
 		"href": "./modals-controls.html#input-field-builder",
-		"summary": "Updates the muted placeholder caption on an existing input field."
+		"summary": "Updates the muted placeholder text on an existing input field."
 	},
 	{
 		"title": "AttachSearchIcon",
 		"page": "Modals & Controls · InputFieldBuilder",
 		"href": "./modals-controls.html#input-field-builder",
-		"summary": "Attaches a monochrome magnifying-glass icon to the left edge and pads the text viewport so typed text clears it."
+		"summary": "Adds a left-edge magnifying-glass icon and pads the text viewport to clear it."
 	},
 	{
-		"title": "DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"title": "DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
 		"summary": ""
 	},
 	{
 		"title": "DropdownBuilder.Create",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Creates a soft-shadowed dropdown with optional per-option icons, scrollbar, and pointer-driven DropdownItemHover…"
+		"summary": "Soft-shadowed dropdown with optional per-option icons, scrollbar, and DropdownItemHover highlighting."
 	},
 	{
 		"title": "DropdownBuilder.SyncCaptionIcon",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Shows or hides the caption icon to match the selected option. Call after SetValueWithoutNotify ."
+		"summary": "Syncs caption icon visibility to the selected option. Call after SetValueWithoutNotify."
 	},
 	{
 		"title": "SliderBuilder.Create",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Creates a Settings-style horizontal slider with recessed track, orange fill bar, vertical pill handle, slider audio…"
+		"summary": "Settings-style horizontal slider with recessed track, orange fill, vertical pill handle, audio ticks, and live numeric…"
 	},
 	{
 		"title": "ScrollAreaBuilder.Create",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Creates a recessed vertical scroll area ( VerticalLayoutGroup or fixed-column GridLayoutGroup ), sunken scrollbar, and…"
+		"summary": "Recessed vertical scroll area (VerticalLayoutGroup or fixed-column GridLayoutGroup), sunken scrollbar, and…"
 	},
 	{
 		"title": "TileBuilder.CreateIcon",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Creates a raised tile displaying icon fitted inside, or an uppercase fallback label when icon is null ."
+		"summary": "Raised tile showing fitted icon, or an uppercase fallback label when icon is null."
 	},
 	{
 		"title": "TileBuilder.CreatePicture",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Creates a rounded edge-to-edge picture preview tile masked via UnityEngine.UI.Mask and centre-cropped to tileAspect ."
+		"summary": "Rounded edge-to-edge picture tile masked via UnityEngine.UI.Mask and centre-cropped to tileAspect."
 	},
 	{
 		"title": "TileBuilder.ApplyCoverUvRect",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Computes RawImage.uvRect so texture fills a container with aspect ratio containerAspect without stretching."
+		"summary": "Sets RawImage.uvRect so texture fills containerAspect without stretching."
 	},
 	{
 		"title": "TileBuilder.SetSelected",
-		"page": "Modals & Controls · DropdownBuilder , SliderBuilder , ScrollAreaBuilder & TileBuilder",
+		"page": "Modals & Controls · DropdownBuilder, SliderBuilder, ScrollAreaBuilder & TileBuilder",
 		"href": "./modals-controls.html#dropdown-slider-scroll-tile",
-		"summary": "Toggles the orange 2 px selection border and updates the colour block on icon tiles."
+		"summary": "Toggles the orange 2 px selection border and updates the icon tile colour block."
 	},
 	{
 		"title": "UI Components",
@@ -442,906 +466,1014 @@ window.DOCS_INDEX = [
 		"title": "MarkdownLiveInput (public)",
 		"page": "Modals & Controls · UI Components",
 		"href": "./modals-controls.html#components",
-		"summary": "Attach to a TMP_InputField to render in-place Markdown (headings, bullets, bold, italic, dimmed syntax tokens) via…"
+		"summary": "In-place Markdown rendering on a TMP_InputField (headings, bullets, bold, italic, dimmed syntax tokens) via…"
 	},
 	{
 		"title": "InputCaretSpacer (internal)",
 		"page": "Modals & Controls · UI Components",
 		"href": "./modals-controls.html#components",
-		"summary": "Attached by InputFieldBuilder.Create . Pads TMP_InputField 's generated caret and selection highlight mesh quads after…"
+		"summary": "Attached by InputFieldBuilder.Create. Pads TMP_InputField caret and selection mesh quads after…"
 	},
 	{
 		"title": "ScrollEdgeCues (public)",
 		"page": "Modals & Controls · UI Components",
 		"href": "./modals-controls.html#components",
-		"summary": "Fades top and bottom edge gradient overlays when content overflows the viewport."
+		"summary": "Fades top/bottom edge gradients when content overflows the viewport."
 	},
 	{
 		"title": "ScrollGutterAutoLayout (internal)",
 		"page": "Modals & Controls · UI Components",
 		"href": "./modals-controls.html#components",
-		"summary": "Collapses a ScrollRect viewport's right scrollbar gutter when content fits without scrolling, and toggles an optional…"
+		"summary": "Collapses a ScrollRect right scrollbar gutter when content fits, and toggles an optional step-button column."
 	},
 	{
 		"title": "DropdownItemHover (public)",
 		"page": "Modals & Controls · UI Components",
 		"href": "./modals-controls.html#components",
-		"summary": "Drives hover tinting via IPointerEnterHandler / IPointerExitHandler on cloned TMP_Dropdown items (where Unity culls…"
+		"summary": "Pointer-driven hover tinting (IPointerEnterHandler / IPointerExitHandler) on cloned TMP_Dropdown items, where Unity…"
 	},
 	{
-		"title": "Core: Theme, Assets & Audio",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#core-theme-assets",
+		"title": "Theme, Assets & Audio",
+		"page": "Core & Graphics",
+		"href": "./core.html#core-theme-assets",
 		"summary": ""
 	},
 	{
 		"title": "UiTheme",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics",
+		"href": "./core.html#ui-theme",
 		"summary": "Vanilla Stationeers modal palette and ColorBlock presets. Modal panels and buttons use a top-left to bottom-right…"
 	},
 	{
 		"title": "Rgb / WithAlpha",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
-		"summary": "Constructs 0-255 RGB colours or returns a colour with a replaced alpha channel."
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
+		"summary": "0-255 RGB colour helper, or replaces a colour's alpha channel."
 	},
 	{
 		"title": "AccentOrange / AccentOrangeHover",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
 		"summary": "Primary Stationeers orange accent and hover highlight."
 	},
 	{
 		"title": "PanelTopLeft → PanelBottomRight",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
 		"summary": "Modal window panel gradient and 1 px outer rim."
 	},
 	{
 		"title": "ButtonTopLeft → ButtonBottomRight",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
 		"summary": "Raised buttons, dropdown triggers, and icon tiles. Also includes PrimaryButton* (orange) and PositiveButton* (green)."
 	},
 	{
 		"title": "RecessedTopLeft → RecessedBottomRight",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
-		"summary": "Recessed scroll wells and input fields; DropdownPopupFill is flat (23,23,28) ."
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
+		"summary": "Recessed scroll wells and input fields; DropdownPopupFill is flat (23,23,28)."
 	},
 	{
 		"title": "TextPrimary / TextMuted / MarkdownSyntax",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
 		"summary": "Primary text, muted headings/placeholders, and live Markdown punctuation tokens."
 	},
 	{
 		"title": "TextSuccess / TextWarning / TextDanger",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
 		"summary": "Semantic modal validation and status text colours (positive, caution, and error states)."
 	},
 	{
 		"title": "ColorBlock presets & builders",
-		"page": "Modals & Controls · UiTheme",
-		"href": "./modals-controls.html#ui-theme",
+		"page": "Core & Graphics · UiTheme",
+		"href": "./core.html#ui-theme",
 		"summary": "ColorBlock presets with fadeDuration = 0.04f and no brown-multiplying orange tints on dark sprites."
 	},
 	{
 		"title": "UiAssets & UiAudio",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#ui-assets-audio",
+		"page": "Core & Graphics",
+		"href": "./core.html#ui-assets-audio",
 		"summary": ""
 	},
 	{
 		"title": "UiAssets.Font / ApplyFont",
-		"page": "Modals & Controls · UiAssets & UiAudio",
-		"href": "./modals-controls.html#ui-assets-audio",
+		"page": "Core & Graphics · UiAssets & UiAudio",
+		"href": "./core.html#ui-assets-audio",
 		"summary": "Applies Stationeers' active UI font and default SDF material (avoiding headline dilation distortion on 12-16 px text)."
 	},
 	{
 		"title": "UiAssets sprites",
-		"page": "Modals & Controls · UiAssets & UiAudio",
-		"href": "./modals-controls.html#ui-assets-audio",
+		"page": "Core & Graphics · UiAssets & UiAudio",
+		"href": "./core.html#ui-assets-audio",
 		"summary": "Lazy-loaded procedural 9-sliced surfaces and UI icons (headless-safe). Call EnsureLoaded() to pre-warm or Reset() to…"
 	},
 	{
 		"title": "UiAudio.Attach",
-		"page": "Modals & Controls · UiAssets & UiAudio",
-		"href": "./modals-controls.html#ui-assets-audio",
+		"page": "Core & Graphics · UiAssets & UiAudio",
+		"href": "./core.html#ui-assets-audio",
 		"summary": "Attaches 2D non-positional hover and click feedback to a modal control. No-op on headless servers."
 	},
 	{
 		"title": "UiAudio playback",
-		"page": "Modals & Controls · UiAssets & UiAudio",
-		"href": "./modals-controls.html#ui-assets-audio",
-		"summary": "Triggers vanilla 2D UI sounds ( ClickLight , ClickMedium , HoverLight , SFX_UI_Checkbox , SFX_UI_CheckboxOff ,…"
+		"page": "Core & Graphics · UiAssets & UiAudio",
+		"href": "./core.html#ui-assets-audio",
+		"summary": "Triggers vanilla 2D UI sounds (ClickLight, ClickMedium, HoverLight, SFX_UI_Checkbox, SFX_UI_CheckboxOff, SliderClick)."
 	},
 	{
-		"title": "Core: UiPrimitives & UiTextFormatter",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#core-primitives",
+		"title": "UiPrimitives & UiTextFormatter",
+		"page": "Core & Graphics",
+		"href": "./core.html#core-primitives",
 		"summary": ""
 	},
 	{
 		"title": "UiPrimitives.NoNavigation",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
 		"summary": "Navigation.Mode.None preset preventing buttons, toggles, and scrollbars from sticking in the Selected state after…"
 	},
 	{
 		"title": "CreateChild / ClearChildren / AddFlexSpacer",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
 		"summary": "Hierarchy creation, cleanup, and flexible horizontal row spacers."
 	},
 	{
 		"title": "StretchFull / AnchorTopStretch",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
 		"summary": "RectTransform anchor/offset helpers used in both modals and WorldSpace screens."
 	},
 	{
 		"title": "ConfigureSlicedImage / CreateStretchedImage / AddFramedSurface",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
 		"summary": "9-sliced image setup. AddFramedSurface places the drop shadow at sibling 0 and background at sibling 1 on an Image-less…"
 	},
 	{
-		"title": "SetFixedHeight / SetFixedSize",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
-		"summary": "Configures LayoutElement min/preferred/flexible dimensions."
+		"title": "SetFixedWidth / SetFixedHeight / SetFlexibleWidth / SetFixedSize",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Configures LayoutElement min/preferred/flexible dimensions. Each helper accepts a LayoutElement, GameObject, or…"
+	},
+	{
+		"title": "SetTextIfChanged",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Assigns text only when it differs from the current label value, avoiding unnecessary TMP mesh rebuilds on polled UI."
 	},
 	{
 		"title": "CreateLabel / CreateCenteredLabel",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
-		"summary": "Creates TextMeshProUGUI labels configured with UiAssets.ApplyFont ."
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Creates TextMeshProUGUI labels configured with UiAssets.ApplyFont."
+	},
+	{
+		"title": "CreateAspectRawImageSlot / ApplyCoverUv",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Creates an AspectRatioFitter-locked RawImage slot (separating slot and image for undistorted scaling animations) and…"
 	},
 	{
 		"title": "Layout & scroll helpers",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
-		"summary": "Wires buttons with NoNavigation , vertical/horizontal layout groups, and clamped scroll rects using…"
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Wires buttons with NoNavigation, vertical/horizontal layout groups, and clamped scroll rects using…"
 	},
 	{
 		"title": "UiTextFormatter.FormatMarkdown",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
-		"summary": "Converts # Heading , ## Subheading , - bullet , **bold** , and *italic* into TMP rich text for read-only display,…"
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Converts # Heading, ## Subheading, ### Heading, - bullet, **bold**, and *italic* into TMP rich text for read-only…"
 	},
 	{
 		"title": "UiTextFormatter.FormatMarkdownInPlace",
-		"page": "Modals & Controls · Core: UiPrimitives & UiTextFormatter",
-		"href": "./modals-controls.html#core-primitives",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
 		"summary": "Formats Markdown in-place while preserving a 1-to-1 visible character count so live input carets and selections stay…"
 	},
 	{
-		"title": "Core: Procedural Sprites, Icons & Pixel Drawing",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#core-graphics",
+		"title": "UiTextFormatter.EscapeRichText",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Escapes literal < characters using <noparse> so user text renders safely inside rich-text TMP labels while preserving a…"
+	},
+	{
+		"title": "UiTextFormatter.StripNoParseCloseTags / SanitiseNoParseSegment",
+		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
+		"href": "./core.html#core-primitives",
+		"summary": "Iteratively strips </noparse> tags case-insensitively so untrusted text cannot break out of a <noparse> span, with…"
+	},
+	{
+		"title": "Procedural Sprites, Icons, Pixel Drawing & Capture",
+		"page": "Core & Graphics",
+		"href": "./core.html#core-graphics",
 		"summary": ""
 	},
 	{
 		"title": "ProceduralSprites",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#procedural-sprites",
+		"page": "Core & Graphics",
+		"href": "./core.html#procedural-sprites",
 		"summary": ""
 	},
 	{
 		"title": "9-sliced surfaces",
-		"page": "Modals & Controls · ProceduralSprites",
-		"href": "./modals-controls.html#procedural-sprites",
+		"page": "Core & Graphics · ProceduralSprites",
+		"href": "./core.html#procedural-sprites",
 		"summary": "Anti-aliased rounded rectangles with configurable corner radius and border thickness."
 	},
 	{
 		"title": "Shadows & fades",
-		"page": "Modals & Controls · ProceduralSprites",
-		"href": "./modals-controls.html#procedural-sprites",
+		"page": "Core & Graphics · ProceduralSprites",
+		"href": "./core.html#procedural-sprites",
 		"summary": "Match innerRadius to the panel's corner radius for feathered drop shadows."
 	},
 	{
 		"title": "Monochrome icons",
-		"page": "Modals & Controls · ProceduralSprites",
-		"href": "./modals-controls.html#procedural-sprites",
-		"summary": "White-on-transparent sprites tintable via Image.color ."
+		"page": "Core & Graphics · ProceduralSprites",
+		"href": "./core.html#procedural-sprites",
+		"summary": "White-on-transparent sprites tintable via Image.color."
 	},
 	{
 		"title": "ProceduralIconCanvas",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#procedural-icon-canvas",
+		"page": "Core & Graphics",
+		"href": "./core.html#procedural-icon-canvas",
 		"summary": "Anti-aliased 2D monochrome (white-on-transparent) rasteriser for drawing runtime icons without PNG assets."
 	},
 	{
 		"title": "Constructors & Create",
-		"page": "Modals & Controls · ProceduralIconCanvas",
-		"href": "./modals-controls.html#procedural-icon-canvas",
+		"page": "Core & Graphics · ProceduralIconCanvas",
+		"href": "./core.html#procedural-icon-canvas",
 		"summary": "Allocates a canvas, or creates, draws, and converts to a Sprite in one call."
 	},
 	{
 		"title": "Drawing primitives",
-		"page": "Modals & Controls · ProceduralIconCanvas",
-		"href": "./modals-controls.html#procedural-icon-canvas",
+		"page": "Core & Graphics · ProceduralIconCanvas",
+		"href": "./core.html#procedural-icon-canvas",
 		"summary": "Max-alpha coverage drawing plus ClearCircle / ClearSegment for negative-space cutouts."
 	},
 	{
 		"title": "Export & trimming",
-		"page": "Modals & Controls · ProceduralIconCanvas",
-		"href": "./modals-controls.html#procedural-icon-canvas",
+		"page": "Core & Graphics · ProceduralIconCanvas",
+		"href": "./core.html#procedural-icon-canvas",
 		"summary": "Uploads pixels to a non-readable Texture2D wrapped in a Sprite (caller owns the returned sprite/texture)."
 	},
 	{
 		"title": "PixelDrawing",
-		"page": "Modals & Controls",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics",
+		"href": "./core.html#pixel-drawing",
 		"summary": "CPU-side Color32[] RGBA32 buffer drawing primitives for procedural textures, compositing, and live map rendering."
 	},
 	{
 		"title": "Fill",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
-		"summary": "Fills the entire buffer with color , preserving its alpha channel (e.g. Color.clear )."
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
+		"summary": "Fills buffer with color, preserving alpha (e.g. Color.clear)."
 	},
 	{
 		"title": "FillRect",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Fills a clamped axis-aligned rectangle."
 	},
 	{
 		"title": "DrawGrid",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
-		"summary": "Draws an evenly spaced 1 px background grid aligned to (originX, originY) ."
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
+		"summary": "Draws an evenly spaced 1 px background grid aligned to (originX, originY)."
 	},
 	{
 		"title": "DrawDisc",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Draws an anti-aliased filled circle."
 	},
 	{
 		"title": "EraseDisc",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Punches an anti-aliased transparent circular hole so the underlying UI surface shows through."
 	},
 	{
 		"title": "DrawThickLine",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Draws an anti-aliased round-capped line segment."
 	},
 	{
 		"title": "BlendPixel",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Porter-Duff source-over alpha blend preserving transparency when the destination pixel is not opaque."
 	},
 	{
 		"title": "RotateSquare90CW",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Rotates a square bottom-up RGBA32 buffer 90° clockwise."
 	},
 	{
 		"title": "DrawRectOutline",
-		"page": "Modals & Controls · PixelDrawing",
-		"href": "./modals-controls.html#pixel-drawing",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
 		"summary": "Draws a hollow rectangle outline of thickness pixels inside the specified bounds."
 	},
 	{
+		"title": "OffscreenUiCapture",
+		"page": "Core & Graphics",
+		"href": "./core.html#offscreen-ui-capture",
+		"summary": "Off-screen Unity camera and RenderTexture helpers for capturing UI prefabs and cropped textures to PNG bytes…"
+	},
+	{
+		"title": "EncodeTextureToPng",
+		"page": "Core & Graphics · OffscreenUiCapture",
+		"href": "./core.html#offscreen-ui-capture",
+		"summary": "Copies a full texture or rectangular region (in top-left pixel coordinates) via a temporary RenderTexture and encodes…"
+	},
+	{
+		"title": "RenderUiPrefabToPng",
+		"page": "Core & Graphics · OffscreenUiCapture",
+		"href": "./core.html#offscreen-ui-capture",
+		"summary": "Instantiates prefab onto an isolated off-screen canvas, rebuilds its layout, renders it via an orthographic camera on…"
+	},
+	{
 		"title": "ScreenBuilder",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-builder",
-		"summary": "Builds WorldSpace screen roots managed by ScreenViewportScaler , bezel-safe headers, Comms-style steel-framed panels,…"
+		"page": "Screen Layout",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "WorldSpace screen roots managed by ScreenViewportScaler, bezel-safe headers, Comms-style steel panels, collapsible…"
 	},
 	{
 		"title": "Mount",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a screen root, appends it to motherboard.Screens , and mounts it immediately if the board is already inserted…"
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Creates a screen root, appends it to motherboard.Screens, and mounts immediately if the board is already inserted."
 	},
 	{
 		"title": "Create",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a standalone full-bleed WorldSpace screen root with a ScreenViewportScaler ."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Standalone full-bleed WorldSpace screen root with a ScreenViewportScaler."
 	},
 	{
 		"title": "SetStyle / SetBackdropColor",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Updates a screen root's backdrop preset or custom rounded surface colour at runtime."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Updates backdrop preset or custom rounded surface colour at runtime."
 	},
 	{
 		"title": "CreateHeader",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a bezel-safe uppercase header row. Set muted: true for a centred Console title; false left-aligns a bold…"
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Bezel-safe uppercase header row. muted: true centres a Console title; false left-aligns a bold Terminal title for…"
 	},
 	{
 		"title": "CreateFramedPanel",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a Comms-style dark panel with a 2 px steel border. Pass height <= 0 to fill remaining vertical space."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Comms-style dark panel with 2 px steel border. Pass height <= 0 to fill remaining vertical space."
 	},
 	{
 		"title": "CreateRow / CreateColumn / CreatePage",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Horizontal rows, vertical columns, and flexible full-viewport pages (toggle SetActive to switch pages)."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Horizontal rows, vertical columns, and flexible full-viewport pages (toggle SetActive to switch)."
 	},
 	{
 		"title": "CreateDivider / CreateSpacer",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Adds a 2 px steel horizontal divider line or an invisible fixed-height spacer."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "2 px steel horizontal divider or invisible fixed-height spacer."
 	},
 	{
 		"title": "CreateSectionHeader",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a muted uppercase section caption or custom-coloured sub-heading."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Muted uppercase section caption or custom-coloured sub-heading."
 	},
 	{
 		"title": "CreateCollapsibleSection",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a collapsible chevron header and returns its vertical body container, rebuilding layoutRoot on toggle."
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Collapsible chevron header returning its vertical body container; rebuilds layoutRoot on toggle."
 	},
 	{
 		"title": "CreateCollapsiblePane",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a full-width clickable collapsible pane: bordered well card when nested: false , or compact bar with left guide…"
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Full-width clickable collapsible pane: bordered well card (nested: false) or compact bar with left guide rail (nested…"
 	},
 	{
 		"title": "CreateRoundedSurface",
-		"page": "WorldSpace Screens · ScreenBuilder",
-		"href": "./screens.html#screen-builder",
-		"summary": "Creates a full-face rounded surface whose bezel margin, concentric corner radius, and matte glass overlay…"
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Full-face rounded surface whose bezel margin, concentric corner radius, and matte glass overlay auto-calibrate across…"
+	},
+	{
+		"title": "GetCustomThingTitle",
+		"page": "Screen Layout · ScreenBuilder",
+		"href": "./screens-layout.html#screen-builder",
+		"summary": "Returns thing's custom Labeller name in uppercase, or null when blank or matching the prefab default."
 	},
 	{
 		"title": "ScreenLayoutBuilder",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-layout",
-		"summary": "Composite layout and navigation helpers shared across Console, Computer, and Tablet screens."
+		"page": "Screen Layout",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Composite layout and navigation helpers for Console, Computer, and Tablet screens."
 	},
 	{
 		"title": "CreateMaskedSurface",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Creates a rounded, UnityEngine.UI.Mask -clipped screen surface with a VerticalLayoutGroup ."
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Rounded, UnityEngine.UI.Mask-clipped screen surface with a VerticalLayoutGroup."
 	},
 	{
 		"title": "CreateVerticalView",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Creates a full-stretch vertical view container inside a parent stage."
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Full-stretch vertical view container inside a parent stage."
 	},
 	{
 		"title": "CreateSubPageHeader",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Creates a sub-page header row with a < Back button and a bold title label (optionally ellipsised)."
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Sub-page header row with a < Back button and bold title label (optionally ellipsised)."
 	},
 	{
 		"title": "CreateFramedColorChip",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Adds a framed 28×28 clickable colour chip aligned with configuration list row buttons."
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Framed 28×28 clickable colour chip aligned with list row buttons."
 	},
 	{
 		"title": "CreateColoredToggleRow",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Creates a composite list row with an ON/OFF toggle button, a 28×28 colour chip, and a selectable label button."
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Composite list row with an ON/OFF toggle, 28×28 colour chip, and selectable label button."
 	},
 	{
 		"title": "AddRichBlock",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Adds a word-wrapped rich-text block with normalised paragraph breaks and optional inline TMP <link=\"Id\"> click…"
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Word-wrapped rich-text block with normalised paragraph breaks and optional TMP <link=\"Id\"> click handling. Returns null…"
 	},
 	{
 		"title": "AddLinkChips",
-		"page": "WorldSpace Screens · ScreenLayoutBuilder",
-		"href": "./screens.html#screen-layout",
-		"summary": "Renders a list of keyed labels as a 2-column grid of clickable navigation chips."
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Wrapping multi-column grid of clickable navigation chips (defaults to 2 columns)."
+	},
+	{
+		"title": "CreateBadgedHeader",
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Single-row header with ellipsised left title and right status badge."
+	},
+	{
+		"title": "CreateWell / CreateStatStrip",
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Flexible recessed framed well, or fixed-height horizontal well for ScreenDisplayBuilder.CreateStatTile readouts."
+	},
+	{
+		"title": "CreateFooterLabel",
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Centred, single-line ellipsised footer or caption label."
+	},
+	{
+		"title": "CreateSplitPane",
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Flexible two-panel framed split layout (left list + right detail) for wide Console and Computer terminals."
+	},
+	{
+		"title": "CreateWideRow / CreateFlexColumn",
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Initially inactive flexible horizontal container for wide (2×1) layouts and flexible vertical columns."
+	},
+	{
+		"title": "SetFlexibleLayout / ReparentInOrder",
+		"page": "Screen Layout · ScreenLayoutBuilder",
+		"href": "./screens-layout.html#screen-layout",
+		"summary": "Clears fixed height constraints so a LayoutElement expands on both axes, or reparents children under contiguous sibling…"
 	},
 	{
 		"title": "ScreenDisplayBuilder & ScreenGauge",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-display",
-		"summary": "In-place updatable readouts, metric rows, expandable drawers, striped tables, clickable TMP links, status badges, and…"
+		"page": "Screen Layout",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Updatable readouts, metric rows, expandable drawers, striped tables, clickable TMP links, status badges, and…"
 	},
 	{
 		"title": "CreateReadout",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates a centred large numeric readout (title, value, unit) and returns all three text handles for zero-allocation…"
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Centred large numeric readout (title, value, unit); returns all three handles for zero-allocation updates."
 	},
 	{
 		"title": "CreateMetricRow",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates a compact key-value row with muted left label and bold right-aligned value."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Compact key-value row with muted left label and bold right value."
 	},
 	{
 		"title": "CreateWrappedText",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates a word-wrapped text label that expands vertically inside a VerticalLayoutGroup ."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Word-wrapped label that expands vertically inside a VerticalLayoutGroup."
 	},
 	{
 		"title": "CreateInlineDrawer",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates a recessed detail panel displaying wrapped metadata text."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Recessed detail panel for wrapped metadata text."
 	},
 	{
 		"title": "CreateExpandableMetricRow",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Renders a metric row, or a tap-to-expand button with a toggleable inline drawer when detail is non-empty."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Metric row, or tap-to-expand button with toggleable inline drawer when detail is non-empty."
 	},
 	{
 		"title": "CreateTable",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Renders a striped multi-column table with a styled header row and equal-width columns."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Striped multi-column table with styled header row and equal-width columns."
 	},
 	{
 		"title": "AttachLinkHandler",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Enables 3D pointer clicking on TMP <link=\"Id\"> spans inside a WorldSpace label."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Enables 3D pointer clicks on TMP <link=\"Id\"> spans inside a WorldSpace label."
 	},
 	{
 		"title": "CreateStatusBadge / SetStatusBadge",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates and updates flat coloured status badges (e.g. ONLINE , PRESSURISING ) with automatic contrast text."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Flat coloured status badges (e.g. ONLINE, PRESSURISING) with automatic contrast text."
 	},
 	{
 		"title": "CreateGauge",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates a horizontal pill bar or vertical column gauge with an optional text overlay."
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Horizontal pill bar or vertical column gauge with optional text overlay."
 	},
 	{
 		"title": "ScreenGauge (MonoBehaviour)",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
 		"summary": "Clamps normalizedValue to 0-1 and updates fill anchor and variant colour in-place."
 	},
 	{
-		"title": "CreateStatCard",
-		"page": "WorldSpace Screens · ScreenDisplayBuilder & ScreenGauge",
-		"href": "./screens.html#screen-display",
-		"summary": "Creates a compact framed stat card (muted caption over bold auto-sized value) for tablet and compact terminal readouts."
+		"title": "CreateStatTile",
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Compact vertical stat tile (muted caption over bold auto-sizing value) for ScreenLayoutBuilder.CreateStatStrip rows."
 	},
 	{
-		"title": "ScreenButtonBuilder",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-buttons",
-		"summary": "3D crosshair-friendly terminal buttons, Wall Console action pads, ON/OFF toggles, Comms-style underline/block tab bars,…"
-	},
-	{
-		"title": "Create / SetLabel / SetVariant",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Creates a flat terminal button and updates its label or ScreenVariant in-place."
-	},
-	{
-		"title": "CreateActionPad / SetActionPadState",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Large Wall Console button. Pass subtitle for a two-line card (Label / Value ) or leave height <= 0 to fill the console…"
-	},
-	{
-		"title": "CreateToggle / SetToggleState",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Creates a toggle row with an ON / OFF pill badge. SetToggleState updates state silently without firing onChanged (safe…"
-	},
-	{
-		"title": "CreateTabBar / CreateTab / SetTabActive",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Comms-style tab strip: 2 px steel underline when inactive, solid steel block when active."
-	},
-	{
-		"title": "CreateIconButton / SetIcon",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Square icon button for settings gears, clear crosses, home buttons, or step-scroll controls."
-	},
-	{
-		"title": "CreateCompactButton / SetSegmentedActive",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle."
-	},
-	{
-		"title": "CreateCheckbox",
-		"page": "WorldSpace Screens · ScreenButtonBuilder",
-		"href": "./screens.html#screen-buttons",
-		"summary": "Compact inline checkbox (sunken square tick-box with UiAssets.Checkmark beside a label) for WorldSpace terminal toolbars."
-	},
-	{
-		"title": "InlineTextEditorState",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#inline-text-editor-state",
-		"summary": "Pure, Unity-free single-line inline text editing state machine (caret position, select-all, key-repeat timing via…"
-	},
-	{
-		"title": "ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-inputs",
-		"summary": "WorldSpace dropdowns (pre-wired with MyGraphicsRaycaster ), colour swatch strips, and text fields that either open…"
-	},
-	{
-		"title": "PreferInlineInput",
-		"page": "WorldSpace Screens · ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inputs",
-		"summary": "Process-wide preference (persisted in PlayerPrefs ) selecting inline typing vs TextPromptModal for CreatePrompt fields."
-	},
-	{
-		"title": "CreateDropdown",
-		"page": "WorldSpace Screens · ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inputs",
-		"summary": "Creates a WorldSpace TMP_Dropdown pre-attached with Stationeers' MyGraphicsRaycaster so 3D crosshair clicks hit popup…"
-	},
-	{
-		"title": "CreatePrompt",
-		"page": "WorldSpace Screens · ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inputs",
-		"summary": "Creates a prompt button supporting single-line, multi-line, and Markdown. height == 0 uses 34 px (single) or 104 px…"
-	},
-	{
-		"title": "SetPromptValue / GetPromptValue",
-		"page": "WorldSpace Screens · ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inputs",
-		"summary": "Reads or silently updates a prompt field's stored string without firing onSubmitted ."
-	},
-	{
-		"title": "CreateInlineInput",
-		"page": "WorldSpace Screens · ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inputs",
-		"summary": "Creates a direct 3D text input. Pass unlockCursorWhenFocused: false for stationary Consoles (free-look auto-blurs on…"
-	},
-	{
-		"title": "CreateColorSwatchStrip / SetColorSwatchSelected",
-		"page": "WorldSpace Screens · ScreenInputBuilder , ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inputs",
-		"summary": "Builds a horizontal row of clickable colour swatches and returns their outer border images for external selection…"
-	},
-	{
-		"title": "ScreenInlineInput & ScreenInlineTextOps",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-inline-input",
-		"summary": ""
-	},
-	{
-		"title": "ScreenInlineInput options",
-		"page": "WorldSpace Screens · ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inline-input",
-		"summary": "Configures single/multi-line/Markdown mode, cursor locking, look-away distance, and custom per-frame focus validity…"
-	},
-	{
-		"title": "ScreenInlineInput state & callbacks",
-		"page": "WorldSpace Screens · ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inline-input",
-		"summary": "Inspects live value/focus and subscribes to edits and submissions (Enter in single-line, Ctrl+Enter in multi-line, or…"
-	},
-	{
-		"title": "ScreenInlineInput methods",
-		"page": "WorldSpace Screens · ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inline-input",
-		"summary": "Programmatic text updates and focus control. Double-clicking the field selects all text."
-	},
-	{
-		"title": "ScreenInlineTextOps",
-		"page": "WorldSpace Screens · ScreenInlineInput & ScreenInlineTextOps",
-		"href": "./screens.html#screen-inline-input",
-		"summary": "Text-navigation and input-sanitisation utilities backing ScreenInlineInput (strips control chars, normalises line…"
+		"title": "CreateStatCard / CreateLabeledStatCard",
+		"page": "Screen Layout · ScreenDisplayBuilder & ScreenGauge",
+		"href": "./screens-layout.html#screen-display",
+		"summary": "Compact framed stat card for tablet and terminal readouts. CreateLabeledStatCard returns (GameObject Card…"
 	},
 	{
 		"title": "ScreenListBuilder",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-lists",
+		"page": "Screen Layout",
+		"href": "./screens-layout.html#screen-lists",
 		"summary": "Sunken vertical scroll lists with page-proportional ▲ / ▼ crosshair step buttons, high-contrast selectable rows (with…"
 	},
 	{
 		"title": "Create",
-		"page": "WorldSpace Screens · ScreenListBuilder",
-		"href": "./screens.html#screen-lists",
-		"summary": "Creates a scroll list with flat scrollbar and ▲ / ▼ crosshair step buttons. Set showFrame: false for a frameless…"
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
+		"summary": "Scroll list with flat scrollbar and optional ▲ / ▼ crosshair step buttons. showFrame: false for a frameless reading…"
 	},
 	{
 		"title": "CreateItem (3 overloads)",
-		"page": "WorldSpace Screens · ScreenListBuilder",
-		"href": "./screens.html#screen-lists",
-		"summary": "Creates a selectable high-contrast row. The icon overloads reserve the icon column even when icon is null so sibling…"
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
+		"summary": "Selectable high-contrast row. Icon overloads reserve the icon column even when icon is null to keep sibling rows…"
 	},
 	{
-		"title": "SetItemSelected / SetItemIcon",
-		"page": "WorldSpace Screens · ScreenListBuilder",
-		"href": "./screens.html#screen-lists",
-		"summary": "Switches row state between slate (unselected) and bright green (selected), or updates its icon sprite."
+		"title": "SetItemSelected / SetItemIcon / AttachRightTag",
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
+		"summary": "Switches row state between dark slate (unselected) and light off-white with dark text (ScreenVariant.Light), updates…"
 	},
 	{
-		"title": "CreateTwoColumnGrid<T>",
-		"page": "WorldSpace Screens · ScreenListBuilder",
-		"href": "./screens.html#screen-lists",
-		"summary": "Lays out items in 2-column rows, placing any isWide items in full-width single-column rows underneath."
+		"title": "PopulateTwoColumn<T>",
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
+		"summary": "Pairs items into two equal-width columns per row, adding a trailing spacer on odd counts so the final cell stays…"
+	},
+	{
+		"title": "CreateTwoColumnGrid<T> / CreateMultiColumnGrid<T>",
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
+		"summary": "Lays out items in balanced 2-column or N-column rows, padding trailing rows with flexible spacers and placing any…"
 	},
 	{
 		"title": "CreateGridCard / CreateGridSpacer",
-		"page": "WorldSpace Screens · ScreenListBuilder",
-		"href": "./screens.html#screen-lists",
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
 		"summary": "Flexible-width clickable grid card and balancing spacer cell for odd-length rows."
 	},
 	{
 		"title": "ScrollToChild",
-		"page": "WorldSpace Screens · ScreenListBuilder",
-		"href": "./screens.html#screen-lists",
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
 		"summary": "Scrolls vertically so target (including nested children) sits flush with the top of the viewport."
 	},
 	{
 		"title": "ScreenViewportScaler & ScreenGlassOverlay",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#scaling-glass",
+		"page": "Screen Layout",
+		"href": "./screens-layout.html#scaling-glass",
 		"summary": "ScreenViewportScaler adapts layouts across vanilla Computers, Consoles, Laptops, 2×2 / 3×3 Large Consoles, and Modular…"
 	},
 	{
 		"title": "ScreenScaleMode (enum)",
-		"page": "WorldSpace Screens · ScreenViewportScaler & ScreenGlassOverlay",
-		"href": "./screens.html#scaling-glass",
+		"page": "Screen Layout · ScreenViewportScaler & ScreenGlassOverlay",
+		"href": "./screens-layout.html#scaling-glass",
 		"summary": "FitReference normalises the shorter axis to ReferenceSize (magnifying on large consoles); PhysicalDensity scales…"
 	},
 	{
 		"title": "ScreenViewportScaler properties",
-		"page": "WorldSpace Screens · ScreenViewportScaler & ScreenGlassOverlay",
-		"href": "./screens.html#scaling-glass",
+		"page": "Screen Layout · ScreenViewportScaler & ScreenGlassOverlay",
+		"href": "./screens-layout.html#scaling-glass",
 		"summary": "Calibrated so a vanilla 1×1 Console (~0.47 m) maps to ~400×400 while a 3×3 Large Console maps to ~1200×1200 in…"
 	},
 	{
-		"title": "OnViewportResized / RefreshBezelSurfaces",
-		"page": "WorldSpace Screens · ScreenViewportScaler & ScreenGlassOverlay",
-		"href": "./screens.html#scaling-glass",
-		"summary": "Subscribe to adapt responsive layouts for wide/portrait/multi-tile displays, or refresh concentric bezel radii and…"
+		"title": "OnViewportResized / RefreshBezelSurfaces / ClassifyAspect",
+		"page": "Screen Layout · ScreenViewportScaler & ScreenGlassOverlay",
+		"href": "./screens-layout.html#scaling-glass",
+		"summary": "Subscribe to adapt responsive layouts for wide/portrait/multi-tile displays, classify viewport aspect buckets, or…"
 	},
 	{
 		"title": "ScreenGlassOverlay (internal MonoBehaviour)",
-		"page": "WorldSpace Screens · ScreenViewportScaler & ScreenGlassOverlay",
-		"href": "./screens.html#scaling-glass",
-		"summary": "Renders a non-raycasted PBR transparent matte LCD mesh ( ScreenAssets.MatteLcdMaterial ) in front of the screen.…"
+		"page": "Screen Layout · ScreenViewportScaler & ScreenGlassOverlay",
+		"href": "./screens-layout.html#scaling-glass",
+		"summary": "Renders a non-raycasted PBR transparent matte LCD mesh (ScreenAssets.MatteLcdMaterial) in front of the screen. Disables…"
 	},
 	{
-		"title": "Handheld Tablets, Visor Overlays & Arm IK",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#tablet-visor-ik",
-		"summary": ""
-	},
-	{
-		"title": "TabletScreenHost",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#tablet-screen-host",
-		"summary": "Hosts interactive UIKit screens inside handheld Tablet cartridges without breaking serialised vanilla cartridge…"
-	},
-	{
-		"title": "CreateScreen",
-		"page": "WorldSpace Screens · TabletScreenHost",
-		"href": "./screens.html#tablet-screen-host",
-		"summary": "Creates a Tablet-proportioned WorldSpace UIKit screen with matte LCD glass overlay."
-	},
-	{
-		"title": "SoftHideChildren",
-		"page": "WorldSpace Screens · TabletScreenHost",
-		"href": "./screens.html#tablet-screen-host",
-		"summary": "Hides cloned vanilla cartridge child UI via CanvasGroup without destroying GameObject s."
-	},
-	{
-		"title": "ResolveCanvas / ConfigureCanvasSharpness",
-		"page": "WorldSpace Screens · TabletScreenHost",
-		"href": "./screens.html#tablet-screen-host",
-		"summary": "Locates the Tablet's WorldSpace Canvas and raises dynamicPixelsPerUnit so small handheld TMP glyphs stay sharp."
-	},
-	{
-		"title": "SetRaycasterEnabled",
-		"page": "WorldSpace Screens · TabletScreenHost",
-		"href": "./screens.html#tablet-screen-host",
-		"summary": "Toggles a GraphicRaycaster on the Tablet canvas for Alt-click pointer interaction, binding worldCamera to the active…"
-	},
-	{
-		"title": "SetCrosshairHidden",
-		"page": "WorldSpace Screens · TabletScreenHost",
-		"href": "./screens.html#tablet-screen-host",
-		"summary": "Temporarily hides and restores the HUD centre-dot crosshair while zoomed into a handheld Tablet."
-	},
-	{
-		"title": "VisorOverlayHost",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#visor-overlay-host",
-		"summary": "3D first-person WorldSpace overlay mounted inside Stationeers' helmet overlay hierarchy. Manages non-raycasted Canvas…"
-	},
-	{
-		"title": "TryCreate",
-		"page": "WorldSpace Screens · VisorOverlayHost",
-		"href": "./screens.html#visor-overlay-host",
-		"summary": "Creates a visor overlay host, or returns null on headless builds or before the helmet overlay is available."
-	},
-	{
-		"title": "Handles & tuning",
-		"page": "WorldSpace Screens · VisorOverlayHost",
-		"href": "./screens.html#visor-overlay-host",
-		"summary": "Attach UI children to CanvasRect and tune rotational lag via the inertia properties."
-	},
-	{
-		"title": "Lifecycle methods",
-		"page": "WorldSpace Screens · VisorOverlayHost",
-		"href": "./screens.html#visor-overlay-host",
-		"summary": "Call ApplyLayer() after adding UI children so they render on the helmet overlay layer, and call…"
-	},
-	{
-		"title": "HandheldInspectIk",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#handheld-inspect-ik",
-		"summary": "Analytical 2-bone humanoid arm and head-nod IK solver for raising handheld devices (such as Tablets) into view in…"
-	},
-	{
-		"title": "Apply",
-		"page": "WorldSpace Screens · HandheldInspectIk",
-		"href": "./screens.html#handheld-inspect-ik",
-		"summary": "Call from a late LateUpdate (e.g. [DefaultExecutionOrder(10000)] ) after Animator , Human.LateUpdate , and…"
-	},
-	{
-		"title": "Default constants",
-		"page": "WorldSpace Screens · HandheldInspectIk",
-		"href": "./screens.html#handheld-inspect-ik",
-		"summary": "Defaults for first-person legibility and third-person posture."
-	},
-	{
-		"title": "HandheldInspectState",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#handheld-inspect-state",
-		"summary": "Higher-level handheld inspect-zoom state tracker wrapping HandheldInspectIk and TabletScreenHost.SetCrosshairHidden ,…"
-	},
-	{
-		"title": "CircuitboardScreenHost",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#circuitboard-screen-host",
-		"summary": "Reusable WorldSpace Console Circuitboard base behaviour managing dual live/config ScreenBuilder.Mount viewports,…"
-	},
-	{
-		"title": "SuppressedScreenState",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#suppressed-screen-state",
-		"summary": "Reversibly captures and hides vanilla root Graphic.enabled , child CanvasGroup properties, and descendant 3D…"
-	},
-	{
-		"title": "ScreenLodBridge",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-lod-bridge",
-		"summary": "Zero-dependency reflection bridge to InteractiveScreenLod 's ScreenLodApi ( IsAvailable , IsActive ,…"
-	},
-	{
-		"title": "ScreenInlineRename",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-inline-rename",
-		"summary": "Manages a WorldSpace title label that toggles in place into a ScreenInlineInput for diegetic renaming."
-	},
-	{
-		"title": "DeviceScreenHost, ScreenSurfacePose & DeviceScreenInputHooks",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#device-screen-host",
-		"summary": "Mounts flush WorldSpace UIKit screens onto arbitrary devices with surface pose solvers and opt-in 3D crosshair click hooks."
-	},
-	{
-		"title": "MonochromeLcdBuilder & MonochromeLcdBacklight",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#monochrome-lcd",
-		"summary": "Dark-ink-on-backlit-LCD WorldSpace display builders and emission backlight control for tools and analysers."
-	},
-	{
-		"title": "Widgets, Overlays & Vector Graphics",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "ScreenArcGauge, ScreenTabBar, ScreenMenuBar, ScreenBootOverlay, ScreenKioskIdleView, ScreenAspectLayout, ScreenAspectClassifier, VectorMapCanvas, and VectorMeshHelpers."
-	},
-	{
-		"title": "ScreenArcGauge",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "220-degree semicircular vector arc gauge with outer scale ticks for WorldSpace console screens."
-	},
-	{
-		"title": "ScreenTabBar",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Compact horizontal tab strip highlighting the active tab and toggling bound panels automatically."
-	},
-	{
-		"title": "ScreenMenuBar & ScreenMenuItem",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Workstation dropdown menu bar (File, Edit, View, etc.) for 3D WorldSpace terminal screens with shortcut hints and shared MyGraphicsRaycaster popups."
-	},
-	{
-		"title": "ScreenBootOverlay",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Compact BIOS/POST power-on self-test overlay mounted inside a WorldSpace UIKit viewport."
-	},
-	{
-		"title": "ScreenKioskIdleView",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Accent-badged kiosk idle view with animated pulse rings and responsive 1x1 / 2x1 / 1x2 layout positioning."
-	},
-	{
-		"title": "ScreenAspectLayout & ScreenAspectClassifier",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Pure aspect-ratio bucketing (Square, Wide, Tall) and symmetric Cover-scaling UV calculation."
-	},
-	{
-		"title": "VectorMapCanvas",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Lightweight MaskableGraphic vector canvas for 2D orbital and schematic maps clipped inside a RectMask2D."
-	},
-	{
-		"title": "VectorMeshHelpers",
-		"page": "WorldSpace Screens · Widgets, Overlays & Vector Graphics",
-		"href": "./screens.html#screen-widgets-vectors",
-		"summary": "Shared 2D VertexHelper geometry primitives for custom gauges, vector maps, and reticles."
-	},
-	{
-		"title": "ScreenTheme , ScreenAssets & ScreenAudio",
-		"page": "WorldSpace Screens",
-		"href": "./screens.html#screen-theme-assets-audio",
+		"title": "ScreenTheme, ScreenAssets & ScreenAudio",
+		"page": "Screen Layout",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
 		"summary": ""
 	},
 	{
 		"title": "ScreenStyle (enum)",
-		"page": "WorldSpace Screens · ScreenTheme , ScreenAssets & ScreenAudio",
-		"href": "./screens.html#screen-theme-assets-audio",
-		"summary": "Backdrop presets matching vanilla Comms Terminals, Wall Consoles, and Data-Disk Setup screens."
+		"page": "Screen Layout · ScreenTheme, ScreenAssets & ScreenAudio",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
+		"summary": "Backdrop presets matching vanilla Comms Terminals and Wall Consoles."
 	},
 	{
 		"title": "ScreenVariant (enum)",
-		"page": "WorldSpace Screens · ScreenTheme , ScreenAssets & ScreenAudio",
-		"href": "./screens.html#screen-theme-assets-audio",
+		"page": "Screen Layout · ScreenTheme, ScreenAssets & ScreenAudio",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
 		"summary": "Semantic colour variants for buttons, action pads, status badges, and gauges."
 	},
 	{
 		"title": "ScreenTheme helpers & palette",
-		"page": "WorldSpace Screens · ScreenTheme , ScreenAssets & ScreenAudio",
-		"href": "./screens.html#screen-theme-assets-audio",
-		"summary": "High-contrast flat palette and ColorBlock presets for WorldSpace lighting."
+		"page": "Screen Layout · ScreenTheme, ScreenAssets & ScreenAudio",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
+		"summary": "High-contrast flat palette, monochrome LCD ink/backlight colours, and ColorBlock presets for WorldSpace lighting."
 	},
 	{
 		"title": "PaintPaletteHelper",
-		"page": "WorldSpace Screens · ScreenTheme , ScreenAssets & ScreenAudio",
-		"href": "./screens.html#screen-theme-assets-audio",
-		"summary": "Resolves Stationeers vanilla paint swatches ( ColorType 0..11) plus Metallic Paints DLC swatches for colour pickers and…"
+		"page": "Screen Layout · ScreenTheme, ScreenAssets & ScreenAudio",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
+		"summary": "Resolves Stationeers vanilla paint swatches (ColorType 0..11) plus Metallic Paints DLC swatches for colour pickers and…"
 	},
 	{
 		"title": "ScreenAssets",
-		"page": "WorldSpace Screens · ScreenTheme , ScreenAssets & ScreenAudio",
-		"href": "./screens.html#screen-theme-assets-audio",
+		"page": "Screen Layout · ScreenTheme, ScreenAssets & ScreenAudio",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
 		"summary": "Lazy-loaded procedural flat sprites, icons, and shared PBR transparent matte LCD material (headless-safe; call Reset()…"
 	},
 	{
 		"title": "ScreenAudio",
-		"page": "WorldSpace Screens · ScreenTheme , ScreenAssets & ScreenAudio",
-		"href": "./screens.html#screen-theme-assets-audio",
+		"page": "Screen Layout · ScreenTheme, ScreenAssets & ScreenAudio",
+		"href": "./screens-layout.html#screen-theme-assets-audio",
 		"summary": "Plays 3D positional, atmosphere-attenuated vanilla UI clicks and focus ticks from in-world devices. No-op on headless…"
+	},
+	{
+		"title": "ScreenButtonBuilder",
+		"page": "Screen Inputs",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Crosshair-friendly terminal buttons, Wall Console action pads, ON/OFF toggles, Comms-style tab bars, and square icon…"
+	},
+	{
+		"title": "Create / SetLabel / SetVariant",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Flat terminal button; updates label or ScreenVariant in-place."
+	},
+	{
+		"title": "CreateActionPad / SetActionPadState",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Large Wall Console button. Pass subtitle for a two-line card (Label / Value) or height <= 0 to fill the face."
+	},
+	{
+		"title": "CreateToggle / SetToggleState",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Toggle row with ON / OFF pill badge. SetToggleState updates silently without firing onChanged (safe for network sync)."
+	},
+	{
+		"title": "CreateTabBar / CreateTab / SetTabActive",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Comms-style tab strip: 2 px steel underline when inactive, solid steel block when active."
+	},
+	{
+		"title": "CreateIconButton / SetIcon",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Square icon button for settings gears, clear crosses, home buttons, or step-scroll controls."
+	},
+	{
+		"title": "CreateCompactButton / SetSegmentedActive",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle."
+	},
+	{
+		"title": "CreateCheckbox",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Compact inline checkbox (sunken square tick-box with UiAssets.Checkmark beside a label) for WorldSpace terminal…"
+	},
+	{
+		"title": "ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"page": "Screen Inputs",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "WorldSpace dropdowns (pre-wired with MyGraphicsRaycaster), colour swatch strips, and text fields that either open…"
+	},
+	{
+		"title": "PreferInlineInput",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "Process-wide preference (stored in AppDomain.CurrentDomain) selecting inline typing vs TextPromptModal for CreatePrompt…"
+	},
+	{
+		"title": "CreateDropdown / DismissOpenDropdownsUnder",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "WorldSpace TMP_Dropdown pre-attached with MyGraphicsRaycaster for 3D crosshair clicks; DismissOpenDropdownsUnder closes…"
+	},
+	{
+		"title": "CreatePrompt",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "Prompt button supporting single-line, multi-line, and Markdown. height == 0 uses 34 px (single) or 104 px (multi); < 0…"
+	},
+	{
+		"title": "SetPromptValue / GetPromptValue",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "Reads or silently updates stored value without firing onSubmitted."
+	},
+	{
+		"title": "CreateInlineInput",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "Direct 3D text input. unlockCursorWhenFocused: false for stationary Consoles (free-look blurs on look-away), true for…"
+	},
+	{
+		"title": "CreateColorSwatchStrip / SetColorSwatchSelected",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "Horizontal row of clickable colour swatches; returns outer border images for external selection updates."
+	},
+	{
+		"title": "CreateInlineRename",
+		"page": "Screen Inputs · ScreenInputBuilder, ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inputs",
+		"summary": "Read-only title label paired with a RENAME / SAVE toggle that swaps in place into a ScreenInlineInput."
+	},
+	{
+		"title": "ScreenInlineRename",
+		"page": "Screen Inputs",
+		"href": "./screens-inputs.html#screen-inline-rename",
+		"summary": "Manages a WorldSpace title label (Label) and toggle button (Button) that swap in place into a ScreenInlineInput (Input)…"
+	},
+	{
+		"title": "ScreenInlineInput & ScreenInlineTextOps",
+		"page": "Screen Inputs",
+		"href": "./screens-inputs.html#screen-inline-input",
+		"summary": ""
+	},
+	{
+		"title": "ScreenInlineInput options",
+		"page": "Screen Inputs · ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inline-input",
+		"summary": "Configures single/multi-line/Markdown mode, custom 1:1 TMP syntax highlighting, cursor locking, Escape commit/revert…"
+	},
+	{
+		"title": "ScreenInlineInput state & callbacks",
+		"page": "Screen Inputs · ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inline-input",
+		"summary": "Inspects live value, focus, undo/redo availability, vertical scroll offset, and caret line index (for syncing external…"
+	},
+	{
+		"title": "ScreenInlineInput methods",
+		"page": "Screen Inputs · ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inline-input",
+		"summary": "Programmatic text, font-size, scroll, line-jump, undo/redo, clipboard, comment-toggling, and focus control. Supports…"
+	},
+	{
+		"title": "ScreenInlineTextOps",
+		"page": "Screen Inputs · ScreenInlineInput & ScreenInlineTextOps",
+		"href": "./screens-inputs.html#screen-inline-input",
+		"summary": "Text-navigation and input-sanitisation utilities backing ScreenInlineInput (strips control chars, normalises line…"
+	},
+	{
+		"title": "InlineTextEditorState",
+		"page": "Screen Inputs",
+		"href": "./screens-inputs.html#inline-text-editor-state",
+		"summary": "Pure C# single-line inline text editing state machine (caret position, select-all, key-repeat timing via…"
+	},
+	{
+		"title": "Widgets, Overlays & Vector Graphics",
+		"page": "Screen Inputs",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": ""
+	},
+	{
+		"title": "ScreenArcGauge",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "220-degree semicircular vector arc gauge with outer scale ticks for WorldSpace console screens."
+	},
+	{
+		"title": "ScreenTabBar",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Compact horizontal tab strip highlighting the active tab with ScreenVariant.Light and toggling bound panels…"
+	},
+	{
+		"title": "ScreenMenuBar & ScreenMenuItem",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Workstation dropdown menu bar (File, Edit, View, etc.) for 3D WorldSpace terminal screens, with shortcut hints…"
+	},
+	{
+		"title": "ScreenBootOverlay",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Plays a staggered monochrome BIOS/POST self-test overlay on cold boot before revealing the live interface."
+	},
+	{
+		"title": "ScreenKioskIdleView",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Accent-badged kiosk idle view with animated dual pulse rings, optional timeout bar, and responsive 1×1 / 2×1 / 1×2…"
+	},
+	{
+		"title": "ScreenAspectLayout & ScreenAspectClassifier",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Pure, engine-independent aspect-ratio bucketing (1×1, 2×1, 1×2) and symmetric Cover-scaling UV helper."
+	},
+	{
+		"title": "VectorMapCanvas",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Lightweight MaskableGraphic vector canvas for 2D orbital and schematic maps that clips cleanly inside a RectMask2D."
+	},
+	{
+		"title": "VectorMeshHelpers",
+		"page": "Screen Inputs · Widgets, Overlays & Vector Graphics",
+		"href": "./screens-inputs.html#screen-widgets-vectors",
+		"summary": "Shared 2D VertexHelper geometry primitives backing custom gauges, vector maps, and reticles."
+	},
+	{
+		"title": "DeviceScreenHost , ScreenSurfacePose & DeviceScreenInputHooks",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#device-screen-host",
+		"summary": "Mounts a flush WorldSpace UIKit screen onto any device or structure's display surface (printer monitor, appliance…"
+	},
+	{
+		"title": "CircuitboardScreenHost",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#circuitboard-screen-host",
+		"summary": "Reusable WorldSpace Console Circuitboard base behaviour managing dual live/config ScreenBuilder.Mount viewports…"
+	},
+	{
+		"title": "SuppressedScreenState",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#suppressed-screen-state",
+		"summary": "Reversibly captures and hides vanilla root Graphic.enabled, child CanvasGroup properties, and descendant 3D…"
+	},
+	{
+		"title": "TabletScreenHost",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Hosts interactive UIKit screens inside handheld Tablet cartridges without breaking serialised vanilla cartridge…"
+	},
+	{
+		"title": "CreateScreen",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Tablet-proportioned WorldSpace UIKit screen with matte LCD glass overlay."
+	},
+	{
+		"title": "SoftHideChildren",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Hides cloned vanilla cartridge child UI via CanvasGroup without destroying GameObjects."
+	},
+	{
+		"title": "ResolveCanvas / ConfigureCanvasSharpness",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Locates a handheld/Tablet WorldSpace Canvas, enables TexCoord1, and raises dynamicPixelsPerUnit for sharp handheld TMP…"
+	},
+	{
+		"title": "SetFreeCursorRaycasterEnabled",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Toggles a plain GraphicRaycaster on any handheld WorldSpace screen (leaving MyGraphicsRaycaster untouched), sets canvas…"
+	},
+	{
+		"title": "SetRaycasterEnabled",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Toggles a GraphicRaycaster on the Tablet canvas for Alt-click pointer interaction, binding worldCamera to the active…"
+	},
+	{
+		"title": "SetCrosshairHidden",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Hides and restores the HUD centre-dot crosshair while zoomed into a Tablet."
+	},
+	{
+		"title": "VisorOverlayHost",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#visor-overlay-host",
+		"summary": "3D first-person WorldSpace overlay mounted inside Stationeers' helmet overlay hierarchy. Manages non-raycasted Canvas…"
+	},
+	{
+		"title": "TryCreate",
+		"page": "Screen Hosts · VisorOverlayHost",
+		"href": "./screens-hosts.html#visor-overlay-host",
+		"summary": "Creates a visor overlay host, or returns null on headless builds or before the helmet overlay is available."
+	},
+	{
+		"title": "Handles & tuning",
+		"page": "Screen Hosts · VisorOverlayHost",
+		"href": "./screens-hosts.html#visor-overlay-host",
+		"summary": "Attach UI children to CanvasRect and tune rotational lag via the inertia properties."
+	},
+	{
+		"title": "Lifecycle methods",
+		"page": "Screen Hosts · VisorOverlayHost",
+		"href": "./screens-hosts.html#visor-overlay-host",
+		"summary": "Call ApplyLayer() after adding UI children so they render on the helmet overlay layer, and call…"
+	},
+	{
+		"title": "MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Helpers for dark-ink-on-backlit-LCD WorldSpace displays mounted directly onto a device's coloured LCD mesh face…"
+	},
+	{
+		"title": "HandheldInspectIk",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#handheld-inspect-ik",
+		"summary": "Analytical 2-bone humanoid arm and head-nod IK solver for raising handheld devices (such as Tablets) into view in…"
+	},
+	{
+		"title": "Apply",
+		"page": "Screen Hosts · HandheldInspectIk",
+		"href": "./screens-hosts.html#handheld-inspect-ik",
+		"summary": "Call from a late LateUpdate (e.g. [DefaultExecutionOrder(10000)]) after Animator, Human.LateUpdate, and…"
+	},
+	{
+		"title": "Default constants",
+		"page": "Screen Hosts · HandheldInspectIk",
+		"href": "./screens-hosts.html#handheld-inspect-ik",
+		"summary": "Defaults for first-person legibility and third-person posture."
+	},
+	{
+		"title": "FindRenderingCamera / BindWorldCamera",
+		"page": "Screen Hosts · HandheldInspectIk",
+		"href": "./screens-hosts.html#handheld-inspect-ik",
+		"summary": "Finds the highest-depth active screen camera rendering layer (such as first-person ForegroundCamera) and binds…"
+	},
+	{
+		"title": "HandheldInspectState",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#handheld-inspect-state",
+		"summary": "Higher-level handheld inspect-zoom state tracker wrapping HandheldInspectIk and TabletScreenHost.SetCrosshairHidden…"
+	},
+	{
+		"title": "ScreenLodBridge",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#screen-lod-bridge",
+		"summary": "Zero-dependency reflection bridge to InteractiveScreenLod's ScreenLodApi (ProfileConsole = 0, ProfileSmallDevice = 1…"
 	}
 ];

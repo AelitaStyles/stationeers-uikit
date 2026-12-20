@@ -63,7 +63,9 @@ public sealed class ScreenInlineRename {
 	public void Begin() {
 		if (_editing || _input == null) return;
 		_editing = true;
-		_label?.gameObject.SetActive(false);
+		if (_label != null) {
+			_label.gameObject.SetActive(false);
+		}
 		_input.gameObject.SetActive(true);
 		_input.SetValue(_currentText, notify: false);
 		_input.Focus(selectAllOnFocus: true);
@@ -75,9 +77,13 @@ public sealed class ScreenInlineRename {
 	/// <summary>Exits inline rename mode without committing and releases keyboard focus.</summary>
 	public void Cancel() {
 		_editing = false;
-		_input?.Blur();
-		_input?.gameObject.SetActive(false);
-		_label?.gameObject.SetActive(true);
+		if (_input != null) {
+			_input.Blur();
+			_input.gameObject.SetActive(false);
+		}
+		if (_label != null) {
+			_label.gameObject.SetActive(true);
+		}
 		if (_button != null) {
 			ScreenButtonBuilder.SetLabel(_button, "RENAME");
 		}

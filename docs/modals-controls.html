@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Modals &amp; Controls | Stationeers UI Kit</title>
-	<meta name="description" content="API reference for screen-space gameplay modals, controls, components, theme, procedural sprites, and pixel drawing in Stationeers UI Kit.">
+	<meta name="description" content="API reference for screen-space gameplay modals, control builders, and UI components in Stationeers UI Kit.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -18,7 +18,10 @@
 				<ul>
 					<li><a href="./index.html">Overview</a></li>
 					<li><a href="./modals-controls.html" aria-current="page">Modals &amp; Controls</a></li>
-					<li><a href="./screens.html">WorldSpace Screens</a></li>
+					<li><a href="./core.html">Core &amp; Graphics</a></li>
+					<li><a href="./screens-layout.html">Screen Layout</a></li>
+					<li><a href="./screens-inputs.html">Screen Inputs</a></li>
+					<li><a href="./screens-hosts.html">Screen Hosts</a></li>
 				</ul>
 			</nav>
 		</div>
@@ -33,6 +36,7 @@
 					<ul>
 						<li><a href="#modal-window-base"><code>ModalWindowBase</code></a></li>
 						<li><a href="#singleton-modal-host"><code>SingletonModalHost&lt;T&gt;</code></a></li>
+						<li><a href="#owned-unity-resource-bag"><code>OwnedUnityResourceBag</code></a></li>
 						<li><a href="#modal-builder"><code>ModalBuilder</code></a></li>
 						<li><a href="#confirm-modal"><code>ConfirmModal</code></a></li>
 						<li><a href="#text-prompt-modal"><code>TextPromptModal</code></a></li>
@@ -47,32 +51,17 @@
 					</ul>
 				</li>
 				<li><a href="#components">UI Components</a></li>
-				<li>
-					<a href="#core-theme-assets">Theme, Assets &amp; Audio</a>
-					<ul>
-						<li><a href="#ui-theme"><code>UiTheme</code></a></li>
-						<li><a href="#ui-assets-audio"><code>UiAssets</code> &amp; <code>UiAudio</code></a></li>
-					</ul>
-				</li>
-				<li><a href="#core-primitives"><code>UiPrimitives</code> &amp; <code>UiTextFormatter</code></a></li>
-				<li>
-					<a href="#core-graphics">Sprites &amp; Pixel Drawing</a>
-					<ul>
-						<li><a href="#procedural-sprites"><code>ProceduralSprites</code></a></li>
-						<li><a href="#procedural-icon-canvas"><code>ProceduralIconCanvas</code></a></li>
-						<li><a href="#pixel-drawing"><code>PixelDrawing</code></a></li>
-					</ul>
-				</li>
 			</ul>
 		</aside>
 
 		<div class="page-content">
 			<section class="page-intro">
-				<h1>2D Modals, Controls &amp; Core Utilities</h1>
+				<h1>2D Modals &amp; Controls</h1>
 				<p class="lead">
-					Screen-space gameplay modals (<code>src/Controls/</code>), UI behaviour components
-					(<code>src/Components/</code>), and core palette, procedural sprite, typography, audio, and
-					pixel-drawing utilities (<code>src/Core/</code>) in <code>Stationeers.UiKit</code>.
+					Screen-space gameplay modals (<code>src/Controls/</code>) and behaviour components
+					(<code>src/Components/</code>) in <code>Stationeers.UiKit</code>. See
+					<a href="./core.html">Core &amp; Graphics</a> for theme palettes, procedural sprites,
+					and pixel drawing.
 				</p>
 			</section>
 
@@ -81,10 +70,10 @@
 
 				<h3 id="modal-window-base"><code>ModalWindowBase</code> <span class="sym-kind">abstract MonoBehaviour, IModal</span></h3>
 				<p>
-					Base class for UI Kit modals. Registers with <code>MouseModeController</code> (keeping the cursor
-					unlocked), claims <code>KeyInputState.Typing</code> in <code>KeyManager</code>, disables
-					<code>InventoryManager.EnablePlayerKeys</code> while open, maintains an open-modal stack, and
-					dispatches Cancel (Escape) and Submit (Enter) on key release.
+					Base class for UIKit modals. Registers with <code>MouseModeController</code> (cursor unlock),
+					claims <code>KeyInputState.Typing</code> in <code>KeyManager</code>, disables
+					<code>InventoryManager.EnablePlayerKeys</code> while open, tracks an open-modal stack, and
+					dispatches Cancel (Escape) and Submit (Enter) on key-up.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-modalwindowbase" class="table-wrapper">
 					<table>
@@ -100,17 +89,17 @@
 							<tr>
 								<td data-label="Member"><code>UnlockCursor</code></td>
 								<td data-label="Signature"><code>public virtual bool UnlockCursor =&gt; true</code></td>
-								<td data-label="Description">Implements <code>IModal.UnlockCursor</code>. Override to <code>false</code> for keyboard-only overlays that keep camera free-look active.</td>
+								<td data-label="Description"><code>IModal.UnlockCursor</code>. Override to <code>false</code> for keyboard-only overlays that keep camera free-look active.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>InputStateKey</code></td>
 								<td data-label="Signature"><code>protected abstract string InputStateKey { get; }</code></td>
-								<td data-label="Description">Unique key passed to <code>KeyManager.SetInputState</code> while this modal holds typing focus.</td>
+								<td data-label="Description">Unique key passed to <code>KeyManager.SetInputState</code> while open.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CanCloseOnEscape</code></td>
 								<td data-label="Signature"><code>protected virtual bool CanCloseOnEscape =&gt; true</code></td>
-								<td data-label="Description">Controls whether releasing the Cancel key triggers <code>OnEscapePressed()</code>.</td>
+								<td data-label="Description">Whether releasing Cancel triggers <code>OnEscapePressed()</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>IsModalInputAcquired</code></td>
@@ -120,42 +109,42 @@
 							<tr>
 								<td data-label="Member"><code>IsTopModal</code></td>
 								<td data-label="Signature"><code>protected bool IsTopModal { get; }</code></td>
-								<td data-label="Description"><code>true</code> when this modal sits at the top of the open UIKit modal stack.</td>
+								<td data-label="Description"><code>true</code> when topmost on the UIKit modal stack.</td>
 							</tr>
 							<tr>
-								<td data-label="Member"><code>IsAnyModalOrCursorActive</code></td>
-								<td data-label="Signature"><code>public static bool IsAnyModalOrCursorActive()</code></td>
-								<td data-label="Description">Returns <code>true</code> if any UIKit modal, vanilla modal/window, or non-Alt unlocked cursor is active.</td>
+								<td data-label="Member"><code>IsAnyModalOpen</code> / <code>IsAnyModalOrCursorActive</code></td>
+								<td data-label="Signature"><code>public static bool IsAnyModalOpen { get; }</code><br><code>public static bool IsAnyModalOrCursorActive()</code></td>
+								<td data-label="Description">Whether any UIKit modal is open; <code>IsAnyModalOrCursorActive()</code> also checks vanilla modals/windows and non-Alt unlocked cursors.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>AcquireModalInput</code></td>
 								<td data-label="Signature"><code>protected void AcquireModalInput()</code></td>
-								<td data-label="Description">Unlocks cursor, claims typing input, disables player hotkeys, and pushes onto the modal stack. Call when showing your modal.</td>
+								<td data-label="Description">Unlocks cursor, claims typing input, disables player hotkeys, and pushes onto the modal stack. Call on show.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>ReleaseModalInput</code></td>
 								<td data-label="Signature"><code>protected void ReleaseModalInput()</code></td>
-								<td data-label="Description">Restores cursor lock, releases typing input, and pops from the modal stack. Call when hiding your modal.</td>
+								<td data-label="Description">Restores cursor lock, releases typing input, and pops from the modal stack. Call on hide.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>OnEscapePressed</code></td>
 								<td data-label="Signature"><code>protected abstract void OnEscapePressed()</code></td>
-								<td data-label="Description">Invoked in <code>LateUpdate</code> when Cancel is released while topmost and <code>CanCloseOnEscape</code> is <code>true</code>.</td>
+								<td data-label="Description">Called in <code>LateUpdate</code> on Cancel key-up when topmost and <code>CanCloseOnEscape</code> is <code>true</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>OnSubmitPressed</code></td>
 								<td data-label="Signature"><code>protected virtual void OnSubmitPressed()</code></td>
-								<td data-label="Description">Invoked on Return / KeypadEnter release when topmost, no dropdown/higher vanilla modal is open, and no multi-line input is focused.</td>
+								<td data-label="Description">Called on Return / KeypadEnter key-up when topmost, no dropdown or higher vanilla modal is open, and no multi-line input is focused.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>OnSceneUnloaded</code></td>
 								<td data-label="Signature"><code>protected virtual void OnSceneUnloaded()</code></td>
-								<td data-label="Description">Called if a Unity scene unloads while open (e.g. disconnect or returning to main menu). Defaults to <code>OnEscapePressed()</code>.</td>
+								<td data-label="Description">Called if a scene unloads while open (disconnect or main menu). Defaults to <code>OnEscapePressed()</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>HasModalInput</code> / <code>CloseModal</code> / <code>ShutdownStaticHooks</code></td>
 								<td data-label="Signature"><code>public bool HasModalInput { get; }</code><br><code>public virtual void CloseModal()</code><br><code>public static void ShutdownStaticHooks()</code></td>
-								<td data-label="Description">Public open-state query, overridable close hook used by <code>SingletonModalHost&lt;T&gt;</code>, and static event teardown for plugin unload.</td>
+								<td data-label="Description">Open-state query, overridable close hook for <code>SingletonModalHost&lt;T&gt;</code>, and static event teardown on plugin unload.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -163,8 +152,8 @@
 
 				<h3 id="singleton-modal-host"><code>SingletonModalHost&lt;T&gt;</code> <span class="sym-kind">sealed class</span></h3>
 				<p>
-					Manages lazy <code>DontDestroyOnLoad</code> singleton creation, headless gating, open-state checks,
-					and world-clear / shutdown teardown for any <code>ModalWindowBase</code> subclass.
+					Lazy <code>DontDestroyOnLoad</code> singleton host with headless gating, open-state checks,
+					and world-clear/shutdown teardown for <code>ModalWindowBase</code> subclasses.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-singletonmodalhost" class="table-wrapper">
 					<table>
@@ -180,22 +169,58 @@
 							<tr>
 								<td data-label="Member"><code>SingletonModalHost</code></td>
 								<td data-label="Signature"><code>public SingletonModalHost(string hostObjectName)</code></td>
-								<td data-label="Description">Creates a singleton host using <code>hostObjectName</code> for the lazy <code>DontDestroyOnLoad</code> GameObject.</td>
+								<td data-label="Description">Host using <code>hostObjectName</code> for the lazy <code>DontDestroyOnLoad</code> GameObject.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Current</code> / <code>IsOpen</code></td>
 								<td data-label="Signature"><code>public T Current { get; }</code><br><code>public bool IsOpen { get; }</code></td>
-								<td data-label="Description">Returns the live modal instance (or <code>null</code>) and whether it currently holds modal input.</td>
+								<td data-label="Description">Live modal instance (or <code>null</code>) and whether it holds modal input.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>GetOrCreate</code></td>
 								<td data-label="Signature"><code>public T GetOrCreate()</code></td>
-								<td data-label="Description">Returns the existing modal or creates one on non-headless builds (returns <code>null</code> when headless).</td>
+								<td data-label="Description">Returns existing modal or creates one (<code>null</code> when headless).</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>NotifyDestroyed</code> / <code>Reset</code></td>
 								<td data-label="Signature"><code>public void NotifyDestroyed(T instance)</code><br><code>public void Reset()</code></td>
-								<td data-label="Description">Clears the cached reference from <code>OnDestroy()</code>, or closes and destroys the host on world unload/shutdown.</td>
+								<td data-label="Description">Clears cached reference from <code>OnDestroy()</code>, or closes and destroys the host on world unload/shutdown.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="owned-unity-resource-bag"><code>OwnedUnityResourceBag</code> <span class="sym-kind">sealed class, IDisposable</span></h3>
+				<p>
+					Tracks runtime-owned Unity objects (modal root <code>GameObject</code>s, dynamic
+					<code>Texture2D</code>s, <code>Sprite</code>s) and destroys them in reverse registration order
+					on teardown.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-ownedresourcebag" class="table-wrapper">
+					<table>
+						<caption id="tbl-ownedresourcebag">OwnedUnityResourceBag members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>OwnedUnityResourceBag</code> / <code>Count</code></td>
+								<td data-label="Signature"><code>public OwnedUnityResourceBag()</code><br><code>public int Count { get; }</code></td>
+								<td data-label="Description">Resource bag backed by <code>Object.Destroy</code>; <code>Count</code> reports tracked objects.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>Track&lt;T&gt;</code> / <code>Untrack</code></td>
+								<td data-label="Signature"><code>public T Track&lt;T&gt;(T resource) where T : Object</code><br><code>public bool Untrack(Object resource)</code></td>
+								<td data-label="Description">Registers and returns <code>resource</code> (ignoring <code>null</code> and duplicates), or stops tracking without destroying.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>DestroyAll</code> / <code>Dispose</code></td>
+								<td data-label="Signature"><code>public void DestroyAll()</code><br><code>public void Dispose()</code></td>
+								<td data-label="Description">Destroys all alive tracked objects in reverse registration order and clears the bag. Safe to call repeatedly or re-entrantly from <code>OnDestroy</code>.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -203,8 +228,8 @@
 
 				<h3 id="modal-builder"><code>ModalBuilder</code> <span class="sym-kind">static class</span></h3>
 				<p>
-					Creates centred modal panels over a dimmed scrim on a dedicated <code>ScreenSpaceOverlay</code>
-					canvas (<code>ModalCanvas</code>), plus standard headers, sections, recessed wells, and
+					Centred modal panels over a dimmed scrim on a dedicated <code>ScreenSpaceOverlay</code>
+					canvas (<code>ModalCanvas</code>), with headers, sections, recessed wells, and
 					Cancel/Confirm footers.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-modalbuilder" class="table-wrapper">
@@ -221,57 +246,57 @@
 							<tr>
 								<td data-label="Member"><code>ModalCanvas</code></td>
 								<td data-label="Signature"><code>public static Canvas ModalCanvas { get; }</code></td>
-								<td data-label="Description">Dedicated overlay <code>Canvas</code> shared by UIKit modals, or <code>null</code> before the first modal is created.</td>
+								<td data-label="Description">Dedicated overlay <code>Canvas</code> shared by UIKit modals, or <code>null</code> before first creation.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>ResolveCanvasParent</code></td>
 								<td data-label="Signature"><code>public static Transform ResolveCanvasParent()</code></td>
-								<td data-label="Description">Lazily creates and returns the transform of the dedicated UIKit overlay canvas so modals do not parent under inactive or WorldSpace canvases.</td>
+								<td data-label="Description">Lazily creates and returns the UIKit overlay canvas transform so modals never parent under inactive or WorldSpace canvases.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Create</code></td>
 								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) Create(string name, float width, float height, bool autoFitHeight = false)</code></td>
-								<td data-label="Description">Creates a dimmed backdrop (<code>root</code>, toggled to show/hide) and a framed diagonal-gradient panel with a <code>VerticalLayoutGroup</code> (<code>content</code>).</td>
+								<td data-label="Description">Dimmed backdrop (<code>root</code>, toggle to show/hide) and framed diagonal-gradient panel with <code>VerticalLayoutGroup</code> (<code>content</code>).</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateHeader</code></td>
 								<td data-label="Signature"><code>public static TextMeshProUGUI CreateHeader(Transform parent, string title)</code></td>
-								<td data-label="Description">Adds an uppercase bold modal title row.</td>
+								<td data-label="Description">Uppercase bold modal title row.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateRow</code></td>
 								<td data-label="Signature"><code>public static GameObject CreateRow(Transform parent, string name, float height, float spacing = 8f)</code></td>
-								<td data-label="Description">Creates a fixed-height horizontal layout row for buttons or inline controls.</td>
+								<td data-label="Description">Fixed-height horizontal row for buttons or inline controls.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateSectionHeader</code></td>
 								<td data-label="Signature"><code>public static TextMeshProUGUI CreateSectionHeader(Transform parent, string text)</code></td>
-								<td data-label="Description">Adds a muted uppercase section caption label.</td>
+								<td data-label="Description">Muted uppercase section caption.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateSection</code></td>
 								<td data-label="Signature"><code>public static GameObject CreateSection(Transform parent, string name, float spacing = 5f)</code></td>
-								<td data-label="Description">Creates a non-expanding vertical container for grouping related controls.</td>
+								<td data-label="Description">Non-expanding vertical container for related controls.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateFlexPane</code></td>
 								<td data-label="Signature"><code>public static GameObject CreateFlexPane(Transform parent, string name, float spacing = 8f)</code></td>
-								<td data-label="Description">Creates a flexible vertical pane that expands to fill remaining modal height.</td>
+								<td data-label="Description">Flexible vertical pane filling remaining modal height.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateRecessedBox</code></td>
 								<td data-label="Signature"><code>public static GameObject CreateRecessedBox(Transform parent, string name, float minHeight, bool flexibleHeight = false)</code></td>
-								<td data-label="Description">Creates a recessed dark well using <code>UiAssets.RecessedSurface</code>.</td>
+								<td data-label="Description">Recessed dark well using <code>UiAssets.RecessedSurface</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateOverlayLabel</code></td>
 								<td data-label="Signature"><code>public static TextMeshProUGUI CreateOverlayLabel(Transform parent, string text, float paddingX = 20f, float paddingY = 12f)</code></td>
-								<td data-label="Description">Creates a centred, non-raycasted muted status or empty-state label stretched across its parent.</td>
+								<td data-label="Description">Centred, non-raycasted muted status/empty-state label stretched across its parent.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CreateCancelConfirmFooter</code></td>
 								<td data-label="Signature"><code>public static Button CreateCancelConfirmFooter(Transform parent, Action onCancel, Action onConfirm)</code></td>
-								<td data-label="Description">Adds a standard Cancel / Confirm footer row and returns the Confirm <code>Button</code>.</td>
+								<td data-label="Description">Standard Cancel / Confirm footer row; returns the Confirm <code>Button</code>.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -279,8 +304,8 @@
 
 				<h3 id="confirm-modal"><code>ConfirmModal</code> <span class="sym-kind">sealed ModalWindowBase</span></h3>
 				<p>
-					Stackable confirmation and choice dialogue supporting 1-3 styled buttons, optional header icon,
-					optional Escape dismissal, tag inspection, and lifecycle hooks.
+					Stackable 1-3 button confirmation dialogue with optional header icon, Escape dismissal,
+					tag inspection, and lifecycle hooks.
 				</p>
 <pre><code class="language-csharp">ConfirmModal.Push(new ConfirmModal.Request {
 	Title = "RESET CONFIGURATION",
@@ -307,32 +332,32 @@
 							<tr>
 								<td data-label="Member"><code>Push</code></td>
 								<td data-label="Signature / Fields"><code>public static void Push(ConfirmModal.Request request)</code></td>
-								<td data-label="Description">Pushes a dialogue onto the confirmation stack and displays it immediately.</td>
+								<td data-label="Description">Pushes a dialogue onto the stack and shows it immediately.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>PopCurrent</code></td>
 								<td data-label="Signature / Fields"><code>public static void PopCurrent()</code></td>
-								<td data-label="Description">Closes the topmost dialogue, revealing the previous stacked request or closing the modal if empty.</td>
+								<td data-label="Description">Closes the topmost dialogue, revealing the previous one or closing the modal if empty.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CloseAll</code></td>
 								<td data-label="Signature / Fields"><code>public static void CloseAll()</code></td>
-								<td data-label="Description">Clears all stacked dialogues and invokes each request's <code>OnClosed</code> hook. Also runs on scene unload.</td>
+								<td data-label="Description">Clears all stacked dialogues and invokes each <code>OnClosed</code> hook. Also runs on scene unload.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Shutdown</code></td>
 								<td data-label="Signature / Fields"><code>public static void Shutdown()</code></td>
-								<td data-label="Description">Closes active dialogues and destroys the persistent host object on plugin unload.</td>
+								<td data-label="Description">Closes active dialogues and destroys the host on plugin unload.</td>
 							</tr>
 							<tr>
 								<td data-label="Member">State properties</td>
 								<td data-label="Signature / Fields"><code>IsOpen</code>, <code>TopTag</code>, <code>IsDispatchingCallback</code>, <code>DispatchingTag</code></td>
-								<td data-label="Description">Inspect whether a dialogue is open, its caller-defined <code>Tag</code>, or whether a button callback is mid-dispatch.</td>
+								<td data-label="Description">Inspects open state, caller <code>Tag</code>, and whether a button callback is mid-dispatch.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Request</code> fields</td>
 								<td data-label="Signature / Fields"><code>Title</code>, <code>Message</code>, <code>Button1..3Text</code>, <code>Button1..3Action</code>, <code>Button1..3Style</code>, <code>CloseOnEscape</code>, <code>OnEscape</code>, <code>HeaderIcon</code>, <code>HeaderIconColor</code>, <code>Tag</code>, <code>OnShown</code>, <code>OnClosed</code></td>
-								<td data-label="Description"><code>Title</code> defaults to <code>"CONFIRM"</code> when blank; <code>HeaderIconColor</code> defaults to white when its alpha is 0.</td>
+								<td data-label="Description"><code>Title</code> defaults to <code>"CONFIRM"</code> when blank; <code>HeaderIconColor</code> defaults to white when alpha is 0.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -340,8 +365,8 @@
 
 				<h3 id="text-prompt-modal"><code>TextPromptModal</code> <span class="sym-kind">sealed ModalWindowBase</span></h3>
 				<p>
-					Text entry dialogue supporting single-line input, multi-line input, live in-place Markdown editing
-					with a formatting toolbar, and automatic close if the owning world object is disabled or destroyed.
+					Text entry modal supporting single-line, multi-line, live in-place Markdown with a formatting
+					toolbar, and auto-close when <code>owner</code> is disabled or destroyed.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-textpromptmodal" class="table-wrapper">
 					<table>
@@ -357,12 +382,12 @@
 							<tr>
 								<td data-label="Member"><code>IsOpen</code></td>
 								<td data-label="Signature"><code>public static bool IsOpen { get; }</code></td>
-								<td data-label="Description"><code>true</code> while the prompt modal is open and holding input.</td>
+								<td data-label="Description"><code>true</code> while open and holding input.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Show</code></td>
 								<td data-label="Signature"><code>public static void Show(string title, string initialValue, Action&lt;string&gt; onConfirm, string placeholder = "Enter text...", bool multiLine = false, bool markdown = false, int characterLimit = 0, Component owner = null, TMP_InputField.ContentType contentType = TMP_InputField.ContentType.Standard, Action onCancel = null, Action&lt;string&gt; onValueChanged = null, bool selectAll = false)</code></td>
-								<td data-label="Description">Opens the prompt modal. Pass <code>owner</code> to close automatically if the owning structure or screen disappears. No-op on headless servers.</td>
+								<td data-label="Description">Opens the prompt. Pass <code>owner</code> to auto-close if the owning structure or screen disappears. No-op when headless.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Close</code></td>
@@ -372,17 +397,17 @@
 							<tr>
 								<td data-label="Member"><code>Cancel</code></td>
 								<td data-label="Signature"><code>public static void Cancel()</code></td>
-								<td data-label="Description">Closes the prompt if open and invokes any registered <code>onCancel</code> callback.</td>
+								<td data-label="Description">Closes if open and invokes <code>onCancel</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>CloseIfOwner</code></td>
 								<td data-label="Signature"><code>public static void CloseIfOwner(Component owner)</code></td>
-								<td data-label="Description">Closes the prompt only if it is currently bound to <code>owner</code>.</td>
+								<td data-label="Description">Closes only if currently bound to <code>owner</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Shutdown</code></td>
 								<td data-label="Signature"><code>public static void Shutdown()</code></td>
-								<td data-label="Description">Closes any open prompt and destroys the persistent singleton host on plugin unload.</td>
+								<td data-label="Description">Closes any open prompt and destroys the singleton host on plugin unload.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -394,8 +419,8 @@
 
 				<h3 id="button-builder"><code>ButtonBuilder</code> &amp; <code>ButtonStyle</code> <span class="sym-kind">static class</span></h3>
 				<p>
-					<code>ButtonStyle</code> variants: <code>Default</code> (dark slate), <code>Primary</code>
-					(Stationeers orange), and <code>Positive</code> (Stationeers green).
+					<code>ButtonStyle</code>: <code>Default</code> (dark slate), <code>Primary</code>
+					(Stationeers orange), <code>Positive</code> (Stationeers green).
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-buttonbuilder" class="table-wrapper">
 					<table>
@@ -411,37 +436,37 @@
 							<tr>
 								<td data-label="Method"><code>Create</code></td>
 								<td data-label="Signature"><code>public static Button Create(Transform parent, string text, Action onClick, float height = 34f, float width = -1f, bool accentBorder = false, ButtonStyle style = ButtonStyle.Default)</code></td>
-								<td data-label="Description">Creates a raised bevelled button with 2D UI audio. Pass <code>width &lt;= 0</code> to stretch flexibly across its parent row.</td>
+								<td data-label="Description">Raised bevelled button with 2D audio. Pass <code>width &lt;= 0</code> to stretch across its parent row.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateTabBar</code></td>
 								<td data-label="Signature"><code>public static GameObject CreateTabBar(Transform parent, string name = "TabBar")</code></td>
-								<td data-label="Description">Creates a horizontal pill-tab container distributing tabs evenly across its width.</td>
+								<td data-label="Description">Horizontal pill-tab container distributing tabs evenly.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateTab</code></td>
 								<td data-label="Signature"><code>public static Button CreateTab(Transform tabBar, string label, Action onClick)</code></td>
-								<td data-label="Description">Adds an inactive pill tab button inside a tab bar.</td>
+								<td data-label="Description">Adds an inactive pill tab button.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>SetTabActive</code></td>
 								<td data-label="Signature"><code>public static void SetTabActive(Button tabButton, bool active)</code></td>
-								<td data-label="Description">Updates a tab button's colour block between active orange and inactive slate.</td>
+								<td data-label="Description">Switches tab colour block between active orange and inactive slate.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateCheckbox</code></td>
 								<td data-label="Signature"><code>public static Toggle CreateCheckbox(Transform parent, string label, Action&lt;bool&gt; onChanged)</code></td>
-								<td data-label="Description">Creates a labelled checkbox toggle with vanilla checkmark sprite and toggle audio.</td>
+								<td data-label="Description">Labelled checkbox toggle with vanilla checkmark sprite and toggle audio.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateColorSwatch</code></td>
 								<td data-label="Signature"><code>public static Image CreateColorSwatch(Transform parent, Color swatchColor, Action onClick, float height = 26f, float minWidth = 24f)</code></td>
-								<td data-label="Description">Creates a colour swatch button with an inset fill and returns its highlightable outer border <code>Image</code>.</td>
+								<td data-label="Description">Colour swatch button with inset fill; returns its highlightable outer border <code>Image</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>SetLabel</code></td>
 								<td data-label="Signature"><code>public static void SetLabel(Button button, string text)</code></td>
-								<td data-label="Description">Updates the text of a button's child <code>TextMeshProUGUI</code> label if present.</td>
+								<td data-label="Description">Updates a button's child <code>TextMeshProUGUI</code> label if present.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -449,9 +474,9 @@
 
 				<h3 id="input-field-builder"><code>InputFieldBuilder</code> <span class="sym-kind">static class</span></h3>
 				<p>
-					Clones Stationeers' live <code>InputWindow.Instance._singleLineInputField</code> or
-					<code>_multiLineInputField</code> so caret rendering and <code>Ctrl+V</code> paste work. Replaces
-					the blurred root graphic with an opaque recessed well, sets <code>parseCtrlCharacters = false</code>,
+					Clones <code>InputWindow.Instance._singleLineInputField</code> or
+					<code>_multiLineInputField</code> for working carets and <code>Ctrl+V</code>. Replaces the
+					blurred root graphic with an opaque recessed well, sets <code>parseCtrlCharacters = false</code>,
 					and attaches <code>InputCaretSpacer</code>.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-inputfieldbuilder" class="table-wrapper">
@@ -468,17 +493,17 @@
 							<tr>
 								<td data-label="Method"><code>Create</code></td>
 								<td data-label="Signature"><code>public static TMP_InputField Create(Transform parent, string placeholder, int characterLimit, float height = 40f, bool multiLine = false)</code></td>
-								<td data-label="Description">Creates a single-line or multi-line input field. Throws <code>InvalidOperationException</code> if <code>InputWindow.Instance</code> is not yet available.</td>
+								<td data-label="Description">Single-line or multi-line input field. Throws <code>InvalidOperationException</code> if <code>InputWindow.Instance</code> is unavailable.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>SetPlaceholder</code></td>
 								<td data-label="Signature"><code>public static void SetPlaceholder(TMP_InputField input, string placeholder)</code></td>
-								<td data-label="Description">Updates the muted placeholder caption on an existing input field.</td>
+								<td data-label="Description">Updates the muted placeholder text on an existing input field.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>AttachSearchIcon</code></td>
 								<td data-label="Signature"><code>public static Image AttachSearchIcon(TMP_InputField input)</code></td>
-								<td data-label="Description">Attaches a monochrome magnifying-glass icon to the left edge and pads the text viewport so typed text clears it.</td>
+								<td data-label="Description">Adds a left-edge magnifying-glass icon and pads the text viewport to clear it.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -499,42 +524,42 @@
 							<tr>
 								<td data-label="Class &amp; method"><code>DropdownBuilder.Create</code></td>
 								<td data-label="Signature"><code>public static TMP_Dropdown Create(Transform parent, IReadOnlyList&lt;(string label, Sprite icon)&gt; options, Action&lt;int&gt; onChanged, float height = 34f)</code></td>
-								<td data-label="Description">Creates a soft-shadowed dropdown with optional per-option icons, scrollbar, and pointer-driven <code>DropdownItemHover</code> highlighting.</td>
+								<td data-label="Description">Soft-shadowed dropdown with optional per-option icons, scrollbar, and <code>DropdownItemHover</code> highlighting.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>DropdownBuilder.SyncCaptionIcon</code></td>
 								<td data-label="Signature"><code>public static void SyncCaptionIcon(TMP_Dropdown dropdown)</code></td>
-								<td data-label="Description">Shows or hides the caption icon to match the selected option. Call after <code>SetValueWithoutNotify</code>.</td>
+								<td data-label="Description">Syncs caption icon visibility to the selected option. Call after <code>SetValueWithoutNotify</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>SliderBuilder.Create</code></td>
 								<td data-label="Signature"><code>public static (Slider slider, TextMeshProUGUI valueLabel) Create(Transform parent, float minValue, float maxValue, float initialValue, Action&lt;float&gt; onChanged, Func&lt;float, string&gt; formatValue = null, bool wholeNumbers = false, float height = 28f, float valuePillWidth = 58f)</code></td>
-								<td data-label="Description">Creates a Settings-style horizontal slider with recessed track, orange fill bar, vertical pill handle, slider audio ticks, and live numeric readout pill.</td>
+								<td data-label="Description">Settings-style horizontal slider with recessed track, orange fill, vertical pill handle, audio ticks, and live numeric readout pill.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>ScrollAreaBuilder.Create</code></td>
 								<td data-label="Signature"><code>public static (ScrollRect scroll, RectTransform content, RectTransform viewport) Create(Transform parent, float height, bool useGrid = false, Vector2 cellSize = default, int columns = 6, bool flexibleHeight = false)</code></td>
-								<td data-label="Description">Creates a recessed vertical scroll area (<code>VerticalLayoutGroup</code> or fixed-column <code>GridLayoutGroup</code>), sunken scrollbar, and <code>ScrollEdgeCues</code> overflow fades.</td>
+								<td data-label="Description">Recessed vertical scroll area (<code>VerticalLayoutGroup</code> or fixed-column <code>GridLayoutGroup</code>), sunken scrollbar, and <code>ScrollEdgeCues</code> overflow fades.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>TileBuilder.CreateIcon</code></td>
 								<td data-label="Signature"><code>public static Button CreateIcon(Transform parent, Texture2D icon, string fallbackLabel, Action onClick)</code></td>
-								<td data-label="Description">Creates a raised tile displaying <code>icon</code> fitted inside, or an uppercase fallback label when <code>icon</code> is <code>null</code>.</td>
+								<td data-label="Description">Raised tile showing fitted <code>icon</code>, or an uppercase fallback label when <code>icon</code> is <code>null</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>TileBuilder.CreatePicture</code></td>
 								<td data-label="Signature"><code>public static (Button tile, RawImage preview) CreatePicture(Transform parent, Texture2D preview, float tileAspect, Action onClick)</code></td>
-								<td data-label="Description">Creates a rounded edge-to-edge picture preview tile masked via <code>UnityEngine.UI.Mask</code> and centre-cropped to <code>tileAspect</code>.</td>
+								<td data-label="Description">Rounded edge-to-edge picture tile masked via <code>UnityEngine.UI.Mask</code> and centre-cropped to <code>tileAspect</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>TileBuilder.ApplyCoverUvRect</code></td>
 								<td data-label="Signature"><code>public static void ApplyCoverUvRect(RawImage target, Texture texture, float containerAspect)</code></td>
-								<td data-label="Description">Computes <code>RawImage.uvRect</code> so <code>texture</code> fills a container with aspect ratio <code>containerAspect</code> without stretching.</td>
+								<td data-label="Description">Sets <code>RawImage.uvRect</code> so <code>texture</code> fills <code>containerAspect</code> without stretching.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; method"><code>TileBuilder.SetSelected</code></td>
 								<td data-label="Signature"><code>public static void SetSelected(Button tile, bool selected)</code></td>
-								<td data-label="Description">Toggles the orange 2 px selection border and updates the colour block on icon tiles.</td>
+								<td data-label="Description">Toggles the orange 2 px selection border and updates the icon tile colour block.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -558,328 +583,27 @@
 							<tr>
 								<td data-label="Component"><code>MarkdownLiveInput</code> (public)</td>
 								<td data-label="Key members"><code>bool IsEnabled</code>, <code>void ApplyFormatting()</code></td>
-								<td data-label="Purpose">Attach to a <code>TMP_InputField</code> to render in-place Markdown (headings, bullets, bold, italic, dimmed syntax tokens) via <code>UiTextFormatter.FormatMarkdownInPlace</code> while preserving 1-to-1 caret/selection offsets and skipping formatting during IME composition.</td>
+								<td data-label="Purpose">In-place Markdown rendering on a <code>TMP_InputField</code> (headings, bullets, bold, italic, dimmed syntax tokens) via <code>UiTextFormatter.FormatMarkdownInPlace</code>; preserves 1-to-1 caret/selection offsets and skips formatting during IME composition.</td>
 							</tr>
 							<tr>
 								<td data-label="Component"><code>InputCaretSpacer</code> (internal)</td>
 								<td data-label="Key members">Automatic via <code>Canvas.willRenderCanvases</code></td>
-								<td data-label="Purpose">Attached by <code>InputFieldBuilder.Create</code>. Pads <code>TMP_InputField</code>'s generated caret and selection highlight mesh quads after <code>CanvasUpdateRegistry.PerformUpdate()</code> without compounding offsets.</td>
+								<td data-label="Purpose">Attached by <code>InputFieldBuilder.Create</code>. Pads <code>TMP_InputField</code> caret and selection mesh quads after <code>CanvasUpdateRegistry.PerformUpdate()</code> without compounding offsets.</td>
 							</tr>
 							<tr>
 								<td data-label="Component"><code>ScrollEdgeCues</code> (public)</td>
 								<td data-label="Key members"><code>ScrollRect ScrollRect</code>, <code>Image TopCueImage</code>, <code>Image BottomCueImage</code></td>
-								<td data-label="Purpose">Fades top and bottom edge gradient overlays when content overflows the viewport.</td>
+								<td data-label="Purpose">Fades top/bottom edge gradients when content overflows the viewport.</td>
 							</tr>
 							<tr>
 								<td data-label="Component"><code>ScrollGutterAutoLayout</code> (internal)</td>
 								<td data-label="Key members"><code>ScrollRect Scroll</code>, <code>GameObject StepColumn</code>, <code>float CollapsedRightOffset</code>, <code>float ExpandedRightOffset</code></td>
-								<td data-label="Purpose">Collapses a <code>ScrollRect</code> viewport's right scrollbar gutter when content fits without scrolling, and toggles an optional step-button column.</td>
+								<td data-label="Purpose">Collapses a <code>ScrollRect</code> right scrollbar gutter when content fits, and toggles an optional step-button column.</td>
 							</tr>
 							<tr>
 								<td data-label="Component"><code>DropdownItemHover</code> (public)</td>
 								<td data-label="Key members"><code>Image Background</code>, <code>Color NormalColor</code>, <code>Color HoverColor</code></td>
-								<td data-label="Purpose">Drives hover tinting via <code>IPointerEnterHandler</code> / <code>IPointerExitHandler</code> on cloned <code>TMP_Dropdown</code> items (where Unity culls transparent normal colours on <code>Toggle</code>).</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</section>
-
-			<section aria-labelledby="core-theme-assets">
-				<h2 id="core-theme-assets">Core: Theme, Assets &amp; Audio</h2>
-
-				<h3 id="ui-theme"><code>UiTheme</code> <span class="sym-kind">static class</span></h3>
-				<p>
-					Vanilla Stationeers modal palette and <code>ColorBlock</code> presets. Modal panels and buttons use
-					a top-left to bottom-right diagonal gradient (80% horizontal, 20% vertical) with a 1 px rim.
-				</p>
-				<div tabindex="0" role="region" aria-labelledby="tbl-uitheme" class="table-wrapper">
-					<table>
-						<caption id="tbl-uitheme">UiTheme palette and helpers</caption>
-						<thead>
-							<tr>
-								<th scope="col">Member</th>
-								<th scope="col">Value / Signature</th>
-								<th scope="col">Usage</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Member"><code>Rgb</code> / <code>WithAlpha</code></td>
-								<td data-label="Value / Signature"><code>Rgb(byte r, byte g, byte b, float alpha = 1f)</code><br><code>WithAlpha(Color color, float alpha)</code></td>
-								<td data-label="Usage">Constructs 0-255 RGB colours or returns a colour with a replaced alpha channel.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>AccentOrange</code> / <code>AccentOrangeHover</code></td>
-								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(246 93 24)"></span><code>#F65D18</code> / <span class="swatch" style="background: rgb(255 115 41)"></span><code>#FF7329</code></td>
-								<td data-label="Usage">Primary Stationeers orange accent and hover highlight.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>PanelTopLeft</code> &rarr; <code>PanelBottomRight</code></td>
-								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(56 56 66)"></span><code>(56,56,66)</code> &rarr; <span class="swatch" style="background: rgb(35 35 42)"></span><code>(35,35,42)</code>, rim <code>(90,90,105)</code></td>
-								<td data-label="Usage">Modal window panel gradient and 1 px outer rim.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>ButtonTopLeft</code> &rarr; <code>ButtonBottomRight</code></td>
-								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(62 62 73)"></span><code>(62,62,73)</code> &rarr; <span class="swatch" style="background: rgb(34 34 40)"></span><code>(34,34,40)</code>, rim <code>(94,94,110)</code></td>
-								<td data-label="Usage">Raised buttons, dropdown triggers, and icon tiles. Also includes <code>PrimaryButton*</code> (orange) and <code>PositiveButton*</code> (green).</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>RecessedTopLeft</code> &rarr; <code>RecessedBottomRight</code></td>
-								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(38 38 45)"></span><code>(38,38,45)</code> &rarr; <span class="swatch" style="background: rgb(33 33 39)"></span><code>(33,33,39)</code></td>
-								<td data-label="Usage">Recessed scroll wells and input fields; <code>DropdownPopupFill</code> is flat <code>(23,23,28)</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>TextPrimary</code> / <code>TextMuted</code> / <code>MarkdownSyntax</code></td>
-								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(240 242 245)"></span><code>(240,242,245)</code> / <span class="swatch" style="background: rgb(166 172 184)"></span><code>(166,172,184)</code> / <span class="swatch" style="background: rgb(136 146 166)"></span><code>(136,146,166)</code></td>
-								<td data-label="Usage">Primary text, muted headings/placeholders, and live Markdown punctuation tokens.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>TextSuccess</code> / <code>TextWarning</code> / <code>TextDanger</code></td>
-								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(115 224 140)"></span><code>(115,224,140)</code> / <span class="swatch" style="background: rgb(242 166 64)"></span><code>(242,166,64)</code> / <span class="swatch" style="background: rgb(242 89 77)"></span><code>(242,89,77)</code></td>
-								<td data-label="Usage">Semantic modal validation and status text colours (positive, caution, and error states).</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>ColorBlock</code> presets &amp; builders</td>
-								<td data-label="Value / Signature"><code>RaisedControlColors</code>, <code>CheckboxColors</code>, <code>ScrollbarHandleColors</code>, <code>SliderHandleColors</code>, <code>PictureTileColors</code>, <code>TabColors(bool)</code>, <code>TileColors(bool)</code>, <code>CreateColorBlock(...)</code></td>
-								<td data-label="Usage"><code>ColorBlock</code> presets with <code>fadeDuration = 0.04f</code> and no brown-multiplying orange tints on dark sprites.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<h3 id="ui-assets-audio"><code>UiAssets</code> &amp; <code>UiAudio</code> <span class="sym-kind">static classes</span></h3>
-				<div tabindex="0" role="region" aria-labelledby="tbl-uiassets-audio" class="table-wrapper">
-					<table>
-						<caption id="tbl-uiassets-audio">UiAssets and UiAudio API</caption>
-						<thead>
-							<tr>
-								<th scope="col">Class &amp; member</th>
-								<th scope="col">Signature / Properties</th>
-								<th scope="col">Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Class &amp; member"><code>UiAssets.Font</code> / <code>ApplyFont</code></td>
-								<td data-label="Signature / Properties"><code>public static TMP_FontAsset Font =&gt; Localization.CurrentFont</code><br><code>public static void ApplyFont(TextMeshProUGUI text)</code></td>
-								<td data-label="Description">Applies Stationeers' active UI font and default SDF material (avoiding headline dilation distortion on 12-16 px text).</td>
-							</tr>
-							<tr>
-								<td data-label="Class &amp; member"><code>UiAssets</code> sprites</td>
-								<td data-label="Signature / Properties"><code>WindowShadow</code>, <code>PanelSurface</code>, <code>ButtonSurface</code>, <code>PrimaryButtonSurface</code>, <code>PositiveButtonSurface</code>, <code>RecessedSurface</code>, <code>DropdownPopupSurface</code>, <code>TabFill</code>, <code>ControlFill</code>, <code>AccentOutline</code>, <code>SelectionOutline</code>, <code>TileRim</code>, <code>RoundedMask</code>, <code>TopScrollCue</code>, <code>BottomScrollCue</code>, <code>ScrollbarTrack</code>, <code>ScrollbarHandle</code>, <code>SliderTrack</code>, <code>SliderFill</code>, <code>SliderHandle</code>, <code>SliderValuePill</code>, <code>Checkmark</code>, <code>ChevronDown</code>, <code>SearchIcon</code></td>
-								<td data-label="Description">Lazy-loaded procedural 9-sliced surfaces and UI icons (headless-safe). Call <code>EnsureLoaded()</code> to pre-warm or <code>Reset()</code> to destroy generated sprites/textures on shutdown.</td>
-							</tr>
-							<tr>
-								<td data-label="Class &amp; member"><code>UiAudio.Attach</code></td>
-								<td data-label="Signature / Properties"><code>public static void Attach(GameObject target, bool playClick = true, bool playHover = true, bool accentClick = false)</code></td>
-								<td data-label="Description">Attaches 2D non-positional hover and click feedback to a modal control. No-op on headless servers.</td>
-							</tr>
-							<tr>
-								<td data-label="Class &amp; member"><code>UiAudio</code> playback</td>
-								<td data-label="Signature / Properties"><code>PlayClick(bool medium = false)</code>, <code>PlayHover()</code>, <code>PlayToggle(bool isOn)</code>, <code>PlaySliderTick()</code></td>
-								<td data-label="Description">Triggers vanilla 2D UI sounds (<code>ClickLight</code>, <code>ClickMedium</code>, <code>HoverLight</code>, <code>SFX_UI_Checkbox</code>, <code>SFX_UI_CheckboxOff</code>, <code>SliderClick</code>).</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</section>
-
-			<section aria-labelledby="core-primitives">
-				<h2 id="core-primitives">Core: <code>UiPrimitives</code> &amp; <code>UiTextFormatter</code></h2>
-				<div tabindex="0" role="region" aria-labelledby="tbl-primitives" class="table-wrapper">
-					<table>
-						<caption id="tbl-primitives">UiPrimitives and UiTextFormatter methods</caption>
-						<thead>
-							<tr>
-								<th scope="col">Member</th>
-								<th scope="col">Signature</th>
-								<th scope="col">Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Member"><code>UiPrimitives.NoNavigation</code></td>
-								<td data-label="Signature"><code>public static readonly Navigation NoNavigation</code></td>
-								<td data-label="Description"><code>Navigation.Mode.None</code> preset preventing buttons, toggles, and scrollbars from sticking in the Selected state after clicks.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>CreateChild</code> / <code>ClearChildren</code> / <code>AddFlexSpacer</code></td>
-								<td data-label="Signature"><code>CreateChild(Transform parent, string name, params Type[] components)</code><br><code>ClearChildren(Transform parent)</code><br><code>AddFlexSpacer(Transform parent, string name = "Spacer")</code></td>
-								<td data-label="Description">Hierarchy creation, cleanup, and flexible horizontal row spacers.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>StretchFull</code> / <code>AnchorTopStretch</code></td>
-								<td data-label="Signature"><code>StretchFull(RectTransform rt)</code> / <code>(rt, paddingX, paddingY)</code> / <code>(rt, offsetMin, offsetMax)</code><br><code>AnchorTopStretch(RectTransform rt, float height = 0f)</code></td>
-								<td data-label="Description">RectTransform anchor/offset helpers used in both modals and WorldSpace screens.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>ConfigureSlicedImage</code> / <code>CreateStretchedImage</code> / <code>AddFramedSurface</code></td>
-								<td data-label="Signature"><code>ConfigureSlicedImage(Image, Sprite, Color, bool raycastTarget = true)</code><br><code>CreateStretchedImage(Transform, string, Sprite, Color, bool raycastTarget = false, bool sliced = true, bool ignoreLayout = false, Vector2? offsetMin = null, Vector2? offsetMax = null)</code><br><code>AddFramedSurface(Transform, string shadowName, string bgName, Sprite bgSprite, Vector2 shadowMin, Vector2 shadowMax, float shadowAlpha, bool ignoreLayout)</code></td>
-								<td data-label="Description">9-sliced image setup. <code>AddFramedSurface</code> places the drop shadow at sibling 0 and background at sibling 1 on an Image-less root so children render over the shadow.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>SetFixedHeight</code> / <code>SetFixedSize</code></td>
-								<td data-label="Signature"><code>SetFixedHeight(LayoutElement, float height, float? flexibleWidth = null)</code><br><code>SetFixedSize(LayoutElement, float width, float height)</code></td>
-								<td data-label="Description">Configures <code>LayoutElement</code> min/preferred/flexible dimensions.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>CreateLabel</code> / <code>CreateCenteredLabel</code></td>
-								<td data-label="Signature"><code>CreateLabel(Transform, string text, float fontSize, Color color, FontStyles style = FontStyles.Normal)</code><br><code>CreateCenteredLabel(Transform, string text, float fontSize, Color color, float paddingX = 0f, float paddingY = 0f, FontStyles style = FontStyles.Normal, float characterSpacing = 0f)</code></td>
-								<td data-label="Description">Creates <code>TextMeshProUGUI</code> labels configured with <code>UiAssets.ApplyFont</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Member">Layout &amp; scroll helpers</td>
-								<td data-label="Signature"><code>ConfigureButton</code>, <code>ConfigureVerticalLayout</code>, <code>ConfigureHorizontalLayout</code>, <code>CreateScrollViewport</code>, <code>ConfigureVerticalScrollRect</code>, <code>CreateVerticalScrollbar</code>, <code>CreateAnchoredIcon</code></td>
-								<td data-label="Description">Wires buttons with <code>NoNavigation</code>, vertical/horizontal layout groups, and clamped scroll rects using <code>ScrollbarVisibility.AutoHide</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>UiTextFormatter.FormatMarkdown</code></td>
-								<td data-label="Signature"><code>public static string FormatMarkdown(string input)</code></td>
-								<td data-label="Description">Converts <code># Heading</code>, <code>## Subheading</code>, <code>- bullet</code>, <code>**bold**</code>, and <code>*italic*</code> into TMP rich text for read-only display, escaping raw <code>&lt;</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>UiTextFormatter.FormatMarkdownInPlace</code></td>
-								<td data-label="Signature"><code>public static string FormatMarkdownInPlace(string input)</code></td>
-								<td data-label="Description">Formats Markdown in-place while preserving a 1-to-1 visible character count so live input carets and selections stay aligned.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</section>
-
-			<section aria-labelledby="core-graphics">
-				<h2 id="core-graphics">Core: Procedural Sprites, Icons &amp; Pixel Drawing</h2>
-
-				<h3 id="procedural-sprites"><code>ProceduralSprites</code> <span class="sym-kind">static class</span></h3>
-				<div tabindex="0" role="region" aria-labelledby="tbl-procsprites" class="table-wrapper">
-					<table>
-						<caption id="tbl-procsprites">ProceduralSprites generators</caption>
-						<thead>
-							<tr>
-								<th scope="col">Category</th>
-								<th scope="col">Methods</th>
-								<th scope="col">Notes</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Category">9-sliced surfaces</td>
-								<td data-label="Methods"><code>CreateRounded</code>, <code>CreateHollowBorder</code>, <code>CreateVerticalGradient</code>, <code>CreateDiagonalGradient</code>, <code>CreateRecessedSurface</code></td>
-								<td data-label="Notes">Anti-aliased rounded rectangles with configurable corner radius and border thickness.</td>
-							</tr>
-							<tr>
-								<td data-label="Category">Shadows &amp; fades</td>
-								<td data-label="Methods"><code>CreateSoftShadow(width, height, innerRadius, feather)</code><br><code>CreateVerticalFade(width, height, radius, maxAlpha, darkAtTop)</code><br><code>CreateRadialGlow(size)</code></td>
-								<td data-label="Notes">Match <code>innerRadius</code> to the panel's corner radius for feathered drop shadows.</td>
-							</tr>
-							<tr>
-								<td data-label="Category">Monochrome icons</td>
-								<td data-label="Methods"><code>CreateCheckmark</code>, <code>CreateTriangleUp</code>, <code>CreateTriangleDown</code>, <code>CreateTriangleLeft</code>, <code>CreateTriangleRight</code>, <code>CreateHome</code>, <code>CreateCross</code>, <code>CreateSearchIcon</code>, <code>CreateCircle</code>, <code>CreateCircleRing</code>, <code>CreateTrashCan</code>, <code>CreateGear</code>, <code>CreateFolder</code>, <code>CreateDocument</code>, <code>CreateArrowUp</code>, <code>CreateHistoryClock</code></td>
-								<td data-label="Notes">White-on-transparent sprites tintable via <code>Image.color</code>.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<h3 id="procedural-icon-canvas"><code>ProceduralIconCanvas</code> <span class="sym-kind">sealed class</span></h3>
-				<p>
-					Anti-aliased 2D monochrome (white-on-transparent) rasteriser for drawing runtime icons without PNG assets.
-				</p>
-<pre><code class="language-csharp">Sprite playIcon = ProceduralIconCanvas.Create("PlayIcon", 32, c =&gt; {
-	c.DrawRing(16f, 16f, radius: 12f, thickness: 2.2f);
-	c.FillCircle(16f, 16f, radius: 4f);
-});</code></pre>
-				<div tabindex="0" role="region" aria-labelledby="tbl-iconcanvas" class="table-wrapper">
-					<table>
-						<caption id="tbl-iconcanvas">ProceduralIconCanvas API</caption>
-						<thead>
-							<tr>
-								<th scope="col">Member</th>
-								<th scope="col">Signature</th>
-								<th scope="col">Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Member">Constructors &amp; <code>Create</code></td>
-								<td data-label="Signature"><code>ProceduralIconCanvas(int size = 32)</code> / <code>(int width, int height)</code><br><code>Create(string name, int size, Action&lt;ProceduralIconCanvas&gt; draw, FilterMode filterMode = FilterMode.Bilinear)</code><br><code>Create(string name, int width, int height, Action&lt;ProceduralIconCanvas&gt; draw, bool trimWhitespace = false, int padPixels = 1, FilterMode filterMode = FilterMode.Bilinear)</code></td>
-								<td data-label="Description">Allocates a canvas, or creates, draws, and converts to a <code>Sprite</code> in one call.</td>
-							</tr>
-							<tr>
-								<td data-label="Member">Drawing primitives</td>
-								<td data-label="Signature"><code>Blend(x, y, alpha)</code>, <code>FillCircle(cx, cy, r)</code>, <code>ClearCircle(cx, cy, r)</code>, <code>ClearSegment(x0, y0, x1, y1, halfWidth)</code>, <code>DrawRing(cx, cy, r, thickness)</code>, <code>DrawSegment(x0, y0, x1, y1, halfWidth)</code>, <code>FillRect(xMin, yMin, xMax, yMax)</code>, <code>DrawRectOutline(xMin, yMin, xMax, yMax, thickness)</code></td>
-								<td data-label="Description">Max-alpha coverage drawing plus <code>ClearCircle</code> / <code>ClearSegment</code> for negative-space cutouts.</td>
-							</tr>
-							<tr>
-								<td data-label="Member">Export &amp; trimming</td>
-								<td data-label="Signature"><code>ToSprite(string name, FilterMode filterMode = FilterMode.Bilinear, bool trimWhitespace = false, int padPixels = 1)</code><br><code>static Rect ComputeTightPixelRect(Color32[] pixels, int width, int height, byte alphaThreshold = 16, int padPixels = 1)</code></td>
-								<td data-label="Description">Uploads pixels to a non-readable <code>Texture2D</code> wrapped in a <code>Sprite</code> (caller owns the returned sprite/texture).</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<h3 id="pixel-drawing"><code>PixelDrawing</code> <span class="sym-kind">static class</span></h3>
-				<p>
-					CPU-side <code>Color32[]</code> RGBA32 buffer drawing primitives for procedural textures,
-					compositing, and live map rendering.
-				</p>
-				<div tabindex="0" role="region" aria-labelledby="tbl-pixeldrawing" class="table-wrapper">
-					<table>
-						<caption id="tbl-pixeldrawing">PixelDrawing static methods</caption>
-						<thead>
-							<tr>
-								<th scope="col">Method</th>
-								<th scope="col">Signature</th>
-								<th scope="col">Description</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Method"><code>Fill</code></td>
-								<td data-label="Signature"><code>public static void Fill(Color32[] pixels, Color color)</code></td>
-								<td data-label="Description">Fills the entire buffer with <code>color</code>, preserving its alpha channel (e.g. <code>Color.clear</code>).</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>FillRect</code></td>
-								<td data-label="Signature"><code>public static void FillRect(Color32[] pixels, int width, int height, int x, int y, int rectWidth, int rectHeight, Color color)</code></td>
-								<td data-label="Description">Fills a clamped axis-aligned rectangle.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>DrawGrid</code></td>
-								<td data-label="Signature"><code>public static void DrawGrid(Color32[] pixels, int width, int height, int originX, int originY, int step, Color color)</code></td>
-								<td data-label="Description">Draws an evenly spaced 1 px background grid aligned to <code>(originX, originY)</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>DrawDisc</code></td>
-								<td data-label="Signature"><code>public static void DrawDisc(Color32[] pixels, int width, int height, float centerX, float centerY, float radius, Color color)</code></td>
-								<td data-label="Description">Draws an anti-aliased filled circle.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>EraseDisc</code></td>
-								<td data-label="Signature"><code>public static void EraseDisc(Color32[] pixels, int width, int height, float centerX, float centerY, float radius)</code></td>
-								<td data-label="Description">Punches an anti-aliased transparent circular hole so the underlying UI surface shows through.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>DrawThickLine</code></td>
-								<td data-label="Signature"><code>public static void DrawThickLine(Color32[] pixels, int width, int height, Vector2 start, Vector2 end, float radius, Color color)</code></td>
-								<td data-label="Description">Draws an anti-aliased round-capped line segment.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>BlendPixel</code></td>
-								<td data-label="Signature"><code>public static void BlendPixel(Color32[] pixels, int index, Color color, float alpha)</code></td>
-								<td data-label="Description">Porter-Duff source-over alpha blend preserving transparency when the destination pixel is not opaque.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>RotateSquare90CW</code></td>
-								<td data-label="Signature"><code>public static Color32[] RotateSquare90CW(Color32[] source, int size)</code></td>
-								<td data-label="Description">Rotates a square bottom-up RGBA32 buffer 90&deg; clockwise.</td>
-							</tr>
-							<tr>
-								<td data-label="Method"><code>DrawRectOutline</code></td>
-								<td data-label="Signature"><code>public static void DrawRectOutline(Color32[] pixels, int w, int h, int x, int y, int rw, int rh, Color color, int thickness = 1)</code></td>
-								<td data-label="Description">Draws a hollow rectangle outline of <code>thickness</code> pixels inside the specified bounds.</td>
+								<td data-label="Purpose">Pointer-driven hover tinting (<code>IPointerEnterHandler</code> / <code>IPointerExitHandler</code>) on cloned <code>TMP_Dropdown</code> items, where Unity culls transparent <code>Toggle</code> normal colours.</td>
 							</tr>
 						</tbody>
 					</table>

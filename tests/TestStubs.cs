@@ -35,7 +35,7 @@ public struct Color : IEquatable<Color> {
 	);
 
 	public bool Equals(Color other) =>
-		r.Equals(other.r) && g.Equals(other.g) && b.Equals(other.b) && a.Equals(other.a);
+		r.CompareTo(other.r) == 0 && g.CompareTo(other.g) == 0 && b.CompareTo(other.b) == 0 && a.CompareTo(other.a) == 0;
 
 	public override bool Equals(object obj) => obj is Color other && Equals(other);
 	public override int GetHashCode() => HashCode.Combine(r, g, b, a);
@@ -89,18 +89,22 @@ public struct Vector2 : IEquatable<Vector2> {
 	public static Vector2 operator *(Vector2 a, float d) => new(a.x * d, a.y * d);
 	public static Vector2 operator *(float d, Vector2 a) => new(a.x * d, a.y * d);
 
-	public bool Equals(Vector2 other) => x.Equals(other.x) && y.Equals(other.y);
+	public bool Equals(Vector2 other) => x.CompareTo(other.x) == 0 && y.CompareTo(other.y) == 0;
 	public override bool Equals(object obj) => obj is Vector2 other && Equals(other);
 	public override int GetHashCode() => HashCode.Combine(x, y);
 	public override string ToString() => $"({x:F3}, {y:F3})";
 }
 
 public static class Mathf {
-	public static int Clamp(int value, int min, int max) =>
-		value < min ? min : (value > max ? max : value);
+	public static int Clamp(int value, int min, int max) {
+		if (value < min) return min;
+		return value > max ? max : value;
+	}
 
-	public static float Clamp01(float value) =>
-		value < 0f ? 0f : (value > 1f ? 1f : value);
+	public static float Clamp01(float value) {
+		if (value < 0f) return 0f;
+		return value > 1f ? 1f : value;
+	}
 
 	public static int Max(int a, int b) => a > b ? a : b;
 	public static float Max(float a, float b) => a > b ? a : b;
@@ -117,4 +121,32 @@ public static class ColorUtility {
 		Color32 c = color;
 		return $"{c.r:X2}{c.g:X2}{c.b:X2}";
 	}
+}
+
+public class Object {
+	public string name { get; set; }
+	public bool IsDestroyed { get; set; }
+
+	public static void Destroy(Object obj) {
+		if (!ReferenceEquals(obj, null)) {
+			obj.IsDestroyed = true;
+		}
+	}
+
+	private static bool IsNullOrDestroyed(Object obj) => ReferenceEquals(obj, null) || obj.IsDestroyed;
+
+#pragma warning disable S3875 // UnityEngine.Object intentionally overloads == for destroyed-object fake-null checks.
+	public static bool operator ==(Object left, Object right) {
+#pragma warning restore S3875
+		bool leftNull = IsNullOrDestroyed(left);
+		bool rightNull = IsNullOrDestroyed(right);
+		if (leftNull && rightNull) return true;
+		if (leftNull || rightNull) return false;
+		return ReferenceEquals(left, right);
+	}
+
+	public static bool operator !=(Object left, Object right) => !(left == right);
+
+	public override bool Equals(object obj) => obj is Object other && this == other;
+	public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
 }

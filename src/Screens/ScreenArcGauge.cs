@@ -21,7 +21,7 @@ public sealed class ScreenArcGauge : MaskableGraphic {
 
 	/// <summary>Updates the normalised 0..1 arc fill and severity colour variant.</summary>
 	public void SetState(float fill01, ScreenVariant variant) {
-		float clamped = Mathf.Clamp01(fill01);
+		float clamped = float.IsNaN(fill01) ? 0f : Mathf.Clamp01(fill01);
 		if (Mathf.Abs(clamped - _fill) < 0.002f && variant == _variant) {
 			return;
 		}

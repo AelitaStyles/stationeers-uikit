@@ -56,29 +56,33 @@ public static class ScreenInlineTextOps {
 		if (string.IsNullOrEmpty(raw)) return string.Empty;
 
 		StringBuilder sb = new(raw.Length);
-		for (int i = 0; i < raw.Length; i++) {
-			char c = raw[i];
-			if (c == '\r') {
-				if (i + 1 < raw.Length && raw[i + 1] == '\n') {
-					i++;
-				}
-				sb.Append(allowNewlines ? '\n' : ' ');
-			} else if (c == '\n') {
-				sb.Append(allowNewlines ? '\n' : ' ');
-			} else if (c == '\t') {
-				sb.Append(allowNewlines ? "  " : " ");
-			} else if (c >= ' ' && c != '\x7f') {
-				sb.Append(c);
-			}
-
+		char newlineChar = allowNewlines ? '\n' : ' ';
+		string tabStr = allowNewlines ? "  " : " ";
+		int i = 0;
+		while (i < raw.Length) {
+			AppendSanitisedChar(sb, raw, ref i, newlineChar, tabStr);
 			if (maxLen > 0 && sb.Length >= maxLen) {
-				if (sb.Length > maxLen) {
-					sb.Length = maxLen;
-				}
+				sb.Length = maxLen;
 				break;
 			}
 		}
 
 		return sb.ToString();
+	}
+
+	private static void AppendSanitisedChar(StringBuilder sb, string raw, ref int index, char newlineChar, string tabStr) {
+		char c = raw[index++];
+		if (c == '\r') {
+			if (index < raw.Length && raw[index] == '\n') {
+				index++;
+			}
+			sb.Append(newlineChar);
+		} else if (c == '\n') {
+			sb.Append(newlineChar);
+		} else if (c == '\t') {
+			sb.Append(tabStr);
+		} else if (c >= ' ' && c != '\x7f') {
+			sb.Append(c);
+		}
 	}
 }

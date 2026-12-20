@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Screen Inputs | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for WorldSpace buttons, toggles, dropdowns, inline 3D text inputs, menu bars, widgets, overlays, and vector graphics in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./modals-controls.html">Modals &amp; Controls</a></li>
+					<li><a href="./core.html">Core &amp; Graphics</a></li>
+					<li><a href="./screens-layout.html">Screen Layout</a></li>
+					<li><a href="./screens-inputs.html" aria-current="page">Screen Inputs</a></li>
+					<li><a href="./screens-hosts.html">Screen Hosts</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#screen-buttons"><code>ScreenButtonBuilder</code></a></li>
+				<li>
+					<a href="#screen-inputs"><code>ScreenInputBuilder</code></a>
+					<ul>
+						<li><a href="#screen-inline-rename"><code>ScreenInlineRename</code></a></li>
+						<li><a href="#screen-inline-input"><code>ScreenInlineInput</code></a></li>
+						<li><a href="#inline-text-editor-state"><code>InlineTextEditorState</code></a></li>
+					</ul>
+				</li>
+				<li><a href="#screen-widgets-vectors">Widgets, Overlays &amp; Vector Graphics</a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>WorldSpace Screen Inputs &amp; Widgets</h1>
+				<p class="lead">
+					Crosshair-friendly buttons, toggles, dropdowns, direct 3D inline text editing,
+					workstation menu bars, boot/idle overlays, and vector graphics in
+					<code>src/Screens/</code> (<code>Stationeers.UiKit</code>).
+				</p>
+			</section>
+
+			<section aria-labelledby="screen-buttons">
+				<h2 id="screen-buttons"><code>ScreenButtonBuilder</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Crosshair-friendly terminal buttons, Wall Console action pads, ON/OFF toggles, Comms-style
+					tab bars, and square icon buttons, pre-wired with <code>ScreenAudio</code> and
+					<code>UiPrimitives.NoNavigation</code>.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screenbuttons" class="table-wrapper">
+					<table>
+						<caption id="tbl-screenbuttons">ScreenButtonBuilder methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>Create</code> / <code>SetLabel</code> / <code>SetVariant</code></td>
+								<td data-label="Signature"><code>Create(Transform parent, string text, Action onClick, float height = 34f, float width = -1f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetLabel(Button button, string text)</code><br><code>SetVariant(Button button, ScreenVariant variant)</code></td>
+								<td data-label="Description">Flat terminal button; updates label or <code>ScreenVariant</code> in-place.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateActionPad</code> / <code>SetActionPadState</code></td>
+								<td data-label="Signature"><code>CreateActionPad(Transform parent, string title, Action onClick, ScreenVariant variant = ScreenVariant.Light, string subtitle = null, float height = -1f, float width = -1f)</code><br><code>SetActionPadState(Button pad, ScreenVariant variant, string title = null, string subtitle = null)</code></td>
+								<td data-label="Description">Large Wall Console button. Pass <code>subtitle</code> for a two-line card (Label / <strong>Value</strong>) or <code>height &lt;= 0</code> to fill the face.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateToggle</code> / <code>SetToggleState</code></td>
+								<td data-label="Signature"><code>CreateToggle(Transform parent, string label, bool initialValue, Action&lt;bool&gt; onChanged, float height = 34f)</code><br><code>SetToggleState(Toggle toggle, bool isOn)</code></td>
+								<td data-label="Description">Toggle row with ON / OFF pill badge. <code>SetToggleState</code> updates silently without firing <code>onChanged</code> (safe for network sync).</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateTabBar</code> / <code>CreateTab</code> / <code>SetTabActive</code></td>
+								<td data-label="Signature"><code>CreateTabBar(Transform parent, string name = "TabBar", float height = 30f)</code><br><code>CreateTab(Transform tabBar, string label, Action onClick, float width = 112f)</code><br><code>SetTabActive(Button tabButton, bool active)</code></td>
+								<td data-label="Description">Comms-style tab strip: 2 px steel underline when inactive, solid steel block when active.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateIconButton</code> / <code>SetIcon</code></td>
+								<td data-label="Signature"><code>CreateIconButton(Transform parent, string name, Sprite iconSprite, Action onClick, float size = 38f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetIcon(Button iconButton, Sprite iconSprite)</code></td>
+								<td data-label="Description">Square icon button for settings gears, clear crosses, home buttons, or step-scroll controls.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCompactButton</code> / <code>SetSegmentedActive</code></td>
+								<td data-label="Signature"><code>CreateCompactButton(Transform parent, string text, Action onClick, float width = -1f, float height = 22f, float fontSize = 11f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetSegmentedActive(Button button, bool active)</code></td>
+								<td data-label="Description">Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCheckbox</code></td>
+								<td data-label="Signature"><code>CreateCheckbox(Transform parent, string label, bool initialValue, Action&lt;bool&gt; onChanged, float width = 76f, float height = 24f, float fontSize = 11f)</code></td>
+								<td data-label="Description">Compact inline checkbox (sunken square tick-box with <code>UiAssets.Checkmark</code> beside a label) for WorldSpace terminal toolbars.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="screen-inputs">
+				<h2 id="screen-inputs"><code>ScreenInputBuilder</code>, <code>ScreenInlineInput</code> &amp; <code>ScreenInlineTextOps</code></h2>
+				<p>
+					WorldSpace dropdowns (pre-wired with <code>MyGraphicsRaycaster</code>), colour swatch strips, and
+					text fields that either open <code>TextPromptModal</code> or capture keyboard typing directly on
+					the 3D screen via <code>ScreenInlineInput</code>.
+				</p>
+				<div class="callout callout-info">
+					<span class="callout-title">Modal prompt vs inline 3D typing</span>
+					<p>
+						<code>ScreenInputBuilder.CreatePrompt</code> opens <code>TextPromptModal</code> by default
+						because <code>CursorManager.ManagerUpdate()</code> only pumps raw UI while aiming at an
+						<code>IComputer</code>. Set <code>ScreenInputBuilder.PreferInlineInput = true</code> (shared
+						via <code>AppDomain.CurrentDomain</code> across UIKit mods) to switch prompt fields to
+						<code>ScreenInlineInput</code>, or call <code>CreateInlineInput</code> directly.
+					</p>
+				</div>
+
+				<div tabindex="0" role="region" aria-labelledby="tbl-screeninputs" class="table-wrapper">
+					<table>
+						<caption id="tbl-screeninputs">ScreenInputBuilder methods and properties</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>PreferInlineInput</code></td>
+								<td data-label="Signature"><code>public static bool PreferInlineInput { get; set; }</code></td>
+								<td data-label="Description">Process-wide preference (stored in <code>AppDomain.CurrentDomain</code>) selecting inline typing vs <code>TextPromptModal</code> for <code>CreatePrompt</code> fields.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateDropdown</code> / <code>DismissOpenDropdownsUnder</code></td>
+								<td data-label="Signature"><code>public static TMP_Dropdown CreateDropdown(Transform parent, IReadOnlyList&lt;string&gt; options, Action&lt;int&gt; onChanged, float height = 34f, float fontSize = 15f)</code><br><code>public static void DismissOpenDropdownsUnder(Transform root)</code></td>
+								<td data-label="Description">WorldSpace <code>TMP_Dropdown</code> pre-attached with <code>MyGraphicsRaycaster</code> for 3D crosshair clicks; <code>DismissOpenDropdownsUnder</code> closes open popups under <code>root</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreatePrompt</code></td>
+								<td data-label="Signature"><code>public static (Button promptButton, TextMeshProUGUI valueLabel) CreatePrompt(Transform parent, string promptTitle, string placeholder, string initialValue, Action&lt;string&gt; onSubmitted, float height = 0f, bool multiLine = false, bool markdown = false, Action&lt;string&gt; onValueChanged = null, bool unlockCursorWhenFocused = false, Func&lt;bool&gt; focusValidator = null)</code></td>
+								<td data-label="Description">Prompt button supporting single-line, multi-line, and Markdown. <code>height == 0</code> uses 34 px (single) or 104 px (multi); <code>&lt; 0</code> creates a flexible-height multi-line field.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>SetPromptValue</code> / <code>GetPromptValue</code></td>
+								<td data-label="Signature"><code>SetPromptValue(Button promptButton, string value)</code><br><code>GetPromptValue(Button promptButton)</code></td>
+								<td data-label="Description">Reads or silently updates stored value without firing <code>onSubmitted</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateInlineInput</code></td>
+								<td data-label="Signature"><code>public static ScreenInlineInput CreateInlineInput(Transform parent, string placeholder = "Search...", string initialValue = "", Action&lt;string&gt; onValueChanged = null, Action&lt;string&gt; onSubmitted = null, float height = 34f, float fontSize = 14f, bool unlockCursorWhenFocused = false, Func&lt;bool&gt; focusValidator = null, bool multiLine = false, bool markdown = false, bool showScrollbar = false)</code></td>
+								<td data-label="Description">Direct 3D text input. <code>unlockCursorWhenFocused: false</code> for stationary Consoles (free-look blurs on look-away), <code>true</code> for Tablets. <code>showScrollbar: true</code> attaches a vertical scrollbar for multi-line/Markdown.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateColorSwatchStrip</code> / <code>SetColorSwatchSelected</code></td>
+								<td data-label="Signature"><code>CreateColorSwatchStrip(Transform parent, IReadOnlyList&lt;Color&gt; colors, int selectedIndex, Action&lt;int&gt; onSelected, float height = 26f)</code><br><code>SetColorSwatchSelected(IReadOnlyList&lt;Image&gt; borders, int selectedIndex)</code></td>
+								<td data-label="Description">Horizontal row of clickable colour swatches; returns outer border images for external selection updates.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateInlineRename</code></td>
+								<td data-label="Signature"><code>public static ScreenInlineRename CreateInlineRename(Transform parent, Action&lt;string&gt; onCommit, string placeholder = "Name...", float titleFontSize = 15f, float inputHeight = 28f, float inputFontSize = 13f, int maxLength = 32, float buttonWidth = 68f, float buttonHeight = 26f, bool unlockCursorWhenFocused = false)</code></td>
+								<td data-label="Description">Read-only title label paired with a <code>RENAME</code> / <code>SAVE</code> toggle that swaps in place into a <code>ScreenInlineInput</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="screen-inline-rename"><code>ScreenInlineRename</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Manages a WorldSpace title label (<code>Label</code>) and toggle button (<code>Button</code>)
+					that swap in place into a <code>ScreenInlineInput</code> (<code>Input</code>) for diegetic
+					renaming without 2D modal popups. Exposes <code>IsEditing</code>, <code>IsFocused</code>,
+					<code>SetText(string)</code>, <code>Toggle()</code>, <code>Begin()</code>, and
+					<code>Cancel()</code>.
+				</p>
+
+				<h3 id="screen-inline-input"><code>ScreenInlineInput</code> <span class="sym-kind">sealed ModalWindowBase, IPointerDownHandler, IDragHandler, IScrollHandler</span> &amp; <code>ScreenInlineTextOps</code> <span class="sym-kind">public static</span></h3>
+				<div tabindex="0" role="region" aria-labelledby="tbl-inlineinput" class="table-wrapper">
+					<table>
+						<caption id="tbl-inlineinput">ScreenInlineInput and ScreenInlineTextOps members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Class &amp; member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> options</td>
+								<td data-label="Signature"><code>bool MultiLine</code>, <code>bool Markdown</code>, <code>Func&lt;string, string&gt; SyntaxHighlighter</code>, <code>bool UnlockCursorWhenFocused</code>, <code>bool SubmitOnBlur</code>, <code>bool RevertOnEscape</code> (<code>true</code>), <code>bool CaptureTabKey</code>, <code>bool UseMonospaceSpacing</code>, <code>float MaxFocusDistance</code> (3.0 m), <code>int MaxLength</code> (120), <code>Func&lt;bool&gt; FocusValidator</code>, <code>Action OnSaveShortcut</code></td>
+								<td data-label="Description">Configures single/multi-line/Markdown mode, custom 1:1 TMP syntax highlighting, cursor locking, Escape commit/revert, code-editor <code>Tab</code>/<code>Shift+Tab</code>/<code>Ctrl+/</code> handling, fixed-width <code>&lt;mspace&gt;</code> rendering, <code>Ctrl+S</code> save hook, look-away distance, and custom per-frame focus validity predicates.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> state &amp; callbacks</td>
+								<td data-label="Signature"><code>bool IsFocused</code>, <code>bool CanUndo</code>, <code>bool CanRedo</code>, <code>string Value</code>, <code>string Placeholder</code>, <code>float ScrollOffsetY</code>, <code>int CurrentLineIndex</code>, <code>Action&lt;string&gt; OnValueChanged</code>, <code>Action&lt;string&gt; OnSubmitted</code>, <code>Action&lt;float&gt; OnScrollChanged</code>, <code>Action&lt;int&gt; OnCaretLineChanged</code></td>
+								<td data-label="Description">Inspects live value, focus, undo/redo availability, vertical scroll offset, and caret line index (for syncing external line-number gutters), and subscribes to edit, submit, scroll, and caret-line events.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> methods</td>
+								<td data-label="Signature"><code>static bool IsAnyFocusedUnder(Transform root)</code>, <code>SetValue(string value, bool notify = false)</code>, <code>SetFontSize(float fontSize)</code>, <code>SetScrollNormalized(float normalizedTopToBottom)</code>, <code>JumpToLine(int oneBasedLine)</code>, <code>Undo()</code>, <code>Redo()</code>, <code>CopyToClipboard()</code>, <code>PasteFromClipboard()</code>, <code>ToggleComments()</code>, <code>ClearInteractive()</code>, <code>Focus(bool selectAllOnFocus = false)</code>, <code>Blur(bool submit = false, bool silent = false)</code></td>
+								<td data-label="Description">Programmatic text, font-size, scroll, line-jump, undo/redo, clipboard, comment-toggling, and focus control. Supports drag-selection, double-click word/all selection, active-line highlighting, and mouse-wheel scrolling even while unfocused.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>ScreenInlineTextOps</code></td>
+								<td data-label="Signature"><code>FindLineStart(string, int)</code>, <code>FindLineEnd(string, int)</code>, <code>FindPrevWordBoundary(string, int)</code>, <code>FindNextWordBoundary(string, int)</code>, <code>Sanitise(string raw, int maxLen, bool allowNewlines)</code></td>
+								<td data-label="Description">Text-navigation and input-sanitisation utilities backing <code>ScreenInlineInput</code> (strips control chars, normalises line endings/tabs, clamps length).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="inline-text-editor-state"><code>InlineTextEditorState</code> <span class="sym-kind">sealed class</span></h3>
+				<p>
+					Pure C# single-line inline text editing state machine (caret position, select-all,
+					key-repeat timing via <code>ShouldFireRepeatableKey</code>, word navigation/deletion, clipboard
+					<code>Paste</code>/<code>CutAll</code>, and blink phase) shared by WorldSpace and HUD inline inputs.
+				</p>
+			</section>
+
+			<section aria-labelledby="screen-widgets-vectors">
+				<h2 id="screen-widgets-vectors">Widgets, Overlays &amp; Vector Graphics</h2>
+				<div tabindex="0" role="region" aria-labelledby="tbl-screenwidgets" class="table-wrapper">
+					<table>
+						<caption id="tbl-screenwidgets">WorldSpace widgets, aspect helpers, and vector graphics</caption>
+						<thead>
+							<tr>
+								<th scope="col">Type</th>
+								<th scope="col">Key Members</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Type"><code>ScreenArcGauge</code></td>
+								<td data-label="Key Members"><code>SetState(float fill01, ScreenVariant variant)</code>, <code>ComputeGeometry(Rect, out Vector2, out float, out float)</code></td>
+								<td data-label="Description">220-degree semicircular vector arc gauge with outer scale ticks for WorldSpace console screens.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenTabBar</code></td>
+								<td data-label="Key Members"><code>Create(...)</code>, <code>BindPanels(params GameObject[])</code>, <code>Select(int index, bool notify = true)</code>, <code>SelectedIndex</code>, <code>Count</code></td>
+								<td data-label="Description">Compact horizontal tab strip highlighting the active tab with <code>ScreenVariant.Light</code> and toggling bound panels automatically.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenMenuBar</code> &amp; <code>ScreenMenuItem</code></td>
+								<td data-label="Key Members"><code>ScreenMenuBar.Create(Transform barRow, RectTransform overlayHost)</code>, <code>AddMenu(string title, IReadOnlyList&lt;ScreenMenuItem&gt; items, float width = 46f, float height = 22f)</code>, <code>CloseMenu()</code>, <code>IsMenuOpen</code>; <code>ScreenMenuItem.Command(...)</code>, <code>ScreenMenuItem.Divider()</code></td>
+								<td data-label="Description">Workstation dropdown menu bar (<code>File</code>, <code>Edit</code>, <code>View</code>, etc.) for 3D WorldSpace terminal screens, with shortcut hints, enabled/checked predicates, and shared <code>MyGraphicsRaycaster</code> popups mounted inside <code>overlayHost</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenBootOverlay</code></td>
+								<td data-label="Key Members"><code>Attach(RectTransform viewport, Vector2? bezelInset = null)</code>, <code>Play(string deviceName, string busName = "DATA BUS", float duration = 1.45f)</code>, <code>Cancel()</code>, <code>IsPlaying</code></td>
+								<td data-label="Description">Plays a staggered monochrome BIOS/POST self-test overlay on cold boot before revealing the live interface.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenKioskIdleView</code></td>
+								<td data-label="Key Members"><code>Create(RectTransform stage, string title, Action onTap, Color? accentColor = null, Sprite badgeSprite = null, string hint = "TOUCH TO ACCESS")</code>, <code>CreateTimeoutBar(Transform parent, Color? accentColor = null, float height = 3f)</code>, <code>Root</code>, <code>BadgeStage</code>, <code>TitleLabel</code>, <code>HintLabel</code>, <code>SetAccentColor(Color)</code>, <code>SetTitle(string)</code>, <code>ApplyLayout(bool)</code> / <code>ApplyLayout(ScreenAspectLayout)</code>, <code>AnimatePingRings(float)</code></td>
+								<td data-label="Description">Accent-badged kiosk idle view with animated dual pulse rings, optional timeout bar, and responsive 1&times;1 / 2&times;1 / 1&times;2 layout positioning.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>ScreenAspectLayout</code> &amp; <code>ScreenAspectClassifier</code></td>
+								<td data-label="Key Members"><code>Square</code>, <code>Wide</code>, <code>Tall</code>; <code>Classify(float width, float height)</code>, <code>ComputeCoverUv(float viewAspect, float texAspect)</code></td>
+								<td data-label="Description">Pure, engine-independent aspect-ratio bucketing (1&times;1, 2&times;1, 1&times;2) and symmetric Cover-scaling UV helper.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>VectorMapCanvas</code></td>
+								<td data-label="Key Members"><code>ClearPrimitives()</code>, <code>AddLine(...)</code>, <code>AddDisc(...)</code>, <code>AddRing(...)</code>, <code>Commit()</code></td>
+								<td data-label="Description">Lightweight <code>MaskableGraphic</code> vector canvas for 2D orbital and schematic maps that clips cleanly inside a <code>RectMask2D</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code>VectorMeshHelpers</code></td>
+								<td data-label="Key Members"><code>CirclePoint</code>, <code>AddLine</code>, <code>AddDashedLine</code>, <code>AddTriangle</code>, <code>AddConvexPolygon</code>, <code>AddDisc</code>, <code>AddRing</code>, <code>AddArcBand</code></td>
+								<td data-label="Description">Shared 2D <code>VertexHelper</code> geometry primitives backing custom gauges, vector maps, and reticles.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; Namespace <code>Stationeers.UiKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

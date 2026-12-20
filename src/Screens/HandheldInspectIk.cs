@@ -58,91 +58,119 @@ public static class HandheldInspectIk {
 		if (UiPrimitives.IsHeadless || human == null || screenTf == null || human.Animator == null || smoothBlend <= 0.0001f) {
 			return;
 		}
-
-		Transform upperArm = human.Animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
-		Transform lowerArm = human.Animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
-		Transform hand = human.Animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
-		if (upperArm == null || lowerArm == null || hand == null) {
+		if (!TryGetArmBones(human.Animator, isLeftHand, out Transform upperArm, out Transform lowerArm, out Transform hand)) {
 			return;
 		}
 
-		Vector3 desiredScreenPos;
-		Quaternion desiredScreenRot;
-		Vector3 fallbackRight;
-		Vector3 fallbackUp;
-
-		if (useFirstPersonCamera) {
-			Transform camTf = CameraController.Instance != null ? CameraController.Instance.MainCameraTransform : null;
-			if (camTf == null) {
-				return;
-			}
-
-			float minSafeDist = Camera.main != null ? Camera.main.nearClipPlane + 0.08f : 0.18f;
-			float dist = Mathf.Max(firstPersonDistance, minSafeDist);
-			float forwardSign = Vector3.Dot(screenTf.forward, camTf.position - screenTf.position) > 0f ? -1f : 1f;
-
-			desiredScreenRot = Quaternion.LookRotation(camTf.forward * forwardSign, camTf.up);
-			desiredScreenPos = camTf.position
-				+ camTf.forward * dist
-				+ camTf.up * firstPersonVerticalOffset;
-			fallbackRight = camTf.right;
-			fallbackUp = camTf.up;
-		} else {
-			Transform head = human.HeadBone != null ? human.HeadBone : human.Animator.GetBoneTransform(HumanBodyBones.Head);
-			if (head == null) {
-				return;
-			}
-
-			Vector3 charUp = human.Transform.up;
-			Vector3 bodyForward = human.CharacterRotationY != null ? human.CharacterRotationY.forward : human.Transform.forward;
-
-			Vector3 rawGaze = human.AimIk != null ? (human.AimIk.position - head.position) : bodyForward;
-			Vector3 gazeDir;
-			if (rawGaze.sqrMagnitude < 0.01f || Vector3.Dot(rawGaze.normalized, bodyForward) < 0.15f) {
-				// Use chest-facing gaze when AimIk is behind or uninitialised (e.g. front-orbiting in third-person).
-				gazeDir = (bodyForward - charUp * 0.22f).normalized;
-			} else {
-				// Blend towards a comfortable downward chest/visor reading angle.
-				Vector3 naturalReadDir = (bodyForward - charUp * 0.30f).normalized;
-				gazeDir = Vector3.Slerp(rawGaze.normalized, naturalReadDir, 0.45f).normalized;
-			}
-
-			desiredScreenPos = head.position
-				+ charUp * thirdPersonVerticalOffset
-				+ gazeDir * thirdPersonForwardDistance;
-
-			Vector3 eyeToScreen = (desiredScreenPos - head.position).normalized;
-			if (eyeToScreen.sqrMagnitude < 0.0001f) {
-				eyeToScreen = gazeDir;
-			}
-
-			// Match whichever Z sign of screenTf faces away from the reader's eyes, avoiding degenerate up-collinear LookRotation.
-			float forwardSign = Vector3.Dot(screenTf.forward, head.position - screenTf.position) > 0f ? -1f : 1f;
-			Vector3 lookForward = eyeToScreen * forwardSign;
-			Vector3 lookUp = Vector3.Cross(charUp, lookForward).sqrMagnitude > 0.0001f ? charUp : bodyForward;
-			desiredScreenRot = Quaternion.LookRotation(lookForward, lookUp);
-			Vector3 rawRight = Vector3.Cross(charUp, bodyForward);
-			fallbackRight = rawRight.sqrMagnitude > 0.0001f ? rawRight.normalized : human.Transform.right;
-			fallbackUp = charUp;
-
-			// Subtle head nod towards the screen using Human's IkAxis-aware LookAt solver.
-			if (thirdPersonHeadNodWeight > 0f) {
-				human.LookAt(head, eyeToScreen, smoothBlend * thirdPersonHeadNodWeight);
-			}
+		bool solvedTarget = useFirstPersonCamera
+			? TryComputeFirstPersonTarget(screenTf, firstPersonDistance, firstPersonVerticalOffset, out Vector3 desiredScreenPos, out Quaternion desiredScreenRot, out Vector3 fallbackRight, out Vector3 fallbackUp)
+			: TryComputeThirdPersonTarget(human, screenTf, smoothBlend, thirdPersonForwardDistance, thirdPersonVerticalOffset, thirdPersonHeadNodWeight, out desiredScreenPos, out desiredScreenRot, out fallbackRight, out fallbackUp);
+		if (!solvedTarget) {
+			return;
 		}
 
 		SolveTwoBoneArm(
-			upperArm,
-			lowerArm,
-			hand,
-			screenTf,
-			desiredScreenPos,
-			desiredScreenRot,
-			isLeftHand,
-			fallbackRight,
-			fallbackUp,
-			smoothBlend
+			upperArm, lowerArm, hand, screenTf,
+			desiredScreenPos, desiredScreenRot,
+			isLeftHand, fallbackRight, fallbackUp, smoothBlend
 		);
+	}
+
+	private static bool TryGetArmBones(
+		Animator animator,
+		bool isLeftHand,
+		out Transform upperArm,
+		out Transform lowerArm,
+		out Transform hand
+	) {
+		upperArm = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+		lowerArm = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+		hand = animator.GetBoneTransform(isLeftHand ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+		return upperArm != null && lowerArm != null && hand != null;
+	}
+
+	private static bool TryComputeFirstPersonTarget(
+		Transform screenTf,
+		float firstPersonDistance,
+		float firstPersonVerticalOffset,
+		out Vector3 desiredScreenPos,
+		out Quaternion desiredScreenRot,
+		out Vector3 fallbackRight,
+		out Vector3 fallbackUp
+	) {
+		Transform camTf = CameraController.Instance != null ? CameraController.Instance.MainCameraTransform : null;
+		if (camTf == null) {
+			desiredScreenPos = default;
+			desiredScreenRot = default;
+			fallbackRight = default;
+			fallbackUp = default;
+			return false;
+		}
+
+		float minSafeDist = Camera.main != null ? Camera.main.nearClipPlane + 0.08f : 0.18f;
+		float dist = Mathf.Max(firstPersonDistance, minSafeDist);
+		float forwardSign = Vector3.Dot(screenTf.forward, camTf.position - screenTf.position) > 0f ? -1f : 1f;
+
+		desiredScreenRot = Quaternion.LookRotation(camTf.forward * forwardSign, camTf.up);
+		desiredScreenPos = camTf.position + camTf.forward * dist + camTf.up * firstPersonVerticalOffset;
+		fallbackRight = camTf.right;
+		fallbackUp = camTf.up;
+		return true;
+	}
+
+	private static bool TryComputeThirdPersonTarget(
+		Human human,
+		Transform screenTf,
+		float smoothBlend,
+		float thirdPersonForwardDistance,
+		float thirdPersonVerticalOffset,
+		float thirdPersonHeadNodWeight,
+		out Vector3 desiredScreenPos,
+		out Quaternion desiredScreenRot,
+		out Vector3 fallbackRight,
+		out Vector3 fallbackUp
+	) {
+		Transform head = human.HeadBone != null ? human.HeadBone : human.Animator.GetBoneTransform(HumanBodyBones.Head);
+		if (head == null) {
+			desiredScreenPos = default;
+			desiredScreenRot = default;
+			fallbackRight = default;
+			fallbackUp = default;
+			return false;
+		}
+
+		Vector3 charUp = human.Transform.up;
+		Vector3 bodyForward = human.CharacterRotationY != null ? human.CharacterRotationY.forward : human.Transform.forward;
+		Vector3 gazeDir = ResolveThirdPersonGaze(human, head, bodyForward, charUp);
+
+		desiredScreenPos = head.position + charUp * thirdPersonVerticalOffset + gazeDir * thirdPersonForwardDistance;
+		Vector3 eyeToScreen = (desiredScreenPos - head.position).normalized;
+		if (eyeToScreen.sqrMagnitude < 0.0001f) {
+			eyeToScreen = gazeDir;
+		}
+
+		float forwardSign = Vector3.Dot(screenTf.forward, head.position - screenTf.position) > 0f ? -1f : 1f;
+		Vector3 lookForward = eyeToScreen * forwardSign;
+		Vector3 lookUp = Vector3.Cross(charUp, lookForward).sqrMagnitude > 0.0001f ? charUp : bodyForward;
+		desiredScreenRot = Quaternion.LookRotation(lookForward, lookUp);
+
+		Vector3 rawRight = Vector3.Cross(charUp, bodyForward);
+		fallbackRight = rawRight.sqrMagnitude > 0.0001f ? rawRight.normalized : human.Transform.right;
+		fallbackUp = charUp;
+
+		if (thirdPersonHeadNodWeight > 0f) {
+			human.LookAt(head, eyeToScreen, smoothBlend * thirdPersonHeadNodWeight);
+		}
+		return true;
+	}
+
+	private static Vector3 ResolveThirdPersonGaze(Human human, Transform head, Vector3 bodyForward, Vector3 charUp) {
+		Vector3 rawGaze = human.AimIk != null ? (human.AimIk.position - head.position) : bodyForward;
+		if (rawGaze.sqrMagnitude < 0.01f || Vector3.Dot(rawGaze.normalized, bodyForward) < 0.15f) {
+			return (bodyForward - charUp * 0.22f).normalized;
+		}
+		Vector3 naturalReadDir = (bodyForward - charUp * 0.30f).normalized;
+		return Vector3.Slerp(rawGaze.normalized, naturalReadDir, 0.45f).normalized;
 	}
 
 	/// <summary>
@@ -192,15 +220,32 @@ public static class HandheldInspectIk {
 		float maxReach = (len1 + len2) - 0.008f;
 		float clampedDist = Mathf.Clamp(rawDist, minReach, maxReach);
 		Vector3 dirSW = toWrist / rawDist;
+		Vector3 poleDir = ResolveElbowPoleDirection(shoulderPos, elbowNatPos, wristNatPos, dirSW, isLeftHand, refRight, refUp);
 
+		float x = (len1 * len1 - len2 * len2 + clampedDist * clampedDist) / (2f * clampedDist);
+		float y = Mathf.Sqrt(Mathf.Max(0f, len1 * len1 - x * x));
+		Vector3 solvedElbowPos = shoulderPos + dirSW * x + poleDir * y;
+		Vector3 solvedWristPos = shoulderPos + dirSW * clampedDist;
+
+		ApplySolvedArmRotations(upperArm, lowerArm, hand, shoulderPos, solvedElbowPos, solvedWristPos, blendedWristRot);
+	}
+
+	private static Vector3 ResolveElbowPoleDirection(
+		Vector3 shoulderPos,
+		Vector3 elbowNatPos,
+		Vector3 wristNatPos,
+		Vector3 dirSW,
+		bool isLeftHand,
+		Vector3 refRight,
+		Vector3 refUp
+	) {
 		Vector3 natSW = wristNatPos - shoulderPos;
-		Vector3 natPole = natSW.sqrMagnitude > 0.0001f
-			? Vector3.ProjectOnPlane(elbowNatPos - shoulderPos, natSW.normalized)
-			: Vector3.zero;
-		Vector3 swungPole = natSW.sqrMagnitude > 0.0001f
-			? (Quaternion.FromToRotation(natSW.normalized, dirSW) * natPole)
-			: Vector3.zero;
-		Vector3 poleDir = Vector3.ProjectOnPlane(swungPole, dirSW);
+		Vector3 poleDir = Vector3.zero;
+		if (natSW.sqrMagnitude > 0.0001f) {
+			Vector3 natDir = natSW.normalized;
+			Vector3 natPole = Vector3.ProjectOnPlane(elbowNatPos - shoulderPos, natDir);
+			poleDir = Vector3.ProjectOnPlane(Quaternion.FromToRotation(natDir, dirSW) * natPole, dirSW);
+		}
 		if (poleDir.sqrMagnitude < 0.0001f) {
 			Vector3 fallbackOut = -refUp + (isLeftHand ? -refRight : refRight) * 0.6f;
 			poleDir = Vector3.ProjectOnPlane(fallbackOut, dirSW);
@@ -211,13 +256,18 @@ public static class HandheldInspectIk {
 		if (poleDir.sqrMagnitude < 0.0001f) {
 			poleDir = Vector3.Cross(dirSW, Mathf.Abs(Vector3.Dot(dirSW, Vector3.up)) < 0.9f ? Vector3.up : Vector3.right);
 		}
-		poleDir.Normalize();
+		return poleDir.normalized;
+	}
 
-		float x = (len1 * len1 - len2 * len2 + clampedDist * clampedDist) / (2f * clampedDist);
-		float y = Mathf.Sqrt(Mathf.Max(0f, len1 * len1 - x * x));
-		Vector3 solvedElbowPos = shoulderPos + dirSW * x + poleDir * y;
-		Vector3 solvedWristPos = shoulderPos + dirSW * clampedDist;
-
+	private static void ApplySolvedArmRotations(
+		Transform upperArm,
+		Transform lowerArm,
+		Transform hand,
+		Vector3 shoulderPos,
+		Vector3 solvedElbowPos,
+		Vector3 solvedWristPos,
+		Quaternion blendedWristRot
+	) {
 		Vector3 curUpperVec = lowerArm.position - shoulderPos;
 		Vector3 targetUpperVec = solvedElbowPos - shoulderPos;
 		if (curUpperVec.sqrMagnitude > 0.0001f && targetUpperVec.sqrMagnitude > 0.0001f) {

@@ -3,9 +3,7 @@
 
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Stationeers.UiKit;
@@ -58,11 +56,6 @@ public sealed class ScreenMenuItem {
 /// <c>MyGraphicsRaycaster</c> without spawning extra canvases.
 /// </summary>
 public sealed class ScreenMenuBar : MonoBehaviour {
-	private sealed class BlockerClickHandler : MonoBehaviour, IPointerDownHandler {
-		public Action OnClicked;
-		public void OnPointerDown(PointerEventData eventData) => OnClicked?.Invoke();
-	}
-
 	private sealed class MenuEntry {
 		public string Title;
 		public Button TriggerButton;
@@ -141,118 +134,7 @@ public sealed class ScreenMenuBar : MonoBehaviour {
 		MenuEntry menu = _menus[index];
 		_openIndex = index;
 		ScreenButtonBuilder.SetVariant(menu.TriggerButton, ScreenVariant.Light);
-
-		// Transparent full-screen blocker behind the popup to close on any outside click.
-		_blockerGo = UiPrimitives.CreateChild(_overlayHost, "MenuBlocker", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-		_blockerGo.GetComponent<LayoutElement>().ignoreLayout = true;
-		UiPrimitives.StretchFull(_blockerGo.GetComponent<RectTransform>());
-		Image blockImg = _blockerGo.GetComponent<Image>();
-		blockImg.color = Color.clear;
-		blockImg.raycastTarget = true;
-		BlockerClickHandler handler = _blockerGo.AddComponent<BlockerClickHandler>();
-		handler.OnClicked = CloseMenu;
-
-		// Floating dropdown popup aligned below the trigger button's bottom-left corner.
-		_popupGo = UiPrimitives.CreateChild(
-			_overlayHost, $"MenuPopup_{menu.Title}", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter), typeof(LayoutElement));
-		_popupGo.GetComponent<LayoutElement>().ignoreLayout = true;
-		UiPrimitives.ConfigureSlicedImage(_popupGo.GetComponent<Image>(), ScreenAssets.DropdownPopup, Color.white, raycastTarget: true);
-		UiPrimitives.ConfigureVerticalLayout(
-			_popupGo.GetComponent<VerticalLayoutGroup>(),
-			spacing: 2f,
-			padding: new RectOffset(4, 4, 4, 4)
-		);
-		ContentSizeFitter fitter = _popupGo.GetComponent<ContentSizeFitter>();
-		fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-		fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-
-		RectTransform popRt = _popupGo.GetComponent<RectTransform>();
-		popRt.anchorMin = new Vector2(0.5f, 0.5f);
-		popRt.anchorMax = new Vector2(0.5f, 0.5f);
-		popRt.pivot = new Vector2(0f, 1f);
-		popRt.sizeDelta = new Vector2(178f, 0f);
-
-		RectTransform triggerRt = menu.TriggerButton.GetComponent<RectTransform>();
-		Vector3[] corners = new Vector3[4];
-		triggerRt.GetWorldCorners(corners); // 0 = bottom-left
-		Vector3 localPos = _overlayHost.InverseTransformPoint(corners[0]);
-		popRt.anchoredPosition = new Vector2(localPos.x, localPos.y - 2f);
-
-		bool hasCheckable = false;
-		for (int i = 0; i < menu.Items.Count; i++) {
-			if (!menu.Items[i].IsDivider && menu.Items[i].IsChecked != null) {
-				hasCheckable = true;
-				break;
-			}
-		}
-
-		for (int i = 0; i < menu.Items.Count; i++) {
-			ScreenMenuItem item = menu.Items[i];
-			if (item.IsDivider) {
-				ScreenBuilder.CreateDivider(_popupGo.transform);
-				continue;
-			}
-
-			bool enabled = item.IsEnabled == null || item.IsEnabled();
-			bool isChecked = item.IsChecked != null && item.IsChecked();
-
-			GameObject rowGo = UiPrimitives.CreateChild(
-				_popupGo.transform, $"MenuItem_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-			UiPrimitives.SetFixedHeight(rowGo.GetComponent<LayoutElement>(), 24f, flexibleWidth: 1f);
-			Image rowBg = UiPrimitives.ConfigureSlicedImage(rowGo.GetComponent<Image>(), ScreenAssets.FlatFill, Color.white, raycastTarget: true);
-			UiPrimitives.ConfigureHorizontalLayout(
-				rowGo.GetComponent<HorizontalLayoutGroup>(),
-				spacing: 6f,
-				padding: new RectOffset(8, 8, 0, 0),
-				alignment: TextAnchor.MiddleLeft,
-				expandHeight: false
-			);
-
-			ColorBlock colors = UiTheme.CreateColorBlock(
-				normal: Color.clear,
-				highlighted: ScreenTheme.RowHoverFill,
-				pressed: ScreenTheme.PanelBorder,
-				disabled: Color.clear
-			);
-
-			ScreenMenuItem captured = item;
-			Button rowBtn = UiPrimitives.ConfigureButton(rowGo.GetComponent<Button>(), rowBg, colors, () => {
-				CloseMenu();
-				captured.OnClick?.Invoke();
-			});
-			rowBtn.interactable = enabled;
-			ScreenAudio.Attach(rowGo);
-
-			Color txtCol = enabled ? ScreenTheme.TextPrimary : ScreenTheme.TextMuted;
-			if (hasCheckable) {
-				GameObject checkSlot = UiPrimitives.CreateChild(rowGo.transform, "Check", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-				UiPrimitives.SetFixedSize(checkSlot.GetComponent<LayoutElement>(), 10f, 10f);
-				Image checkImg = checkSlot.GetComponent<Image>();
-				checkImg.sprite = UiAssets.Checkmark;
-				checkImg.preserveAspect = true;
-				checkImg.raycastTarget = false;
-				checkImg.color = isChecked ? txtCol : Color.clear;
-			}
-
-			TextMeshProUGUI lbl = UiPrimitives.CreateLabel(rowGo.transform, item.Label, 11.5f, txtCol, FontStyles.Normal);
-			lbl.enableWordWrapping = false;
-			lbl.overflowMode = TextOverflowModes.Ellipsis;
-			lbl.raycastTarget = false;
-			LayoutElement lLe = lbl.gameObject.AddComponent<LayoutElement>();
-			lLe.preferredWidth = 0f;
-			lLe.flexibleWidth = 1f;
-			lLe.preferredHeight = 22f;
-
-			if (!string.IsNullOrEmpty(item.Shortcut)) {
-				TextMeshProUGUI sc = UiPrimitives.CreateLabel(rowGo.transform, item.Shortcut, 10f, ScreenTheme.TextMuted, FontStyles.Normal);
-				sc.alignment = TextAlignmentOptions.MidlineRight;
-				sc.enableWordWrapping = false;
-				sc.raycastTarget = false;
-				UiPrimitives.SetFixedSize(sc.gameObject.AddComponent<LayoutElement>(), 46f, 22f);
-			}
-		}
-
-		_blockerGo.transform.SetAsLastSibling();
-		_popupGo.transform.SetAsLastSibling();
+		(_blockerGo, _popupGo) = ScreenMenuPopupBuilder.BuildPopup(
+			_overlayHost, menu.Title, menu.TriggerButton, menu.Items, CloseMenu);
 	}
 }

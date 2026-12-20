@@ -25,7 +25,9 @@ public static class VectorMeshHelpers {
 		if (len < 0.001f) {
 			return;
 		}
-		Vector2 perp = new Vector2(-diff.y, diff.x) * (thickness * 0.5f / len);
+		float perpX = -diff.y;
+		float perpY = diff.x;
+		Vector2 perp = new Vector2(perpX, perpY) * (thickness * 0.5f / len);
 		int start = vh.currentVertCount;
 		UIVertex vert = UIVertex.simpleVert;
 		vert.color = colour;
@@ -51,11 +53,11 @@ public static class VectorMeshHelpers {
 	) {
 		Vector2 diff = b - a;
 		float total = diff.magnitude;
-		if (total < 0.1f) {
+		float step = dashLen + gapLen;
+		if (total < 0.1f || dashLen <= 0f || step <= 0.001f) {
 			return;
 		}
 		Vector2 dir = diff / total;
-		float step = dashLen + gapLen;
 		for (float d = 0f; d < total; d += step) {
 			float end = Mathf.Min(total, d + dashLen);
 			AddLine(vh, a + dir * d, a + dir * end, thickness, colour);
@@ -79,6 +81,9 @@ public static class VectorMeshHelpers {
 	/// Appends a triangle-fan convex polygon to <paramref name="vh"/>.
 	/// </summary>
 	public static void AddConvexPolygon(VertexHelper vh, Vector2[] pts, Color colour) {
+		if (pts == null || pts.Length < 3) {
+			return;
+		}
 		int start = vh.currentVertCount;
 		UIVertex vert = UIVertex.simpleVert;
 		vert.color = colour;
@@ -95,6 +100,9 @@ public static class VectorMeshHelpers {
 	/// Appends a filled regular polygon approximating a disc.
 	/// </summary>
 	public static void AddDisc(VertexHelper vh, Vector2 centre, float radius, Color colour, int segments = 14) {
+		if (segments < 3 || radius <= 0f) {
+			return;
+		}
 		int start = vh.currentVertCount;
 		UIVertex vert = UIVertex.simpleVert;
 		vert.color = colour;
@@ -111,6 +119,9 @@ public static class VectorMeshHelpers {
 	/// Appends an outlined circle composed of <paramref name="segments"/> line segments.
 	/// </summary>
 	public static void AddRing(VertexHelper vh, Vector2 centre, float radius, float thickness, Color colour, int segments = 36) {
+		if (segments < 3 || radius <= 0f) {
+			return;
+		}
 		Vector2 prev = CirclePoint(centre, 0f, radius);
 		for (int i = 1; i <= segments; i++) {
 			Vector2 next = CirclePoint(centre, i * (Mathf.PI * 2f / segments), radius);

@@ -86,57 +86,7 @@ public static class ScreenButtonBuilder {
 		string subtitle = null,
 		float height = -1f,
 		float width = -1f
-	) {
-		GameObject pad = UiPrimitives.CreateChild(
-			parent, $"Pad_{title}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-
-		Image background = UiPrimitives.ConfigureSlicedImage(
-			pad.GetComponent<Image>(), ScreenAssets.PadFill, Color.white);
-
-		Button button = UiPrimitives.ConfigureButton(
-			pad.GetComponent<Button>(), background, ScreenTheme.InteractiveColors(variant), onClick);
-		ScreenAudio.Attach(pad);
-
-		LayoutElement layoutElement = pad.GetComponent<LayoutElement>();
-		if (width > 0f) {
-			layoutElement.preferredWidth = width;
-			layoutElement.minWidth = width;
-			layoutElement.flexibleWidth = 0f;
-		} else {
-			layoutElement.flexibleWidth = 1f;
-		}
-		if (height > 0f) {
-			UiPrimitives.SetFixedHeight(layoutElement, height);
-		} else {
-			layoutElement.flexibleHeight = 1f;
-		}
-
-		Color textColor = ScreenTheme.GetVariantColors(variant).text;
-
-		if (subtitle == null) {
-			TextMeshProUGUI titleLabel = UiPrimitives.CreateCenteredLabel(
-				pad.transform, (title ?? string.Empty).ToUpperInvariant(),
-				fontSize: 38f, color: textColor, paddingX: 12f, paddingY: 8f, style: FontStyles.Bold);
-			titleLabel.gameObject.name = TitleLabelName;
-			titleLabel.enableAutoSizing = true;
-			titleLabel.fontSizeMin = 14f;
-			titleLabel.fontSizeMax = 38f;
-		} else {
-			UiPrimitives.ConfigureVerticalLayout(
-				pad.AddComponent<VerticalLayoutGroup>(),
-				spacing: 2f,
-				padding: new RectOffset(10, 10, 6, 6),
-				expandHeight: true,
-				alignment: TextAnchor.MiddleCenter
-			);
-
-			TextMeshProUGUI titleLabel = CreatePadStackLine(pad.transform, TitleLabelName, title, 15f, FontStyles.Normal, textColor);
-			titleLabel.alpha = 0.85f;
-			CreatePadStackLine(pad.transform, SubtitleLabelName, subtitle, 18f, FontStyles.Bold, textColor);
-		}
-
-		return button;
-	}
+	) => ScreenTabAndPadHelpers.CreateActionPad(parent, title, onClick, variant, subtitle, height, width);
 
 	/// <summary>
 	/// Updates an action pad's colour variant and optional title/subtitle text in-place.
@@ -172,64 +122,14 @@ public static class ScreenButtonBuilder {
 		bool initialValue,
 		Action<bool> onChanged,
 		float height = 34f
-	) {
-		GameObject row = UiPrimitives.CreateChild(
-			parent, $"Toggle_{label}",
-			typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(Toggle), typeof(LayoutElement));
-
-		Image rowBackground = UiPrimitives.ConfigureSlicedImage(
-			row.GetComponent<Image>(), ScreenAssets.FlatFill, Color.white);
-
-		UiPrimitives.ConfigureHorizontalLayout(
-			row.GetComponent<HorizontalLayoutGroup>(),
-			spacing: 10f,
-			padding: new RectOffset(10, 6, 4, 4),
-			expandHeight: true
-		);
-
-		UiPrimitives.SetFixedHeight(row.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
-
-		TextMeshProUGUI textLabel = UiPrimitives.CreateLabel(row.transform, label, 15f, ScreenTheme.TextPrimary);
-		textLabel.enableWordWrapping = false;
-		textLabel.overflowMode = TextOverflowModes.Ellipsis;
-		textLabel.raycastTarget = false;
-		textLabel.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-		var (pillBg, pillText) = ScreenDisplayBuilder.CreateStatusBadge(
-			row.transform, initialValue ? "ON" : "OFF",
-			initialValue ? ScreenVariant.Success : ScreenVariant.Neutral,
-			height: height - 8f, width: 64f);
-
-		ScreenToggleBadge badge = row.AddComponent<ScreenToggleBadge>();
-		badge.PillBg = pillBg;
-		badge.PillText = pillText;
-
-		Toggle toggle = row.GetComponent<Toggle>();
-		toggle.navigation = UiPrimitives.NoNavigation;
-		toggle.targetGraphic = rowBackground;
-		toggle.colors = ScreenTheme.RowColors;
-		toggle.SetIsOnWithoutNotify(initialValue);
-
-		toggle.onValueChanged.AddListener(isOn => {
-			badge.UpdateVisual(isOn);
-			onChanged?.Invoke(isOn);
-		});
-		ScreenAudio.Attach(row);
-
-		return toggle;
-	}
+	) => ScreenControlButtonHelpers.CreateToggle(parent, label, initialValue, onChanged, height);
 
 	/// <summary>
 	/// Updates a screen toggle's state and <c>ON</c> / <c>OFF</c> status badge without firing
 	/// <see cref="Toggle.onValueChanged"/> (safe for applying network state updates).
 	/// </summary>
-	public static void SetToggleState(Toggle toggle, bool isOn) {
-		if (toggle == null) return;
-		toggle.SetIsOnWithoutNotify(isOn);
-		if (toggle.TryGetComponent(out ScreenToggleBadge badge)) {
-			badge.UpdateVisual(isOn);
-		}
-	}
+	public static void SetToggleState(Toggle toggle, bool isOn) =>
+		ScreenControlButtonHelpers.SetToggleState(toggle, isOn);
 
 	/// <summary>
 	/// Creates a compact flat terminal button suitable for tablet toolbars, tabs, and unit toggles.
@@ -268,62 +168,14 @@ public static class ScreenButtonBuilder {
 	/// <summary>
 	/// Creates a Comms-style horizontal tab strip (can be placed directly inside a header row or panel).
 	/// </summary>
-	public static GameObject CreateTabBar(Transform parent, string name = "TabBar", float height = 30f) {
-		GameObject bar = UiPrimitives.CreateChild(
-			parent, name, typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-
-		UiPrimitives.ConfigureHorizontalLayout(
-			bar.GetComponent<HorizontalLayoutGroup>(),
-			spacing: 4f,
-			expandHeight: true,
-			alignment: TextAnchor.MiddleRight
-		);
-
-		UiPrimitives.SetFixedHeight(bar.GetComponent<LayoutElement>(), height, flexibleWidth: 0f);
-		return bar;
-	}
+	public static GameObject CreateTabBar(Transform parent, string name = "TabBar", float height = 30f) =>
+		ScreenTabAndPadHelpers.CreateTabBar(parent, name, height);
 
 	/// <summary>
 	/// Creates a Comms-style tab button (2 px steel underline when inactive, solid steel block when active).
 	/// </summary>
-	public static Button CreateTab(Transform tabBar, string label, Action onClick, float width = 112f) {
-		GameObject tab = UiPrimitives.CreateChild(
-			tabBar, $"Tab_{label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-
-		Image background = UiPrimitives.ConfigureSlicedImage(
-			tab.GetComponent<Image>(), ScreenAssets.FlatFill, Color.white);
-
-		Button button = UiPrimitives.ConfigureButton(
-			tab.GetComponent<Button>(), background, ScreenTheme.TabColors(active: false), onClick);
-		ScreenAudio.Attach(tab);
-
-		LayoutElement layoutElement = tab.GetComponent<LayoutElement>();
-		layoutElement.preferredWidth = width;
-		layoutElement.minWidth = width;
-		layoutElement.flexibleWidth = 0f;
-		layoutElement.flexibleHeight = 1f;
-
-		GameObject underline = UiPrimitives.CreateChild(tab.transform, TabUnderlineName, typeof(RectTransform), typeof(Image));
-		RectTransform underlineRect = underline.GetComponent<RectTransform>();
-		underlineRect.anchorMin = new Vector2(0f, 0f);
-		underlineRect.anchorMax = new Vector2(1f, 0f);
-		underlineRect.pivot = new Vector2(0.5f, 0f);
-		underlineRect.offsetMin = Vector2.zero;
-		underlineRect.offsetMax = new Vector2(0f, 2f);
-		Image underlineImage = underline.GetComponent<Image>();
-		underlineImage.color = ScreenTheme.PanelBorder;
-		underlineImage.raycastTarget = false;
-
-		TextMeshProUGUI textLabel = UiPrimitives.CreateCenteredLabel(
-			tab.transform, (label ?? string.Empty).ToUpperInvariant(),
-			fontSize: 13f, color: ScreenTheme.TextPrimary,
-			paddingX: 6f, paddingY: 2f, style: FontStyles.Bold, characterSpacing: 1.2f);
-		textLabel.gameObject.name = TitleLabelName;
-		textLabel.enableWordWrapping = false;
-
-		SetTabActive(button, false);
-		return button;
-	}
+	public static Button CreateTab(Transform tabBar, string label, Action onClick, float width = 112f) =>
+		ScreenTabAndPadHelpers.CreateTab(tabBar, label, onClick, width);
 
 	/// <summary>
 	/// Toggles a Comms-style tab between its active steel-block state and inactive underlined state.
@@ -400,9 +252,6 @@ public static class ScreenButtonBuilder {
 	}
 
 	/// <summary>
-	/// Creates an auto-sizing centred text line inside a two-line action pad.
-	/// </summary>
-	/// <summary>
 	/// Creates a compact inline checkbox (sunken square tick-box with <see cref="UiAssets.Checkmark"/>
 	/// beside a label) for WorldSpace terminal toolbars.
 	/// </summary>
@@ -414,69 +263,7 @@ public static class ScreenButtonBuilder {
 		float width = 76f,
 		float height = 24f,
 		float fontSize = 11f
-	) {
-		GameObject row = UiPrimitives.CreateChild(
-			parent, $"Chk_{label}", typeof(RectTransform), typeof(Image), typeof(Toggle), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-		UiPrimitives.SetFixedSize(row.GetComponent<LayoutElement>(), width, height);
-
-		Image hitBg = row.GetComponent<Image>();
-		hitBg.color = Color.clear;
-		hitBg.raycastTarget = true;
-
-		UiPrimitives.ConfigureHorizontalLayout(
-			row.GetComponent<HorizontalLayoutGroup>(),
-			spacing: 5f,
-			padding: new RectOffset(3, 4, 0, 0),
-			expandHeight: false,
-			alignment: TextAnchor.MiddleLeft
-		);
-
-		float boxSize = Mathf.Clamp(height - 8f, 13f, 18f);
-		GameObject box = UiPrimitives.CreateChild(row.transform, "Box", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-		UiPrimitives.SetFixedSize(box.GetComponent<LayoutElement>(), boxSize, boxSize);
-		Image boxBg = UiPrimitives.ConfigureSlicedImage(box.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
-
-		Image check = UiPrimitives.CreateStretchedImage(
-			box.transform, "Checkmark", UiAssets.Checkmark, ScreenTheme.TextPrimary,
-			raycastTarget: false, sliced: false,
-			offsetMin: new Vector2(2f, 2f), offsetMax: new Vector2(-2f, -2f));
-		check.preserveAspect = true;
-
-		TextMeshProUGUI textLbl = UiPrimitives.CreateLabel(row.transform, label, fontSize, ScreenTheme.TextPrimary, FontStyles.Bold);
-		textLbl.enableWordWrapping = false;
-		textLbl.raycastTarget = false;
-		textLbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-		Toggle toggle = row.GetComponent<Toggle>();
-		toggle.navigation = UiPrimitives.NoNavigation;
-		toggle.targetGraphic = boxBg;
-		toggle.graphic = check;
-		toggle.colors = ScreenTheme.WellControlColors;
-		toggle.isOn = initialValue;
-		toggle.onValueChanged.AddListener(v => onChanged?.Invoke(v));
-		ScreenAudio.Attach(row);
-
-		return toggle;
-	}
-
-	private static TextMeshProUGUI CreatePadStackLine(
-		Transform parent,
-		string name,
-		string text,
-		float maxSize,
-		FontStyles style,
-		Color color
-	) {
-		TextMeshProUGUI label = UiPrimitives.CreateLabel(parent, text, maxSize, color, style);
-		label.gameObject.name = name;
-		label.alignment = TextAlignmentOptions.Center;
-		label.enableWordWrapping = false;
-		label.enableAutoSizing = true;
-		label.fontSizeMin = 10f;
-		label.fontSizeMax = maxSize;
-		label.raycastTarget = false;
-		return label;
-	}
+	) => ScreenCheckboxHelpers.CreateCheckbox(parent, label, initialValue, onChanged, width, height, fontSize);
 }
 
 /// <summary>

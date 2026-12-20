@@ -206,15 +206,7 @@ public sealed class ProceduralIconCanvas {
 		int maxY = -1;
 
 		for (int y = 0; y < height; y++) {
-			int row = y * width;
-			for (int x = 0; x < width; x++) {
-				if (pixels[row + x].a >= alphaThreshold) {
-					if (x < minX) minX = x;
-					if (x > maxX) maxX = x;
-					if (y < minY) minY = y;
-					if (y > maxY) maxY = y;
-				}
-			}
+			ScanRowBounds(pixels, y, width, alphaThreshold, ref minX, ref maxX, ref minY, ref maxY);
 		}
 
 		if (maxX < minX || maxY < minY) {
@@ -226,6 +218,26 @@ public sealed class ProceduralIconCanvas {
 		maxX = Mathf.Min(width - 1, maxX + padPixels);
 		maxY = Mathf.Min(height - 1, maxY + padPixels);
 		return new Rect(minX, minY, (maxX - minX) + 1, (maxY - minY) + 1);
+	}
+
+	private static void ScanRowBounds(
+		Color32[] pixels,
+		int y,
+		int width,
+		byte alphaThreshold,
+		ref int minX,
+		ref int maxX,
+		ref int minY,
+		ref int maxY
+	) {
+		int row = y * width;
+		for (int x = 0; x < width; x++) {
+			if (pixels[row + x].a < alphaThreshold) continue;
+			minX = Mathf.Min(minX, x);
+			maxX = Mathf.Max(maxX, x);
+			minY = Mathf.Min(minY, y);
+			maxY = Mathf.Max(maxY, y);
+		}
 	}
 
 	/// <summary>

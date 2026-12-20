@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Reflection;
+using HarmonyLib;
 using TMPro;
 using UnityEngine;
 
@@ -17,15 +18,9 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 	private const float HighlightPadX = 3f;
 	private const float HighlightPadY = 3f;
 
-	private static readonly FieldInfo MeshField = typeof(TMP_InputField).GetField(
-		"m_Mesh",
-		BindingFlags.Instance | BindingFlags.NonPublic
-	);
+	private static readonly FieldInfo MeshField = AccessTools.Field(typeof(TMP_InputField), "m_Mesh");
 
-	private static readonly FieldInfo CachedRendererField = typeof(TMP_InputField).GetField(
-		"m_CachedInputRenderer",
-		BindingFlags.Instance | BindingFlags.NonPublic
-	);
+	private static readonly FieldInfo CachedRendererField = AccessTools.Field(typeof(TMP_InputField), "m_CachedInputRenderer");
 
 	private TMP_InputField _input;
 	private Vector3[] _lastPaddedVerts;
@@ -45,11 +40,7 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 	/// Pads the caret or selection highlight quads once per mesh rebuild before canvas rendering.
 	/// </summary>
 	private void OnWillRenderCanvases() {
-		if (_input == null || !_input.isFocused || !isActiveAndEnabled) return;
-
-		Mesh mesh = MeshField?.GetValue(_input) as Mesh;
-		CanvasRenderer cachedRenderer = CachedRendererField?.GetValue(_input) as CanvasRenderer;
-		if (mesh == null || cachedRenderer == null) return;
+		if (!TryGetEditableMesh(out Mesh mesh, out CanvasRenderer cachedRenderer)) return;
 
 		int vertCount = mesh.vertexCount;
 		if (vertCount < 4 || (vertCount % 4) != 0) {
@@ -62,20 +53,33 @@ internal sealed class InputCaretSpacer : MonoBehaviour {
 			return;
 		}
 
-		bool hasSelection = _input.selectionStringAnchorPosition != _input.selectionStringFocusPosition;
-		if (!hasSelection) {
-			float xShift = IsAtLineStart(_input.text, _input.stringPosition) ? 0f : CaretOffsetX;
-			PadQuad(verts, 0, xShift, xShift, -CaretPadY, CaretPadY);
-		} else {
-			for (int i = 0; i < vertCount; i += 4) {
-				PadQuad(verts, i, -HighlightPadX, HighlightPadX, -HighlightPadY, HighlightPadY);
-			}
-		}
-
+		ApplyQuadPadding(verts, vertCount);
 		mesh.vertices = verts;
 		mesh.RecalculateBounds();
 		cachedRenderer.SetMesh(mesh);
 		_lastPaddedVerts = verts;
+	}
+
+	private bool TryGetEditableMesh(out Mesh mesh, out CanvasRenderer cachedRenderer) {
+		mesh = null;
+		cachedRenderer = null;
+		if (_input == null || !_input.isFocused || !isActiveAndEnabled) return false;
+		mesh = MeshField?.GetValue(_input) as Mesh;
+		cachedRenderer = CachedRendererField?.GetValue(_input) as CanvasRenderer;
+		return mesh != null && cachedRenderer != null;
+	}
+
+	private void ApplyQuadPadding(Vector3[] verts, int vertCount) {
+		bool hasSelection = _input.selectionStringAnchorPosition != _input.selectionStringFocusPosition;
+		if (!hasSelection) {
+			float xShift = IsAtLineStart(_input.text, _input.stringPosition) ? 0f : CaretOffsetX;
+			PadQuad(verts, 0, xShift, xShift, -CaretPadY, CaretPadY);
+			return;
+		}
+
+		for (int i = 0; i < vertCount; i += 4) {
+			PadQuad(verts, i, -HighlightPadX, HighlightPadX, -HighlightPadY, HighlightPadY);
+		}
 	}
 
 	/// <summary>

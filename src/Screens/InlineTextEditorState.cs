@@ -6,13 +6,18 @@ using System;
 namespace Stationeers.UiKit;
 
 /// <summary>
-/// Pure, Unity-free single-line inline text editing state machine (caret position, select-all,
+/// Pure C# single-line inline text editing state machine (caret position, select-all,
 /// key-repeat timing, clipboard operations, and caret blink phase) shared between
 /// <see cref="ScreenInlineInput"/> and HUD inline inputs.
 /// </summary>
 public sealed class InlineTextEditorState {
+	/// <summary>Default delay in seconds before a held navigation or delete key begins repeating.</summary>
 	public const float DefaultRepeatInitialDelay = 0.38f;
+
+	/// <summary>Default interval in seconds between repeated steps while a navigation or delete key is held.</summary>
 	public const float DefaultRepeatStepInterval = 0.045f;
+
+	/// <summary>Default full caret blink cycle duration in seconds.</summary>
 	public const float DefaultCaretBlinkPeriod = 1.06f;
 
 	private string _text = string.Empty;

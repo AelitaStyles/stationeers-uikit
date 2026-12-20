@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Screen Hosts | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for WorldSpace screen hosts, device input hooks, circuitboard hosts, tablet and visor hosts, monochrome LCDs, handheld inspect IK, and InteractiveScreenLod integration in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./modals-controls.html">Modals &amp; Controls</a></li>
+					<li><a href="./core.html">Core &amp; Graphics</a></li>
+					<li><a href="./screens-layout.html">Screen Layout</a></li>
+					<li><a href="./screens-inputs.html">Screen Inputs</a></li>
+					<li><a href="./screens-hosts.html" aria-current="page">Screen Hosts</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#device-screen-host"><code>DeviceScreenHost</code> &amp; <code>DeviceScreenInputHooks</code></a></li>
+				<li><a href="#circuitboard-screen-host"><code>CircuitboardScreenHost</code></a></li>
+				<li><a href="#suppressed-screen-state"><code>SuppressedScreenState</code></a></li>
+				<li><a href="#tablet-screen-host"><code>TabletScreenHost</code></a></li>
+				<li><a href="#visor-overlay-host"><code>VisorOverlayHost</code></a></li>
+				<li><a href="#monochrome-lcd"><code>MonochromeLcdBuilder</code></a></li>
+				<li><a href="#handheld-inspect-ik"><code>HandheldInspectIk</code></a></li>
+				<li><a href="#handheld-inspect-state"><code>HandheldInspectState</code></a></li>
+				<li><a href="#screen-lod-bridge"><code>ScreenLodBridge</code></a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>WorldSpace Screen Hosts, IK &amp; LOD</h1>
+				<p class="lead">
+					Screen hosts for arbitrary devices, Console circuitboards, handheld Tablets, helmet
+					Visors, and monochrome LCDs, plus analytical handheld inspect IK and
+					<code>InteractiveScreenLod</code> integration in <code>src/Screens/</code>
+					(<code>Stationeers.UiKit</code>).
+				</p>
+			</section>
+
+			<section aria-labelledby="device-screen-host">
+				<h2 id="device-screen-host"><code>DeviceScreenHost</code> <span class="sym-kind">sealed partial class</span>, <code>ScreenSurfacePose</code> <span class="sym-kind">readonly struct</span> &amp; <code>DeviceScreenInputHooks</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Mounts a flush WorldSpace UIKit screen onto any device or structure's display surface
+					(printer monitor, appliance panel, handheld tool).
+					<code>DeviceScreenHost.Create(...)</code> builds the <code>Canvas</code>, <code>CanvasScaler</code>,
+					and optional <code>MyGraphicsRaycaster</code> / <code>BoxCollider</code>
+					(<code>interactive: false</code> for read-only displays). Static surface solvers
+					(<code>TryResolveFromCollider</code>, <code>TryResolveFromLocalBounds</code>,
+					<code>TryResolveFromMaterialSubmesh</code>, <code>OrientUprightToWorld</code>) compute a
+					host-local <code>ScreenSurfacePose</code> mounted via <code>ApplyPose</code>.
+					Members: <code>RegisterWithScreenLod</code>, <code>NotifyScreenLodDirty</code>,
+					<code>SetActive</code>, <code>SetInteractive</code>, <code>SetBackdropColor</code>,
+					<code>SetBackdropVisible</code>, <code>SetGlassOverlayVisible</code>,
+					<code>TryGetActiveHost</code>, <code>IsValid</code>, <code>IsManagedByScreenLod</code>,
+					<code>IsDesiredActive</code>, <code>IsFreeCursorActive</code>, <code>Destroy()</code>, and
+					<code>Reset()</code> (world unload). <code>DeviceScreenInputHooks.Patch(Harmony)</code> adds
+					opt-in <code>CursorManager</code> and <code>Structure.GetPassiveTooltip</code> hooks so active
+					hosts on non-<code>IComputer</code> structures accept 3D crosshair clicks; call
+					<code>DeviceScreenInputHooks.Reset()</code> on plugin unload.
+				</p>
+			</section>
+
+			<section aria-labelledby="circuitboard-screen-host">
+				<h2 id="circuitboard-screen-host"><code>CircuitboardScreenHost</code> <span class="sym-kind">abstract MonoBehaviour</span></h2>
+				<p>
+					Reusable WorldSpace Console <code>Circuitboard</code> base behaviour managing dual live/config
+					<code>ScreenBuilder.Mount</code> viewports, vanilla screen stripping, thread-safe
+					<code>TryGetForMotherboard&lt;T&gt;</code> lookup (for off-thread IC10/sensor callbacks),
+					<code>IsScreenVisibleToPlayer</code> culling, <code>HandleModeChanged</code>,
+					<code>ClearStaleConsoleError</code>, <code>EnsureCanvasTexture</code>, and
+					<code>ClearSessionState()</code>.
+				</p>
+			</section>
+
+			<section aria-labelledby="suppressed-screen-state">
+				<h2 id="suppressed-screen-state"><code>SuppressedScreenState</code> <span class="sym-kind">sealed class</span></h2>
+				<p>
+					Reversibly captures and hides vanilla root <code>Graphic.enabled</code>, child
+					<code>CanvasGroup</code> properties, and descendant 3D <code>Renderer.forceRenderingOff</code>
+					via <code>CaptureAndSuppress</code> / <code>CaptureChildrenAndSuppress</code>,
+					<code>Suppress()</code>, and <code>Restore()</code>.
+				</p>
+			</section>
+
+			<section aria-labelledby="tablet-screen-host">
+				<h2 id="tablet-screen-host"><code>TabletScreenHost</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Hosts interactive UIKit screens inside handheld <code>Tablet</code> cartridges without breaking
+					serialised vanilla cartridge references.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-tablethost" class="table-wrapper">
+					<table>
+						<caption id="tbl-tablethost">TabletScreenHost static methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>CreateScreen</code></td>
+								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) CreateScreen(Transform parent, string name = "TabletScreen", ScreenStyle style = ScreenStyle.Terminal, float referenceSize = 380f, ScreenScaleMode scaleMode = ScreenScaleMode.FitReference)</code></td>
+								<td data-label="Description">Tablet-proportioned WorldSpace UIKit screen with matte LCD glass overlay.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SoftHideChildren</code></td>
+								<td data-label="Signature"><code>public static void SoftHideChildren(RectTransform rect)</code></td>
+								<td data-label="Description">Hides cloned vanilla cartridge child UI via <code>CanvasGroup</code> without destroying <code>GameObject</code>s.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>ResolveCanvas</code> / <code>ConfigureCanvasSharpness</code></td>
+								<td data-label="Signature"><code>ResolveCanvas(GameObject screenRoot)</code> / <code>ResolveCanvas(Tablet tablet)</code><br><code>ConfigureCanvasSharpness(Canvas canvas, float minDynamicPixelsPerUnit = 4f)</code> / <code>(Tablet tablet, float minDynamicPixelsPerUnit = 4f)</code></td>
+								<td data-label="Description">Locates a handheld/Tablet WorldSpace <code>Canvas</code>, enables <code>TexCoord1</code>, and raises <code>dynamicPixelsPerUnit</code> for sharp handheld TMP glyphs.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SetFreeCursorRaycasterEnabled</code></td>
+								<td data-label="Signature"><code>public static bool SetFreeCursorRaycasterEnabled(GameObject screenRoot, bool enabled, ref Canvas cachedCanvas, ref GraphicRaycaster cachedRaycaster, ref bool canvasConfigured, float minDynamicPixelsPerUnit = 4f)</code></td>
+								<td data-label="Description">Toggles a plain <code>GraphicRaycaster</code> on any handheld WorldSpace screen (leaving <code>MyGraphicsRaycaster</code> untouched), sets canvas sharpness, binds <code>worldCamera</code> via <code>HandheldInspectIk.BindWorldCamera</code>, and dismisses open dropdowns on exit.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SetRaycasterEnabled</code></td>
+								<td data-label="Signature"><code>public static bool SetRaycasterEnabled(Tablet tablet, bool enabled, ref Canvas cachedCanvas, ref GraphicRaycaster cachedRaycaster)</code></td>
+								<td data-label="Description">Toggles a <code>GraphicRaycaster</code> on the Tablet canvas for Alt-click pointer interaction, binding <code>worldCamera</code> to the active rendering camera.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>SetCrosshairHidden</code></td>
+								<td data-label="Signature"><code>public static void SetCrosshairHidden(bool hidden, ref bool hidCrosshair)</code></td>
+								<td data-label="Description">Hides and restores the HUD centre-dot crosshair while zoomed into a Tablet.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="visor-overlay-host">
+				<h2 id="visor-overlay-host"><code>VisorOverlayHost</code> <span class="sym-kind">sealed class</span></h2>
+				<p>
+					3D first-person WorldSpace overlay mounted inside Stationeers' helmet overlay hierarchy. Manages
+					non-raycasted <code>Canvas</code> setup, camera FOV/aspect frustum sizing, and spring-damped
+					head-turn rotational inertia for visor HUDs, glasses, and AR readouts.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-visorhost" class="table-wrapper">
+					<table>
+						<caption id="tbl-visorhost">VisorOverlayHost API</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>TryCreate</code></td>
+								<td data-label="Signature"><code>public static VisorOverlayHost TryCreate(string name = "StationeersUiKit_VisorOverlay", float referenceHeight = 720f, float distanceMeters = 0.45f, float frustumFillRatio = 0.80f)</code></td>
+								<td data-label="Description">Creates a visor overlay host, or returns <code>null</code> on headless builds or before the helmet overlay is available.</td>
+							</tr>
+							<tr>
+								<td data-label="Member">Handles &amp; tuning</td>
+								<td data-label="Signature"><code>Pivot</code>, <code>Canvas</code>, <code>CanvasRect</code>, <code>RootGroup</code>, <code>IsValid</code>, <code>DistanceMeters</code>, <code>FrustumFillRatio</code>, <code>ReferenceHeight</code>, <code>MaxLagYawDeg</code> (2.2), <code>MaxLagPitchDeg</code> (1.6), <code>InertiaReturnSpeed</code> (11), <code>InertiaSensitivity</code> (0.35)</td>
+								<td data-label="Description">Attach UI children to <code>CanvasRect</code> and tune rotational lag via the inertia properties.</td>
+							</tr>
+							<tr>
+								<td data-label="Member">Lifecycle methods</td>
+								<td data-label="Signature"><code>IsMountedUnderCurrentOverlay()</code>, <code>ApplyLayer()</code>, <code>SetActive(bool active)</code>, <code>SetAlpha(float alpha)</code>, <code>UpdateTransformAndInertia(Camera camera = null)</code>, <code>ResetInertia()</code>, <code>Destroy()</code></td>
+								<td data-label="Description">Call <code>ApplyLayer()</code> after adding UI children so they render on the helmet overlay layer, and call <code>UpdateTransformAndInertia()</code> each frame while visible.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="monochrome-lcd">
+				<h2 id="monochrome-lcd"><code>MonochromeLcdBuilder</code> <span class="sym-kind">static class</span> &amp; <code>MonochromeLcdBacklight</code> <span class="sym-kind">sealed class, IDisposable</span></h2>
+				<p>
+					Helpers for dark-ink-on-backlit-LCD WorldSpace displays mounted directly onto a device's coloured
+					LCD mesh face (handheld tools, pipe/cable analysers, industrial status panels).
+					<code>MonochromeLcdBuilder</code> provides <code>DefaultGreenBacklightEmission</code>,
+					<code>CreateHost</code>, <code>CreateSurface</code>, <code>CreateLabel</code>,
+					<code>CreateDivider</code>, <code>CreateBar</code>, <code>CreateIcon</code>,
+					<code>CreateSegmentedBattery</code>, and <code>UpdateSegmentedBattery</code>, while
+					<code>MonochromeLcdBacklight</code> (<code>TryAttach</code>, <code>IsGreenScreenMaterial</code>,
+					<code>IsLit</code>, <code>SetLit</code>, <code>Dispose</code>) manages cloned submesh emission
+					materials, <code>ThingRenderer</code> rebinding, and headless-safe disposal.
+				</p>
+			</section>
+
+			<section aria-labelledby="handheld-inspect-ik">
+				<h2 id="handheld-inspect-ik"><code>HandheldInspectIk</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Analytical 2-bone humanoid arm and head-nod IK solver for raising handheld devices (such as Tablets)
+					into view in first-person and third-person / multiplayer views.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-handheldik" class="table-wrapper">
+					<table>
+						<caption id="tbl-handheldik">HandheldInspectIk API</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>Apply</code></td>
+								<td data-label="Signature"><code>public static void Apply(Human human, Transform screenTf, bool isLeftHand, bool useFirstPersonCamera, float smoothBlend, float firstPersonDistance = 0.215f, float firstPersonVerticalOffset = 0.008f, float thirdPersonForwardDistance = 0.30f, float thirdPersonVerticalOffset = -0.06f, float thirdPersonHeadNodWeight = 0.55f)</code></td>
+								<td data-label="Description">Call from a late <code>LateUpdate</code> (e.g. <code>[DefaultExecutionOrder(10000)]</code>) after <code>Animator</code>, <code>Human.LateUpdate</code>, and <code>CameraController.LateUpdate</code> have finished for the frame.</td>
+							</tr>
+							<tr>
+								<td data-label="Member">Default constants</td>
+								<td data-label="Signature"><code>DefaultFirstPersonDistance</code> (0.215 m), <code>DefaultFirstPersonVerticalOffset</code> (0.008 m), <code>DefaultThirdPersonForwardDistance</code> (0.30 m), <code>DefaultThirdPersonVerticalOffset</code> (-0.06 m), <code>DefaultThirdPersonHeadNodWeight</code> (0.55)</td>
+								<td data-label="Description">Defaults for first-person legibility and third-person posture.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>FindRenderingCamera</code> / <code>BindWorldCamera</code></td>
+								<td data-label="Signature"><code>public static Camera FindRenderingCamera(int layer)</code><br><code>public static void BindWorldCamera(Canvas canvas)</code></td>
+								<td data-label="Description">Finds the highest-depth active screen camera rendering <code>layer</code> (such as first-person <code>ForegroundCamera</code>) and binds <code>canvas.worldCamera</code> so pointer raycasts match the visible handheld screen.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="handheld-inspect-state">
+				<h2 id="handheld-inspect-state"><code>HandheldInspectState</code> <span class="sym-kind">sealed class</span></h2>
+				<p>
+					Higher-level handheld inspect-zoom state tracker wrapping <code>HandheldInspectIk</code> and
+					<code>TabletScreenHost.SetCrosshairHidden</code>, with active-hand checks
+					(<code>IsLocalInspectInputActive</code>, <code>IsLocalActiveHeldTablet</code>,
+					<code>IsLocalActiveHeldItem</code>), smooth transition blending (<code>ApplyHeldItemIk</code>),
+					and an optional <code>Action&lt;long, bool&gt;</code> callback for edge-triggered multiplayer sync.
+				</p>
+			</section>
+
+			<section aria-labelledby="screen-lod-bridge">
+				<h2 id="screen-lod-bridge"><code>ScreenLodBridge</code> <span class="sym-kind">static class</span></h2>
+				<p>
+					Zero-dependency reflection bridge to <code>InteractiveScreenLod</code>'s
+					<code>ScreenLodApi</code> (<code>ProfileConsole</code> = 0, <code>ProfileSmallDevice</code> = 1,
+					<code>ProfileHandheld</code> = 2, <code>ProfileDoorPanel</code> = 3; <code>IsAvailable</code>,
+					<code>IsActive</code>, <code>RegisterCustomScreen</code>, <code>Unregister</code>,
+					<code>NotifyDirty</code>, and <code>Reset()</code>). Subscribes to
+					<code>AppDomain.AssemblyLoad</code> so late-loaded <code>InteractiveScreenLod</code> is never
+					permanently latched as unavailable.
+				</p>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; Namespace <code>Stationeers.UiKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

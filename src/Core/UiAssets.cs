@@ -117,6 +117,7 @@ public static class UiAssets {
 	/// Applies Stationeers' active font and default SDF material to <paramref name="text"/>.
 	/// </summary>
 	public static void ApplyFont(TextMeshProUGUI text) {
+		if (text == null) return;
 		TMP_FontAsset font = Font;
 		if (font == null) return;
 		text.font = font;
@@ -133,6 +134,9 @@ public static class UiAssets {
 	public static void EnsureLoaded() {
 		if (UiPrimitives.IsHeadless || (_loaded && _panelSurface != null)) {
 			return;
+		}
+		if (_loaded) {
+			Reset();
 		}
 
 		// 3-tier luminance surfaces: modal panel, raised buttons/tiles, and recessed wells.
@@ -180,38 +184,30 @@ public static class UiAssets {
 	/// Destroys all procedurally generated UI sprites and textures so they are rebuilt cleanly on next use.
 	/// </summary>
 	public static void Reset() {
-		DestroySprite(ref _panelSurface);
-		DestroySprite(ref _buttonSurface);
-		DestroySprite(ref _primaryButtonSurface);
-		DestroySprite(ref _positiveButtonSurface);
-		DestroySprite(ref _recessedSurface);
-		DestroySprite(ref _dropdownPopupSurface);
-		DestroySprite(ref _windowShadow);
-		DestroySprite(ref _tabFill);
-		DestroySprite(ref _controlFill);
-		DestroySprite(ref _accentOutline);
-		DestroySprite(ref _selectionOutline);
-		DestroySprite(ref _tileRim);
-		DestroySprite(ref _roundedMask);
-		DestroySprite(ref _topScrollCue);
-		DestroySprite(ref _bottomScrollCue);
-		DestroySprite(ref _scrollbarTrack);
-		DestroySprite(ref _scrollbarHandle);
-		DestroySprite(ref _sliderTrack);
-		DestroySprite(ref _sliderFill);
-		DestroySprite(ref _sliderHandle);
-		DestroySprite(ref _sliderValuePill);
-		DestroySprite(ref _checkmark);
-		DestroySprite(ref _chevronDown);
-		DestroySprite(ref _searchIcon);
+		UiPrimitives.DestroySprite(ref _panelSurface);
+		UiPrimitives.DestroySprite(ref _buttonSurface);
+		UiPrimitives.DestroySprite(ref _primaryButtonSurface);
+		UiPrimitives.DestroySprite(ref _positiveButtonSurface);
+		UiPrimitives.DestroySprite(ref _recessedSurface);
+		UiPrimitives.DestroySprite(ref _dropdownPopupSurface);
+		UiPrimitives.DestroySprite(ref _windowShadow);
+		UiPrimitives.DestroySprite(ref _tabFill);
+		UiPrimitives.DestroySprite(ref _controlFill);
+		UiPrimitives.DestroySprite(ref _accentOutline);
+		UiPrimitives.DestroySprite(ref _selectionOutline);
+		UiPrimitives.DestroySprite(ref _tileRim);
+		UiPrimitives.DestroySprite(ref _roundedMask);
+		UiPrimitives.DestroySprite(ref _topScrollCue);
+		UiPrimitives.DestroySprite(ref _bottomScrollCue);
+		UiPrimitives.DestroySprite(ref _scrollbarTrack);
+		UiPrimitives.DestroySprite(ref _scrollbarHandle);
+		UiPrimitives.DestroySprite(ref _sliderTrack);
+		UiPrimitives.DestroySprite(ref _sliderFill);
+		UiPrimitives.DestroySprite(ref _sliderHandle);
+		UiPrimitives.DestroySprite(ref _sliderValuePill);
+		UiPrimitives.DestroySprite(ref _checkmark);
+		UiPrimitives.DestroySprite(ref _chevronDown);
+		UiPrimitives.DestroySprite(ref _searchIcon);
 		_loaded = false;
-	}
-
-	private static void DestroySprite(ref Sprite sprite) {
-		if (sprite == null) return;
-		Texture2D tex = sprite.texture;
-		UnityEngine.Object.Destroy(sprite);
-		if (tex != null) UnityEngine.Object.Destroy(tex);
-		sprite = null;
 	}
 }

@@ -18,7 +18,10 @@
 				<ul>
 					<li><a href="./index.html" aria-current="page">Overview</a></li>
 					<li><a href="./modals-controls.html">Modals &amp; Controls</a></li>
-					<li><a href="./screens.html">WorldSpace Screens</a></li>
+					<li><a href="./core.html">Core &amp; Graphics</a></li>
+					<li><a href="./screens-layout.html">Screen Layout</a></li>
+					<li><a href="./screens-inputs.html">Screen Inputs</a></li>
+					<li><a href="./screens-hosts.html">Screen Hosts</a></li>
 				</ul>
 			</nav>
 		</div>
@@ -41,11 +44,10 @@
 				<h1>Stationeers UI Kit</h1>
 				<p class="lead">
 					Code-only uGUI (<code>UnityEngine.UI</code> + <code>TextMeshPro</code>) library for Stationeers
-					BepInEx and StationeersLaunchPad mods. Builds vanilla-styled 2D modals and interactive 3D
-					WorldSpace screens for Computers, Consoles, Laptops, Tablets, and Helmet Visors using procedural
-					sprites and materials, with no AssetBundles required. Imported as an MSBuild <code>.props</code> file
-					so the C# sources compile straight into your mod DLL, with no extra Workshop dependency and no
-					BepInEx assembly version clashes.
+					BepInEx and StationeersLaunchPad mods. Builds 2D gameplay modals and 3D WorldSpace screens
+					(Computers, Consoles, Laptops, Tablets, Helmet Visors) from procedural sprites and materials.
+					Imported via MSBuild <code>.props</code> so sources compile directly into your mod DLL with no
+					Workshop dependency or assembly version clashes.
 				</p>
 			</section>
 
@@ -64,7 +66,7 @@
 						<tbody>
 							<tr>
 								<td data-label="Area">2D Modals</td>
-								<td data-label="Key types"><code><a href="./modals-controls.html#modal-window-base">ModalWindowBase</a></code>, <code><a href="./modals-controls.html#singleton-modal-host">SingletonModalHost&lt;T&gt;</a></code>, <code><a href="./modals-controls.html#modal-builder">ModalBuilder</a></code>, <code><a href="./modals-controls.html#confirm-modal">ConfirmModal</a></code>, <code><a href="./modals-controls.html#text-prompt-modal">TextPromptModal</a></code></td>
+								<td data-label="Key types"><code><a href="./modals-controls.html#modal-window-base">ModalWindowBase</a></code>, <code><a href="./modals-controls.html#singleton-modal-host">SingletonModalHost&lt;T&gt;</a></code>, <code><a href="./modals-controls.html#owned-unity-resource-bag">OwnedUnityResourceBag</a></code>, <code><a href="./modals-controls.html#modal-builder">ModalBuilder</a></code>, <code><a href="./modals-controls.html#confirm-modal">ConfirmModal</a></code>, <code><a href="./modals-controls.html#text-prompt-modal">TextPromptModal</a></code></td>
 								<td data-label="Reference"><a href="./modals-controls.html#modals">Modals &amp; Controls</a></td>
 							</tr>
 							<tr>
@@ -74,18 +76,23 @@
 							</tr>
 							<tr>
 								<td data-label="Area">Core Theme, Sprites &amp; Pixels</td>
-								<td data-label="Key types"><code><a href="./modals-controls.html#ui-theme">UiTheme</a></code>, <code><a href="./modals-controls.html#ui-assets-audio">UiAssets</a></code>, <code>UiAudio</code>, <code><a href="./modals-controls.html#core-primitives">UiPrimitives</a></code>, <code>UiTextFormatter</code>, <code><a href="./modals-controls.html#procedural-sprites">ProceduralSprites</a></code>, <code><a href="./modals-controls.html#procedural-icon-canvas">ProceduralIconCanvas</a></code>, <code><a href="./modals-controls.html#pixel-drawing">PixelDrawing</a></code></td>
-								<td data-label="Reference"><a href="./modals-controls.html#core-theme-assets">Modals &amp; Controls</a></td>
+								<td data-label="Key types"><code><a href="./core.html#ui-theme">UiTheme</a></code>, <code><a href="./core.html#ui-assets-audio">UiAssets</a></code>, <code>UiAudio</code>, <code><a href="./core.html#core-primitives">UiPrimitives</a></code>, <code>UiTextFormatter</code>, <code><a href="./core.html#procedural-sprites">ProceduralSprites</a></code>, <code><a href="./core.html#procedural-icon-canvas">ProceduralIconCanvas</a></code>, <code><a href="./core.html#pixel-drawing">PixelDrawing</a></code>, <code><a href="./core.html#offscreen-ui-capture">OffscreenUiCapture</a></code></td>
+								<td data-label="Reference"><a href="./core.html">Core &amp; Graphics</a></td>
 							</tr>
 							<tr>
-								<td data-label="Area">WorldSpace Screens</td>
-								<td data-label="Key types"><code><a href="./screens.html#screen-builder">ScreenBuilder</a></code>, <code><a href="./screens.html#screen-layout">ScreenLayoutBuilder</a></code>, <code><a href="./screens.html#screen-display">ScreenDisplayBuilder</a></code>, <code>ScreenGauge</code>, <code><a href="./screens.html#screen-buttons">ScreenButtonBuilder</a></code>, <code><a href="./screens.html#screen-inputs">ScreenInputBuilder</a></code>, <code><a href="./screens.html#screen-inline-input">ScreenInlineInput</a></code>, <code><a href="./screens.html#inline-text-editor-state">InlineTextEditorState</a></code>, <code><a href="./screens.html#screen-lists">ScreenListBuilder</a></code>, <code><a href="./screens.html#screen-widgets-vectors">ScreenMenuBar</a></code></td>
-								<td data-label="Reference"><a href="./screens.html">WorldSpace Screens</a></td>
+								<td data-label="Area">Screen Layout &amp; Theme</td>
+								<td data-label="Key types"><code><a href="./screens-layout.html#screen-builder">ScreenBuilder</a></code>, <code><a href="./screens-layout.html#screen-layout">ScreenLayoutBuilder</a></code>, <code><a href="./screens-layout.html#screen-display">ScreenDisplayBuilder</a></code>, <code>ScreenGauge</code>, <code><a href="./screens-layout.html#screen-lists">ScreenListBuilder</a></code>, <code><a href="./screens-layout.html#scaling-glass">ScreenViewportScaler</a></code>, <code>ScreenGlassOverlay</code>, <code><a href="./screens-layout.html#screen-theme-assets-audio">ScreenTheme</a></code>, <code>PaintPaletteHelper</code>, <code>ScreenAssets</code>, <code>ScreenAudio</code></td>
+								<td data-label="Reference"><a href="./screens-layout.html">Screen Layout</a></td>
 							</tr>
 							<tr>
-								<td data-label="Area">Hosts, Tablets, Visors, IK &amp; LOD</td>
-								<td data-label="Key types"><code><a href="./screens.html#circuitboard-screen-host">CircuitboardScreenHost</a></code>, <code><a href="./screens.html#suppressed-screen-state">SuppressedScreenState</a></code>, <code><a href="./screens.html#scaling-glass">ScreenViewportScaler</a></code>, <code>ScreenGlassOverlay</code>, <code><a href="./screens.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens.html#handheld-inspect-state">HandheldInspectState</a></code>, <code><a href="./screens.html#screen-lod-bridge">ScreenLodBridge</a></code>, <code><a href="./screens.html#screen-theme-assets-audio">ScreenTheme</a></code>, <code>PaintPaletteHelper</code>, <code>ScreenAssets</code>, <code>ScreenAudio</code></td>
-								<td data-label="Reference"><a href="./screens.html#scaling-glass">WorldSpace Screens</a></td>
+								<td data-label="Area">Screen Inputs &amp; Widgets</td>
+								<td data-label="Key types"><code><a href="./screens-inputs.html#screen-buttons">ScreenButtonBuilder</a></code>, <code><a href="./screens-inputs.html#screen-inputs">ScreenInputBuilder</a></code>, <code><a href="./screens-inputs.html#screen-inline-input">ScreenInlineInput</a></code>, <code>ScreenInlineTextOps</code>, <code><a href="./screens-inputs.html#screen-inline-rename">ScreenInlineRename</a></code>, <code><a href="./screens-inputs.html#inline-text-editor-state">InlineTextEditorState</a></code>, <code><a href="./screens-inputs.html#screen-widgets-vectors">ScreenMenuBar</a></code>, <code>ScreenTabBar</code>, <code>ScreenArcGauge</code>, <code>ScreenBootOverlay</code>, <code>ScreenKioskIdleView</code>, <code>VectorMapCanvas</code></td>
+								<td data-label="Reference"><a href="./screens-inputs.html">Screen Inputs</a></td>
+							</tr>
+							<tr>
+								<td data-label="Area">Screen Hosts, IK &amp; LOD</td>
+								<td data-label="Key types"><code><a href="./screens-hosts.html#device-screen-host">DeviceScreenHost</a></code>, <code>DeviceScreenInputHooks</code>, <code><a href="./screens-hosts.html#circuitboard-screen-host">CircuitboardScreenHost</a></code>, <code><a href="./screens-hosts.html#suppressed-screen-state">SuppressedScreenState</a></code>, <code><a href="./screens-hosts.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens-hosts.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens-hosts.html#monochrome-lcd">MonochromeLcdBuilder</a></code>, <code><a href="./screens-hosts.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens-hosts.html#handheld-inspect-state">HandheldInspectState</a></code>, <code><a href="./screens-hosts.html#screen-lod-bridge">ScreenLodBridge</a></code></td>
+								<td data-label="Reference"><a href="./screens-hosts.html">Screen Hosts</a></td>
 							</tr>
 						</tbody>
 					</table>
@@ -95,9 +102,8 @@
 			<section aria-labelledby="installation">
 				<h2 id="installation">Installation</h2>
 				<p>
-					Clone <code>stationeers-uikit</code> beside your mod repository (or as a git submodule), then
-					import <code>StationeersUiKit.props</code> in your <code>.csproj</code> with a
-					<code>BeforeBuild</code> check:
+					Place <code>stationeers-uikit</code> beside your mod repo (or as a submodule) and import
+					<code>StationeersUiKit.props</code> in your <code>.csproj</code>:
 				</p>
 <pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
 	&lt;PropertyGroup&gt;
@@ -118,8 +124,8 @@
 				<h3>Required assembly references</h3>
 				<p>Target <code>net48</code> with <code>&lt;LangVersion&gt;latest&lt;/LangVersion&gt;</code> and reference:</p>
 				<ul>
-					<li><code>Assembly-CSharp.dll</code> publicised via <code>Krafs.Publicizer</code> (needed for private vanilla fields such as <code>InputWindow._singleLineInputField</code>, <code>InputWindow._multiLineInputField</code>, and <code>KeyMap._Cancel</code>).</li>
-					<li><code>UnityEngine.UI.dll</code> and <code>Unity.TextMeshPro.dll</code> from Stationeers' <code>rocketstation_Data/Managed/</code> directory.</li>
+					<li><code>Assembly-CSharp.dll</code> publicised via <code>Krafs.Publicizer</code> (for private fields such as <code>InputWindow._singleLineInputField</code>, <code>_multiLineInputField</code>, and <code>KeyMap._Cancel</code>).</li>
+					<li><code>UnityEngine.UI.dll</code> and <code>Unity.TextMeshPro.dll</code> from <code>rocketstation_Data/Managed/</code>.</li>
 				</ul>
 				<div class="callout callout-tip">
 					<span class="callout-title">Headless dedicated servers</span>
@@ -127,12 +133,14 @@
 						<code>ModalBuilder.ResolveCanvasParent</code>, <code>UiAssets.EnsureLoaded</code>,
 						<code>ScreenAssets.EnsureLoaded</code>, <code>TextPromptModal.Show</code>,
 						<code>UiAudio.Attach</code>, <code>ScreenAudio.Attach</code>,
-						<code>ScreenGlassOverlay.SetVisible</code>, and <code>VisorOverlayHost.TryCreate</code> guard
-						against <code>UiPrimitives.IsHeadless</code>. On world clear / plugin shutdown, call
+						<code>OffscreenUiCapture</code>, <code>ScreenGlassOverlay.SetVisible</code>, and
+						<code>VisorOverlayHost.TryCreate</code> guard against <code>UiPrimitives.IsHeadless</code>
+						(or <code>GameManager.IsBatchMode</code>). On world clear or plugin shutdown, call
 						<code>UiAssets.Reset()</code>, <code>ScreenAssets.Reset()</code>,
-						<code>DeviceScreenHost.Reset()</code>, <code>CircuitboardScreenHost.ClearSessionState()</code>,
+						<code>DeviceScreenHost.Reset()</code>, <code>DeviceScreenInputHooks.Reset()</code>,
+						<code>CircuitboardScreenHost.ClearSessionState()</code>,
 						<code>ScreenLodBridge.Reset()</code>, and <code>ModalWindowBase.ShutdownStaticHooks()</code>
-						as applicable.
+						as needed.
 					</p>
 				</div>
 			</section>
@@ -140,8 +148,8 @@
 			<section aria-labelledby="quick-start-modal">
 				<h2 id="quick-start-modal">Quick start: 2D modal</h2>
 				<p>
-					Subclass <code>ModalWindowBase</code> so Stationeers unlocks the mouse cursor, blocks gameplay
-					hotkeys, and handles Escape/Enter on key release:
+					Subclass <code>ModalWindowBase</code> for cursor unlock, hotkey suppression, and Escape/Enter on
+					key-up:
 				</p>
 <pre><code class="language-csharp">using Stationeers.UiKit;
 using TMPro;
@@ -192,9 +200,9 @@ public sealed class RenameBeaconModal : ModalWindowBase {
 			<section aria-labelledby="quick-start-screen">
 				<h2 id="quick-start-screen">Quick start: console screen</h2>
 				<p>
-					Mount screens onto a <code>Circuitboard</code> (or <code>Motherboard</code>) with
-					<code>ScreenBuilder.Mount</code>. Stationeers displays <code>Screens[0]</code> as the live
-					screen and <code>Screens[1]</code> when a Data Disk is inserted for setup:
+					Mount screens on a <code>Circuitboard</code> (or <code>Motherboard</code>) via
+					<code>ScreenBuilder.Mount</code>. <code>Screens[0]</code> is the live view;
+					<code>Screens[1]</code> opens when a Data Disk is inserted:
 				</p>
 <pre><code class="language-csharp">using Assets.Scripts.Objects.Items;
 using Stationeers.UiKit;
@@ -251,8 +259,7 @@ public sealed class AirlockControlBoard : Circuitboard {
 								<td data-label="Vanilla behaviour">
 									<code>MouseModeController.Check()</code> forces <code>CursorManager.SetCursor(true)</code>
 									every frame unless an active <code>IModal</code> with <code>UnlockCursor =&gt; true</code>
-									is registered. Setting <code>Cursor.lockState = CursorLockMode.None</code> directly is
-									overwritten immediately.
+									is registered; setting <code>Cursor.lockState</code> directly is overwritten immediately.
 								</td>
 								<td data-label="UI Kit solution">
 									Subclass <code>ModalWindowBase</code> and call <code>AcquireModalInput()</code> /
@@ -263,25 +270,25 @@ public sealed class AirlockControlBoard : Circuitboard {
 							<tr>
 								<td data-label="Gotcha"><code>UnityEngine.UI.Mask</code> collision</td>
 								<td data-label="Vanilla behaviour">
-									Stationeers defines <code>Assets.Scripts.Mask</code>. An unqualified <code>Mask</code>
-									reference either fails to compile or resolves to the wrong type.
+									Stationeers defines <code>Assets.Scripts.Mask</code>; unqualified <code>Mask</code>
+									fails to compile or resolves to the wrong type.
 								</td>
 								<td data-label="UI Kit solution">
-									Always qualify <code>UnityEngine.UI.Mask</code> explicitly (or use
-									<code>ScreenLayoutBuilder.CreateMaskedSurface</code> / <code>TileBuilder.CreatePicture</code>).
+									Qualify <code>UnityEngine.UI.Mask</code> explicitly, or use
+									<code>ScreenLayoutBuilder.CreateMaskedSurface</code> / <code>TileBuilder.CreatePicture</code>.
 								</td>
 							</tr>
 							<tr>
 								<td data-label="Gotcha"><code>TMP_InputField</code> cloning</td>
 								<td data-label="Vanilla behaviour">
 									Adding <code>TMP_InputField</code> at runtime onto an active <code>GameObject</code> breaks
-									caret rendering and <code>Ctrl+V</code> paste. Leaving <code>parseCtrlCharacters = true</code>
+									carets and <code>Ctrl+V</code>. Leaving <code>parseCtrlCharacters = true</code>
 									collapses literal <code>\n</code>/<code>\t</code> and drifts <code>characterInfo</code>;
 									<code>caretPosition</code> clamps to stale <code>textInfo.characterCount - 1</code>.
 								</td>
 								<td data-label="UI Kit solution">
 									<code>InputFieldBuilder.Create</code> clones <code>InputWindow.Instance._singleLineInputField</code>
-									/ <code>_multiLineInputField</code>, replaces the blurred root graphic with an opaque
+									/ <code>_multiLineInputField</code>, swaps the blurred root graphic for opaque
 									<code>CleanInputBg</code>, sets <code>parseCtrlCharacters = false</code>, attaches
 									<code>InputCaretSpacer</code>, and uses <code>stringPosition</code> /
 									<code>selectionStringAnchorPosition</code>.
@@ -290,8 +297,8 @@ public sealed class AirlockControlBoard : Circuitboard {
 							<tr>
 								<td data-label="Gotcha"><code>KeyInputState.Typing</code> &amp; Escape key-up</td>
 								<td data-label="Vanilla behaviour">
-									Closing a modal on Escape <code>KeyDown</code> releases <code>KeyInputState.Typing</code>
-									early, letting the subsequent <code>KeyUp</code> open the pause menu.
+									Closing on Escape <code>KeyDown</code> releases <code>KeyInputState.Typing</code>
+									early, letting <code>KeyUp</code> open the pause menu.
 									<code>InventoryManager.ManagerUpdate()</code> also polls hotkeys (chat, HUD toggle)
 									ignoring <code>KeyInputState.Typing</code>.
 								</td>
@@ -305,13 +312,12 @@ public sealed class AirlockControlBoard : Circuitboard {
 								<td data-label="Gotcha"><code>IsOperable</code> &amp; Console error light</td>
 								<td data-label="Vanilla behaviour">
 									<code>Motherboard.IsOperable</code> checks <code>LinkedDevices.Count &gt; 0</code>.
-									Standalone or cloned circuitboards without linked devices trigger the console's red error
-									indicator, and saved worlds can preserve <code>Error == 1</code>.
+									Standalone or cloned boards trigger the red error light, and saves can persist
+									<code>Error == 1</code>.
 								</td>
 								<td data-label="UI Kit solution">
-									Override <code>IsOperable =&gt; true</code> and <code>IsError =&gt; false</code> on custom
-									circuitboards, and call <code>HostConsole.CheckStatus()</code> after mount/load to clear
-									saved error flags.
+									Override <code>IsOperable =&gt; true</code> and <code>IsError =&gt; false</code>, then
+									call <code>HostConsole.CheckStatus()</code> after mount/load to clear saved error flags.
 								</td>
 							</tr>
 							<tr>
@@ -319,7 +325,7 @@ public sealed class AirlockControlBoard : Circuitboard {
 								<td data-label="Vanilla behaviour">
 									<code>Computer.OnChildEnterInventory</code> mounts <code>Motherboard.Screens</code> at
 									<code>localScale = 1</code> with zeroed offsets (non-stretched roots collapse to
-									<code>0×0</code>). Legacy console canvases can lack <code>TexCoord1</code>, and 3D clicks
+									<code>0&times;0</code>). Legacy console canvases can lack <code>TexCoord1</code>, and 3D clicks
 									require <code>MyGraphicsRaycaster</code> on popup templates.
 								</td>
 								<td data-label="UI Kit solution">
@@ -336,7 +342,7 @@ public sealed class AirlockControlBoard : Circuitboard {
 									zeroes viewport offsets every frame. uGUI children draw over parent images.
 								</td>
 								<td data-label="UI Kit solution">
-									Use <code>UiAssets.ApplyFont</code> (default SDF material + integer sizes),
+									Use <code>UiAssets.ApplyFont</code> (default SDF material, integer sizes),
 									<code>ScrollbarVisibility.AutoHide</code> with explicit offsets, and
 									<code>UiPrimitives.AddFramedSurface</code> (shadow at sibling 0, background at sibling 1).
 								</td>

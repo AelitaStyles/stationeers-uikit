@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,8 +13,6 @@ namespace Stationeers.UiKit;
 /// Shared WorldSpace screen layout and composite widget helpers for in-game consoles, computers, and tablets.
 /// </summary>
 public static class ScreenLayoutBuilder {
-	private static readonly Regex MultiNewlineRegex = new(@"\r?\n(\s*\r?\n)+", RegexOptions.Compiled);
-
 	/// <summary>
 	/// Creates a rounded, masked screen surface with a vertical layout group.
 	/// </summary>
@@ -25,13 +22,7 @@ public static class ScreenLayoutBuilder {
 		string name,
 		RectOffset padding,
 		float spacing
-	) {
-		var (surface, _) = ScreenBuilder.CreateRoundedSurface(viewport, backgroundColor, name);
-		UnityEngine.UI.Mask mask = surface.gameObject.AddComponent<UnityEngine.UI.Mask>();
-		mask.showMaskGraphic = true;
-		UiPrimitives.ConfigureVerticalLayout(surface.gameObject.AddComponent<VerticalLayoutGroup>(), spacing, padding);
-		return surface;
-	}
+	) => ScreenLayoutWidgetHelpers.CreateMaskedSurface(viewport, backgroundColor, name, padding, spacing);
 
 	/// <summary>
 	/// Creates a full-stretch vertical view container inside a parent stage.
@@ -67,24 +58,8 @@ public static class ScreenLayoutBuilder {
 	/// <summary>
 	/// Creates a framed 28x28 clickable colour chip aligned with configuration list row buttons.
 	/// </summary>
-	public static void CreateFramedColorChip(Transform parent, Color color, bool dimmed, Action onClick) {
-		GameObject frame = UiPrimitives.CreateChild(
-			parent, "SwatchFrame", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
-		UiPrimitives.SetFixedSize(frame.GetComponent<LayoutElement>(), 28f, 28f);
-		Image frameImg = UiPrimitives.ConfigureSlicedImage(
-			frame.GetComponent<Image>(), ScreenAssets.FlatFill, ScreenTheme.PanelBorder);
-
-		Button btn = frame.GetComponent<Button>();
-		btn.navigation = UiPrimitives.NoNavigation;
-		btn.targetGraphic = frameImg;
-		btn.onClick.AddListener(() => onClick?.Invoke());
-		ScreenAudio.Attach(frame);
-
-		Color fillColor = dimmed ? new Color(color.r, color.g, color.b, 0.35f) : color;
-		UiPrimitives.CreateStretchedImage(
-			frame.transform, "Fill", ScreenAssets.FlatFill, fillColor,
-			raycastTarget: false, sliced: true, offsetMin: new Vector2(2f, 2f), offsetMax: new Vector2(-2f, -2f));
-	}
+	public static void CreateFramedColorChip(Transform parent, Color color, bool dimmed, Action onClick) =>
+		ScreenLayoutWidgetHelpers.CreateFramedColorChip(parent, color, dimmed, onClick);
 
 	/// <summary>
 	/// Creates a list row with an ON/OFF toggle button, a 28x28 colour chip, and a selectable label button.
@@ -97,14 +72,7 @@ public static class ScreenLayoutBuilder {
 		string label,
 		Action onToggle,
 		Action onSelect
-	) {
-		GameObject row = ScreenBuilder.CreateRow(parent, rowName, height: 30f, spacing: 5f);
-		ScreenButtonBuilder.Create(
-			row.transform, isOn ? "ON" : "OFF", onToggle,
-			height: 28f, width: 46f, isOn ? ScreenVariant.Success : ScreenVariant.Neutral);
-		CreateFramedColorChip(row.transform, chipColor, dimmed: !isOn, onSelect);
-		ScreenButtonBuilder.Create(row.transform, label, onSelect, height: 28f, width: -1f, ScreenVariant.Neutral);
-	}
+	) => ScreenLayoutWidgetHelpers.CreateColoredToggleRow(parent, rowName, isOn, chipColor, label, onToggle, onSelect);
 
 	/// <summary>
 	/// Adds a word-wrapped rich-text block with normalised paragraph breaks, comfortable line/paragraph spacing,
@@ -118,25 +86,8 @@ public static class ScreenLayoutBuilder {
 		float fontSize = 13f,
 		float lineSpacing = 22f,
 		float paragraphSpacing = 85f
-	) {
-		if (string.IsNullOrWhiteSpace(text)) {
-			return null;
-		}
-
-		// Normalise single and double newlines so TMP paragraphSpacing (in 0.01em units) applies uniformly.
-		string normalised = MultiNewlineRegex.Replace(text, "\n").Replace("\r\n", "\n");
-		TextMeshProUGUI label = ScreenDisplayBuilder.CreateWrappedText(
-			parent, normalised, color ?? ScreenTheme.TextPrimary, fontSize: fontSize);
-		label.lineSpacing = lineSpacing;
-		label.paragraphSpacing = paragraphSpacing;
-		label.margin = new Vector4(0f, 2f, 0f, 2f);
-
-		if (onLinkClick != null && normalised.IndexOf("<link=", StringComparison.OrdinalIgnoreCase) >= 0) {
-			ScreenDisplayBuilder.AttachLinkHandler(label, onLinkClick);
-		}
-
-		return label;
-	}
+	) => ScreenLayoutBlockHelpers.AddRichBlock(
+		parent, text, onLinkClick, color, fontSize, lineSpacing, paragraphSpacing);
 
 	/// <summary>
 	/// Renders a list of keyed labels as a wrapping 2-column grid of clickable navigation chips.
@@ -152,30 +103,8 @@ public static class ScreenLayoutBuilder {
 		Sprite icon = null,
 		Color? iconColor = null,
 		int columns = 2
-	) {
-		if (links == null || links.Count == 0) {
-			return;
-		}
-
-		Sprite resolvedIcon = icon != null ? icon : ScreenAssets.ChevronRight;
-		Color resolvedIconColor = iconColor ?? ScreenTheme.TextMuted;
-
-		ScreenListBuilder.CreateMultiColumnGrid(
-			parent,
-			links,
-			columns: columns,
-			rowPrefix,
-			rowHeight: rowHeight,
-			spacing: spacing,
-			(row, link) => {
-				string key = link.key;
-				Action click = onSelect != null ? () => onSelect(key) : null;
-				ScreenListBuilder.CreateGridCard(
-					row, link.label, resolvedIcon, click, height: rowHeight, iconColor: resolvedIconColor);
-			},
-			maxItems: maxItems
-		);
-	}
+	) => ScreenLayoutBlockHelpers.AddLinkChips(
+		parent, links, onSelect, maxItems, rowHeight, spacing, rowPrefix, icon, iconColor, columns);
 
 	/// <summary>
 	/// Creates a single-row screen header with an ellipsised left-aligned title and a right-aligned status badge.
@@ -221,30 +150,7 @@ public static class ScreenLayoutBuilder {
 		bool verticalLayout = false,
 		int padding = 14,
 		float spacing = 4f
-	) {
-		GameObject well = verticalLayout
-			? UiPrimitives.CreateChild(
-				parent, name, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement))
-			: UiPrimitives.CreateChild(
-				parent, name, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-
-		UiPrimitives.ConfigureSlicedImage(
-			well.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
-
-		if (verticalLayout) {
-			UiPrimitives.ConfigureVerticalLayout(
-				well.GetComponent<VerticalLayoutGroup>(),
-				spacing: spacing,
-				padding: new RectOffset(padding, padding, padding, padding),
-				alignment: TextAnchor.MiddleCenter
-			);
-		}
-
-		LayoutElement wellLe = well.GetComponent<LayoutElement>();
-		wellLe.flexibleWidth = 1f;
-		wellLe.flexibleHeight = 1f;
-		return well;
-	}
+	) => ScreenLayoutWidgetHelpers.CreateWell(parent, name, verticalLayout, padding, spacing);
 
 	/// <summary>
 	/// Creates a centred, single-line ellipsised footer or caption label.
@@ -280,15 +186,7 @@ public static class ScreenLayoutBuilder {
 		float spacing = 8f,
 		int paddingX = 14,
 		int paddingY = 8
-	) {
-		GameObject strip = UiPrimitives.CreateChild(
-			parent, name, typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-		UiPrimitives.ConfigureSlicedImage(strip.GetComponent<Image>(), ScreenAssets.FramedWell, Color.white, raycastTarget: false);
-		UiPrimitives.ConfigureHorizontalLayout(
-			strip.GetComponent<HorizontalLayoutGroup>(), spacing: spacing, padding: new RectOffset(paddingX, paddingX, paddingY, paddingY));
-		UiPrimitives.SetFixedHeight(strip.GetComponent<LayoutElement>(), height, flexibleWidth: 1f);
-		return strip;
-	}
+	) => ScreenLayoutWidgetHelpers.CreateStatStrip(parent, name, height, spacing, paddingX, paddingY);
 
 	/// <summary>
 	/// Creates a flexible two-panel framed split layout (left list pane + right detail pane)
@@ -315,7 +213,7 @@ public static class ScreenLayoutBuilder {
 
 		RectTransform leftPanel = ScreenBuilder.CreateFramedPanel(
 			splitRow.transform, "LeftPane", padding: panePadding, spacing: paneSpacing);
-		LayoutElement leftLe = leftPanel.gameObject.AddComponent<LayoutElement>();
+		LayoutElement leftLe = leftPanel.GetComponent<LayoutElement>();
 		leftLe.minWidth = leftMinWidth;
 		leftLe.preferredWidth = leftPreferredWidth;
 		leftLe.flexibleWidth = clampedLeft;
@@ -323,7 +221,7 @@ public static class ScreenLayoutBuilder {
 
 		RectTransform rightPanel = ScreenBuilder.CreateFramedPanel(
 			splitRow.transform, "RightPane", padding: panePadding, spacing: paneSpacing);
-		LayoutElement rightLe = rightPanel.gameObject.AddComponent<LayoutElement>();
+		LayoutElement rightLe = rightPanel.GetComponent<LayoutElement>();
 		rightLe.minWidth = rightMinWidth;
 		rightLe.preferredWidth = rightPreferredWidth;
 		rightLe.flexibleWidth = 1f - clampedLeft;

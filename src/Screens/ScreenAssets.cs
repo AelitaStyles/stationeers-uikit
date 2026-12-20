@@ -165,6 +165,9 @@ public static class ScreenAssets {
 		if (UiPrimitives.IsHeadless || (_loaded && _framedPanel != null)) {
 			return;
 		}
+		if (_loaded) {
+			Reset();
+		}
 
 		_flatFill = ProceduralSprites.CreateRounded(16, 16, radius: 2, borderWidth: 0, Color.white, Color.clear);
 		_framedPanel = ProceduralSprites.CreateRounded(
@@ -203,42 +206,34 @@ public static class ScreenAssets {
 	/// Destroys all procedurally generated screen sprites, textures, and the shared matte LCD material.
 	/// </summary>
 	public static void Reset() {
-		DestroySprite(ref _flatFill);
-		DestroySprite(ref _framedPanel);
-		DestroySprite(ref _framedWell);
-		DestroySprite(ref _focusBorder);
-		DestroySprite(ref _dropdownPopup);
-		DestroySprite(ref _padFill);
-		DestroySprite(ref _roundedSurface);
-		DestroySprite(ref _pillFill);
-		DestroySprite(ref _chevronUp);
-		DestroySprite(ref _chevronDown);
-		DestroySprite(ref _chevronLeft);
-		DestroySprite(ref _chevronRight);
-		DestroySprite(ref _home);
-		DestroySprite(ref _clearCross);
-		DestroySprite(ref _settingsGear);
-		DestroySprite(ref _trashCan);
-		DestroySprite(ref _folder);
-		DestroySprite(ref _folderPlus);
-		DestroySprite(ref _document);
-		DestroySprite(ref _arrowUp);
-		DestroySprite(ref _historyClock);
-		DestroySprite(ref _circleFill);
-		DestroySprite(ref _circleRing);
-		DestroySprite(ref _radialGlow);
+		UiPrimitives.DestroySprite(ref _flatFill);
+		UiPrimitives.DestroySprite(ref _framedPanel);
+		UiPrimitives.DestroySprite(ref _framedWell);
+		UiPrimitives.DestroySprite(ref _focusBorder);
+		UiPrimitives.DestroySprite(ref _dropdownPopup);
+		UiPrimitives.DestroySprite(ref _padFill);
+		UiPrimitives.DestroySprite(ref _roundedSurface);
+		UiPrimitives.DestroySprite(ref _pillFill);
+		UiPrimitives.DestroySprite(ref _chevronUp);
+		UiPrimitives.DestroySprite(ref _chevronDown);
+		UiPrimitives.DestroySprite(ref _chevronLeft);
+		UiPrimitives.DestroySprite(ref _chevronRight);
+		UiPrimitives.DestroySprite(ref _home);
+		UiPrimitives.DestroySprite(ref _clearCross);
+		UiPrimitives.DestroySprite(ref _settingsGear);
+		UiPrimitives.DestroySprite(ref _trashCan);
+		UiPrimitives.DestroySprite(ref _folder);
+		UiPrimitives.DestroySprite(ref _folderPlus);
+		UiPrimitives.DestroySprite(ref _document);
+		UiPrimitives.DestroySprite(ref _arrowUp);
+		UiPrimitives.DestroySprite(ref _historyClock);
+		UiPrimitives.DestroySprite(ref _circleFill);
+		UiPrimitives.DestroySprite(ref _circleRing);
+		UiPrimitives.DestroySprite(ref _radialGlow);
 		if (_matteLcdMaterial != null) {
 			UnityEngine.Object.Destroy(_matteLcdMaterial);
 			_matteLcdMaterial = null;
 		}
 		_loaded = false;
-	}
-
-	private static void DestroySprite(ref Sprite sprite) {
-		if (sprite == null) return;
-		Texture2D tex = sprite.texture;
-		UnityEngine.Object.Destroy(sprite);
-		if (tex != null) UnityEngine.Object.Destroy(tex);
-		sprite = null;
 	}
 }

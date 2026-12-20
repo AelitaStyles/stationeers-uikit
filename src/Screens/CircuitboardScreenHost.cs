@@ -36,24 +36,49 @@ public abstract class CircuitboardScreenHost : MonoBehaviour {
 	public Circuitboard Board { get; private set; }
 
 	/// <summary>The hosting Stationeers <see cref="Assets.Scripts.Objects.Electrical.Console"/>, if installed.</summary>
-	public Assets.Scripts.Objects.Electrical.Console HostConsole => Board?.ParentComputer as Assets.Scripts.Objects.Electrical.Console;
+	public Assets.Scripts.Objects.Electrical.Console HostConsole =>
+		Board != null ? Board.ParentComputer as Assets.Scripts.Objects.Electrical.Console : null;
 
+	/// <summary>Root GameObject of the primary live screen.</summary>
 	protected GameObject MainScreenRoot { get; private set; }
+
+	/// <summary>Viewport container of the primary live screen.</summary>
 	protected RectTransform MainViewport { get; private set; }
+
+	/// <summary>Viewport scaler attached to <see cref="MainScreenRoot"/>.</summary>
 	protected ScreenViewportScaler MainScaler { get; private set; }
 
+	/// <summary>Root GameObject of the mode-screw configuration screen.</summary>
 	protected GameObject ConfigScreenRoot { get; private set; }
+
+	/// <summary>Viewport container of the mode-screw configuration screen.</summary>
 	protected RectTransform ConfigViewport { get; private set; }
+
+	/// <summary>Viewport scaler attached to <see cref="ConfigScreenRoot"/>.</summary>
 	protected ScreenViewportScaler ConfigScaler { get; private set; }
+
+	/// <summary><c>true</c> when the configuration viewport currently classifies as wide (2x1).</summary>
 	protected bool IsConfigWide { get; private set; }
 
+	/// <summary><c>true</c> when the live screen is active; <c>false</c> when the config screen is shown.</summary>
 	protected bool IsNormalMode { get; private set; } = true;
+
+	/// <summary><c>true</c> after live and config screens have been constructed.</summary>
 	protected bool ScreensBuilt { get; private set; }
 
+	/// <summary>Scale mode used when mounting the primary live screen.</summary>
 	protected virtual ScreenScaleMode MainScaleMode => ScreenScaleMode.FitReference;
+
+	/// <summary>Virtual reference size for the primary live screen.</summary>
 	protected virtual float MainReferenceSize => 400f;
+
+	/// <summary>Virtual reference size for the configuration screen.</summary>
 	protected virtual float ConfigReferenceSize => 420f;
+
+	/// <summary>Backdrop style for the primary live screen.</summary>
 	protected virtual ScreenStyle MainScreenStyle => ScreenStyle.Console;
+
+	/// <summary>Backdrop style for the configuration screen.</summary>
 	protected virtual ScreenStyle ConfigScreenStyle => ScreenStyle.Terminal;
 
 	/// <summary>
@@ -63,9 +88,8 @@ public abstract class CircuitboardScreenHost : MonoBehaviour {
 	protected bool IsScreenVisibleToPlayer(float maxDistance = 48f) {
 		if (!ScreensBuilt || !IsNormalMode || UiPrimitives.IsHeadless) return false;
 		Assets.Scripts.Objects.Electrical.Console console = HostConsole;
-		if (console == null || !console.ShowComputerScreen || console.BeingDestroyed || console.IsOccluded) {
-			return false;
-		}
+		if (!IsConsoleRenderable(console)) return false;
+
 		Camera cam = Camera.main;
 		if (cam == null) return false;
 		Vector3 delta = console.transform.position - cam.transform.position;
@@ -73,6 +97,9 @@ public abstract class CircuitboardScreenHost : MonoBehaviour {
 		if (sqrDist > maxDistance * maxDistance) return false;
 		return sqrDist <= 9f || Vector3.Dot(cam.transform.forward, delta) >= -0.1f;
 	}
+
+	private static bool IsConsoleRenderable(Assets.Scripts.Objects.Electrical.Console console) =>
+		console != null && console.ShowComputerScreen && !console.BeingDestroyed && !console.IsOccluded;
 
 	/// <summary>
 	/// Replaces cloned vanilla screens on <paramref name="board"/> with mounted UIKit live and config screens.
@@ -134,8 +161,10 @@ public abstract class CircuitboardScreenHost : MonoBehaviour {
 		}
 	}
 
+	/// <summary>Clears any stale error light once the console finishes initialising.</summary>
 	protected virtual void Start() => ClearStaleConsoleError();
 
+	/// <summary>Unsubscribes viewport resize events and removes this board from the static host registry.</summary>
 	protected virtual void OnDestroy() {
 		if (MainScaler != null) {
 			MainScaler.OnViewportResized -= OnViewportSizeChanged;
@@ -148,22 +177,44 @@ public abstract class CircuitboardScreenHost : MonoBehaviour {
 		}
 	}
 
+	/// <summary>Populates the primary live screen inside <paramref name="viewport"/>.</summary>
 	protected abstract void BuildMainScreen(RectTransform viewport);
+
+	/// <summary>Populates the mode-screw configuration screen inside <paramref name="viewport"/>.</summary>
 	protected abstract void BuildConfigScreen(RectTransform viewport);
 
+	/// <summary>Invoked once after both live and configuration screens have been built.</summary>
 	protected virtual void OnBoardReady() { }
+
+	/// <summary>Invoked when the console toggles between live mode and configuration mode.</summary>
 	protected virtual void OnModeChanged(bool isNormal) { }
+
+	/// <summary>Invoked when the primary live viewport's virtual dimensions change.</summary>
 	protected virtual void OnViewportSizeChanged(Vector2 virtualSize) { }
+
+	/// <summary>Invoked when the configuration viewport's virtual dimensions change.</summary>
 	protected virtual void OnConfigViewportSizeChanged(Vector2 virtualSize) { }
 
 	/// <summary>Allocates or resizes a canvas <see cref="Texture2D"/> to match the viewport aspect ratio.</summary>
-	protected static Texture2D EnsureCanvasTexture(ref Texture2D texture, Vector2 viewportSize, float minAspect = 0.5f) {
+	protected static Texture2D EnsureCanvasTexture(ref Texture2D texture, Vector2 viewportSize, float minAspect = 0.5f) =>
+		CircuitboardScreenHelpers.EnsureCanvasTexture(ref texture, viewportSize, minAspect);
+
+	private void HandleConfigViewportResized(Vector2 virtualSize) {
+		IsConfigWide = ScreenViewportScaler.ClassifyAspect(virtualSize) == ScreenAspectLayout.Wide;
+		OnConfigViewportSizeChanged(virtualSize);
+	}
+
+	private void StripClonedVanillaScreens() => CircuitboardScreenHelpers.StripClonedVanillaScreens(Board);
+}
+
+internal static class CircuitboardScreenHelpers {
+	internal static Texture2D EnsureCanvasTexture(ref Texture2D texture, Vector2 viewportSize, float minAspect) {
 		float aspect = viewportSize.y > 1f ? Mathf.Clamp(viewportSize.x / viewportSize.y, minAspect, 3f) : 1f;
 		int texH = Mathf.Clamp(Mathf.RoundToInt(viewportSize.y * 1.4f), 384, 896);
 		int texW = Mathf.Clamp(Mathf.RoundToInt(texH * aspect), 384, 1280);
 
 		if (texture == null || texture.width != texW || texture.height != texH) {
-			if (texture != null) Destroy(texture);
+			if (texture != null) UnityEngine.Object.Destroy(texture);
 			texture = new Texture2D(texW, texH, TextureFormat.RGBA32, false) {
 				wrapMode = TextureWrapMode.Clamp,
 				filterMode = FilterMode.Bilinear
@@ -172,26 +223,21 @@ public abstract class CircuitboardScreenHost : MonoBehaviour {
 		return texture;
 	}
 
-	private void HandleConfigViewportResized(Vector2 virtualSize) {
-		IsConfigWide = ScreenViewportScaler.ClassifyAspect(virtualSize) == ScreenAspectLayout.Wide;
-		OnConfigViewportSizeChanged(virtualSize);
-	}
-
-	private void StripClonedVanillaScreens() {
-		if (Board.Screens != null) {
-			for (int i = 0; i < Board.Screens.Count; i++) {
-				if (Board.Screens[i] != null) {
-					Destroy(Board.Screens[i]);
+	internal static void StripClonedVanillaScreens(Circuitboard board) {
+		if (board.Screens != null) {
+			for (int i = 0; i < board.Screens.Count; i++) {
+				if (board.Screens[i] != null) {
+					UnityEngine.Object.Destroy(board.Screens[i]);
 				}
 			}
-			Board.Screens.Clear();
+			board.Screens.Clear();
 		}
-		Board.TitleText = null;
-		Board.DynamicGrid = null;
-		Board.ButtonPrefab = null;
-		Board.CreateFilterButton = null;
-		Board.ClearFilterButton = null;
-		Board._mainScreenButtons?.Clear();
-		Board._configScreenButtons?.Clear();
+		board.TitleText = null;
+		board.DynamicGrid = null;
+		board.ButtonPrefab = null;
+		board.CreateFilterButton = null;
+		board.ClearFilterButton = null;
+		board._mainScreenButtons?.Clear();
+		board._configScreenButtons?.Clear();
 	}
 }

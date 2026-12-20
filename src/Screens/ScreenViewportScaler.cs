@@ -165,16 +165,24 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 			bounds.height * Mathf.Abs(lossy.y)
 		);
 
-		float targetShortAxis = ReferenceSize;
-		if (ScaleMode == ScreenScaleMode.PhysicalDensity && PixelsPerMeter > 1f) {
-			float shortPhysical = Mathf.Min(PhysicalSizeMeters.x, PhysicalSizeMeters.y);
-			targetShortAxis = Mathf.Max(ReferenceSize, shortPhysical * PixelsPerMeter);
-		}
-
+		float targetShortAxis = ResolveTargetShortAxis();
 		float shortBounds = Mathf.Min(bounds.width, bounds.height);
 		float scale = shortBounds / targetShortAxis;
 		Vector2 virtualSize = new(bounds.width / scale, bounds.height / scale);
 
+		ApplyViewportTransform(scale, virtualSize);
+		RefreshBezelSurfaces();
+	}
+
+	private float ResolveTargetShortAxis() {
+		if (ScaleMode == ScreenScaleMode.PhysicalDensity && PixelsPerMeter > 1f) {
+			float shortPhysical = Mathf.Min(PhysicalSizeMeters.x, PhysicalSizeMeters.y);
+			return Mathf.Max(ReferenceSize, shortPhysical * PixelsPerMeter);
+		}
+		return ReferenceSize;
+	}
+
+	private void ApplyViewportTransform(float scale, Vector2 virtualSize) {
 		Viewport.anchorMin = new Vector2(0.5f, 0.5f);
 		Viewport.anchorMax = new Vector2(0.5f, 0.5f);
 		Viewport.pivot = new Vector2(0.5f, 0.5f);
@@ -186,8 +194,6 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 			VirtualSize = virtualSize;
 			OnViewportResized?.Invoke(virtualSize);
 		}
-
-		RefreshBezelSurfaces();
 	}
 
 	/// <summary>
@@ -205,9 +211,21 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 			: 1f;
 
 		bool isConsole = GetComponentInParent<Assets.Scripts.Objects.Electrical.Console>() != null;
-		float insetX = 0f;
-		float insetY = 0f;
-		float targetRadius = 6f;
+		ComputeBezelMetrics(isConsole, virtualSize, out float insetX, out float insetY, out float targetRadius);
+		ApplyBezelSurfaceComponents(insetX, insetY, (38f / targetRadius) * ppuScale);
+		UpdateGlassOverlays(isConsole, canvas, virtualSize, insetX, insetY, targetRadius);
+	}
+
+	private void ComputeBezelMetrics(
+		bool isConsole,
+		Vector2 virtualSize,
+		out float insetX,
+		out float insetY,
+		out float targetRadius
+	) {
+		insetX = 0f;
+		insetY = 0f;
+		targetRadius = 6f;
 
 		if (isConsole) {
 			float physW = Mathf.Max(0.25f, PhysicalSizeMeters.x > 0.01f ? PhysicalSizeMeters.x : 0.368f);
@@ -215,22 +233,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 			float shortPhysical = Mathf.Min(physW, physH);
 			float shortVirtual = Mathf.Min(virtualSize.x, virtualSize.y);
 
-			// Calibrated directly from rendered 1x1, 2x2, and 3x3 glass-pocket geometry:
-			// Recessed glass pocket has a ~53.0 mm corner arc; targeting a uniform ~10.0 mm glass
-			// border on all 4 sides yields a concentric 43.0 mm (53.0 - 10.0 mm) screen corner arc.
-			float addXMeters;
-			float addYMeters;
-			if (shortPhysical < 0.60f) {
-				addXMeters = 0.0025f;
-				addYMeters = 0.0015f;
-			} else if (shortPhysical < 1.15f) {
-				addXMeters = 0.0046f;
-				addYMeters = 0.0046f;
-			} else {
-				addXMeters = 0.0076f;
-				addYMeters = 0.0062f;
-			}
-
+			GetConsoleBezelAddition(shortPhysical, out float addXMeters, out float addYMeters);
 			insetX = (addXMeters / physW) * virtualSize.x;
 			insetY = (addYMeters / physH) * virtualSize.y;
 
@@ -239,10 +242,26 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		} else if (_computerConcentricRadiusCanvas > 0.1f && transform is RectTransform selfRect && selfRect.rect.height > 1f) {
 			targetRadius = Mathf.Clamp(_computerConcentricRadiusCanvas * (virtualSize.y / selfRect.rect.height), 4f, 64f);
 		}
+	}
 
-		float multiplier = (38f / targetRadius) * ppuScale;
+	private static void GetConsoleBezelAddition(float shortPhysical, out float addXMeters, out float addYMeters) {
+		// Calibrated directly from rendered 1x1, 2x2, and 3x3 glass-pocket geometry:
+		// Recessed glass pocket has a ~53.0 mm corner arc; targeting a uniform ~10.0 mm glass
+		// border on all 4 sides yields a concentric 43.0 mm (53.0 - 10.0 mm) screen corner arc.
+		if (shortPhysical < 0.60f) {
+			addXMeters = 0.0025f;
+			addYMeters = 0.0015f;
+		} else if (shortPhysical < 1.15f) {
+			addXMeters = 0.0046f;
+			addYMeters = 0.0046f;
+		} else {
+			addXMeters = 0.0076f;
+			addYMeters = 0.0062f;
+		}
+	}
+
+	private void ApplyBezelSurfaceComponents(float insetX, float insetY, float multiplier) {
 		Sprite rounded = UiPrimitives.IsHeadless ? null : ScreenAssets.RoundedSurface;
-
 		ScreenBezelSurface[] surfaces = Viewport.GetComponentsInChildren<ScreenBezelSurface>(includeInactive: true);
 		for (int i = 0; i < surfaces.Length; i++) {
 			if (surfaces[i].transform is RectTransform rect) {
@@ -253,13 +272,17 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 				image.pixelsPerUnitMultiplier = multiplier;
 			}
 		}
+	}
 
-		bool showGlass = isConsole
-			&& !UiPrimitives.IsHeadless
-			&& canvas != null
-			&& canvas.renderMode == RenderMode.WorldSpace
-			&& PhysicalSizeMeters.x > 0.02f && PhysicalSizeMeters.x < 10f
-			&& PhysicalSizeMeters.y > 0.02f && PhysicalSizeMeters.y < 10f;
+	private void UpdateGlassOverlays(
+		bool isConsole,
+		Canvas canvas,
+		Vector2 virtualSize,
+		float insetX,
+		float insetY,
+		float targetRadius
+	) {
+		bool showGlass = ShouldShowGlassOverlay(isConsole, canvas);
 		float glassW = Mathf.Max(1f, virtualSize.x - 2f * insetX);
 		float glassH = Mathf.Max(1f, virtualSize.y - 2f * insetY);
 		ScreenGlassOverlay[] glassOverlays = Viewport.GetComponentsInChildren<ScreenGlassOverlay>(includeInactive: true);
@@ -271,6 +294,14 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		}
 	}
 
+	private bool ShouldShowGlassOverlay(bool isConsole, Canvas canvas) =>
+		isConsole
+		&& !UiPrimitives.IsHeadless
+		&& canvas != null
+		&& canvas.renderMode == RenderMode.WorldSpace
+		&& PhysicalSizeMeters.x > 0.02f && PhysicalSizeMeters.x < 10f
+		&& PhysicalSizeMeters.y > 0.02f && PhysicalSizeMeters.y < 10f;
+
 	/// <summary>
 	/// Aligns <paramref name="rootRect"/> flush with the physical recessed LCD plane and inner bezel
 	/// aperture when mounted inside a non-Console <c>Computer</c> or <c>Laptop</c> (whose vanilla
@@ -279,22 +310,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	/// </summary>
 	private void ApplyHostComputerApertureFit(RectTransform rootRect) {
 		_computerConcentricRadiusCanvas = 0f;
-
-		if (rootRect.parent is not RectTransform parentRect) {
-			return;
-		}
-
-		Canvas canvas = GetComponentInParent<Canvas>();
-		if (canvas == null || GetComponentInParent<Assets.Scripts.Objects.Electrical.Console>() != null) {
-			ResetApertureOffsetsIfNeeded(rootRect);
-			return;
-		}
-
-		Assets.Scripts.Objects.Thing hostThing =
-			(Assets.Scripts.Objects.Thing)GetComponentInParent<Assets.Scripts.Objects.Electrical.Computer>()
-			?? GetComponentInParent<Assets.Scripts.Objects.Electrical.Laptop>();
-		if (hostThing == null || !TryGetComputerApertureFit(hostThing.PrefabName, out ComputerApertureFit fit)) {
-			ResetApertureOffsetsIfNeeded(rootRect);
+		if (!TryResolveHostApertureFit(rootRect, out Canvas canvas, out RectTransform parentRect, out ComputerApertureFit fit)) {
 			return;
 		}
 
@@ -304,26 +320,46 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		}
 
 		_computerConcentricRadiusCanvas = Mathf.Max(4f, fit.CornerRadius);
-
-		Vector2 targetMin = new(
-			fit.MinX - parentBounds.xMin,
-			fit.MinY - parentBounds.yMin
-		);
-		Vector2 targetMax = new(
-			fit.MaxX - parentBounds.xMax,
-			fit.MaxY - parentBounds.yMax
-		);
-
+		Vector2 targetMin = new(fit.MinX - parentBounds.xMin, fit.MinY - parentBounds.yMin);
+		Vector2 targetMax = new(fit.MaxX - parentBounds.xMax, fit.MaxY - parentBounds.yMax);
 		float parentZInCanvas = canvas.transform.InverseTransformPoint(parentRect.position).z;
 		float targetLocalZ = (fit.ScreenZ - FlushClearanceCanvasUnits) - parentZInCanvas;
 
-		Vector3 lp = rootRect.localPosition;
+		ApplyApertureRectOffsets(rootRect, targetMin, targetMax, targetLocalZ);
+	}
+
+	private bool TryResolveHostApertureFit(
+		RectTransform rootRect,
+		out Canvas canvas,
+		out RectTransform parentRect,
+		out ComputerApertureFit fit
+	) {
+		fit = default;
+		canvas = null;
+		parentRect = rootRect.parent as RectTransform;
+		if (parentRect == null) return false;
+
+		canvas = GetComponentInParent<Canvas>();
+		if (canvas == null || GetComponentInParent<Assets.Scripts.Objects.Electrical.Console>() != null) {
+			ResetApertureOffsetsIfNeeded(rootRect);
+			return false;
+		}
+
+		Assets.Scripts.Objects.Thing hostThing =
+			(Assets.Scripts.Objects.Thing)GetComponentInParent<Assets.Scripts.Objects.Electrical.Computer>()
+			?? GetComponentInParent<Assets.Scripts.Objects.Electrical.Laptop>();
+		if (hostThing == null || !TryGetComputerApertureFit(hostThing.PrefabName, out fit)) {
+			ResetApertureOffsetsIfNeeded(rootRect);
+			return false;
+		}
+		return true;
+	}
+
+	private void ApplyApertureRectOffsets(RectTransform rootRect, Vector2 targetMin, Vector2 targetMax, float targetLocalZ) {
 		bool offsetsChanged = (rootRect.offsetMin - targetMin).sqrMagnitude > 0.001f
 			|| (rootRect.offsetMax - targetMax).sqrMagnitude > 0.001f;
-		bool zChanged = Mathf.Abs(lp.z - targetLocalZ) > 0.001f;
-		if (!offsetsChanged && !zChanged) {
-			return;
-		}
+		bool zChanged = Mathf.Abs(rootRect.localPosition.z - targetLocalZ) > 0.001f;
+		if (!offsetsChanged && !zChanged) return;
 
 		_applyingApertureFit = true;
 		try {

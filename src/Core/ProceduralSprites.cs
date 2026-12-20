@@ -176,22 +176,17 @@ public static class ProceduralSprites {
 	/// <summary>
 	/// Creates a crisp white house silhouette icon for Home navigation buttons.
 	/// </summary>
-	public static Sprite CreateHome(int size) {
-		ValidateDimensions(size, size);
-		Color[] pixels = new Color[size * size];
-		for (int y = 0; y < size; y++) {
-			float ny = (y + 0.5f) / size;
-			for (int x = 0; x < size; x++) {
-				float nx = (x + 0.5f) / size;
-				bool inRoof = ny >= 0.50f && ny <= 0.86f && Mathf.Abs(nx - 0.5f) <= (0.875f - ny) * 1.12f;
-				bool inWalls = ny >= 0.16f && ny <= 0.52f && nx >= 0.22f && nx <= 0.78f;
-				bool inDoor = ny >= 0.16f && ny <= 0.39f && nx >= 0.41f && nx <= 0.59f;
-				pixels[y * size + x] = (inRoof || inWalls) && !inDoor ? Color.white : Color.clear;
-			}
-		}
+	public static Sprite CreateHome(int size) => RasteriseMask(size, IsHomePixel);
 
-		return BakeSprite(size, size, pixels);
+	private static bool IsHomePixel(float nx, float ny) {
+		bool inRoof = ny >= 0.50f && ny <= 0.86f && Mathf.Abs(nx - 0.5f) <= (0.875f - ny) * 1.12f;
+		bool inWalls = InRect(nx, ny, 0.22f, 0.78f, 0.16f, 0.52f);
+		bool inDoor = InRect(nx, ny, 0.41f, 0.59f, 0.16f, 0.39f);
+		return (inRoof || inWalls) && !inDoor;
 	}
+
+	private static bool InRect(float x, float y, float minX, float maxX, float minY, float maxY) =>
+		x >= minX && x <= maxX && y >= minY && y <= maxY;
 
 	/// <summary>
 	/// Creates an anti-aliased white diagonal cross icon for clear and close buttons.
@@ -294,123 +289,78 @@ public static class ProceduralSprites {
 	/// <summary>
 	/// Creates a white trash-can icon sprite for delete buttons.
 	/// </summary>
-	public static Sprite CreateTrashCan(int size = 28) {
-		ValidateDimensions(size, size);
-		Color[] pixels = new Color[size * size];
+	public static Sprite CreateTrashCan(int size = 28) => RasteriseMask(size, IsTrashCanPixel);
 
-		for (int y = 0; y < size; y++) {
-			float ny = (y + 0.5f) / size; // 0 = bottom, 1 = top
-			for (int x = 0; x < size; x++) {
-				float nx = (x + 0.5f) / size;
-				bool solid = false;
+	private static bool IsTrashCanPixel(float nx, float ny) {
+		bool inHandle = ny >= 0.80f && ny <= 0.88f && nx >= 0.38f && nx <= 0.62f;
+		bool inLid = ny >= 0.72f && ny <= 0.80f && nx >= 0.20f && nx <= 0.80f;
+		return inHandle || inLid || IsInsideTrashBin(nx, ny);
+	}
 
-				// Top handle
-				if (ny >= 0.80f && ny <= 0.88f && nx >= 0.38f && nx <= 0.62f) {
-					solid = true;
-				}
-				// Lid bar
-				if (ny >= 0.72f && ny <= 0.80f && nx >= 0.20f && nx <= 0.80f) {
-					solid = true;
-				}
-				// Bin body (slightly tapered towards bottom)
-				if (ny >= 0.14f && ny <= 0.67f) {
-					float t = (ny - 0.14f) / (0.67f - 0.14f);
-					float halfW = Mathf.Lerp(0.22f, 0.27f, t);
-					float dx = Mathf.Abs(nx - 0.5f);
-					if (dx <= halfW) {
-						solid = true;
-						// Two vertical interior cutouts for crisp readability
-						bool inSlotY = ny >= 0.23f && ny <= 0.58f;
-						bool inSlotX = (Mathf.Abs(nx - 0.41f) <= 0.032f) || (Mathf.Abs(nx - 0.59f) <= 0.032f);
-						if (inSlotY && inSlotX) {
-							solid = false;
-						}
-					}
-				}
-
-				pixels[y * size + x] = solid ? Color.white : Color.clear;
-			}
-		}
-
-		return BakeSprite(size, size, pixels);
+	private static bool IsInsideTrashBin(float nx, float ny) {
+		if (ny < 0.14f || ny > 0.67f) return false;
+		float t = (ny - 0.14f) / (0.67f - 0.14f);
+		float halfW = Mathf.Lerp(0.22f, 0.27f, t);
+		if (Mathf.Abs(nx - 0.5f) > halfW) return false;
+		// Two vertical interior cutouts for crisp readability
+		bool inSlotY = ny >= 0.23f && ny <= 0.58f;
+		bool inSlotX = Mathf.Abs(nx - 0.41f) <= 0.032f || Mathf.Abs(nx - 0.59f) <= 0.032f;
+		return !(inSlotY && inSlotX);
 	}
 
 	/// <summary>
 	/// Creates a white desktop folder icon sprite, optionally with a centred plus cutout for "New Folder".
 	/// </summary>
-	public static Sprite CreateFolder(int size = 28, bool withPlus = false) {
-		ValidateDimensions(size, size);
-		Color[] pixels = new Color[size * size];
+	public static Sprite CreateFolder(int size = 28, bool withPlus = false) =>
+		RasteriseMask(size, (nx, ny) => IsFolderPixel(nx, ny, withPlus));
 
-		for (int y = 0; y < size; y++) {
-			float ny = (y + 0.5f) / size;
-			for (int x = 0; x < size; x++) {
-				float nx = (x + 0.5f) / size;
-				bool solid = false;
+	private static bool IsFolderPixel(float nx, float ny, bool withPlus) {
+		if (!IsInsideFolderSilhouette(nx, ny)) return false;
+		// Subtle horizontal crease separating back flap from front pocket
+		if (ny >= 0.62f && ny <= 0.665f && nx >= 0.15f && nx <= 0.85f) return false;
+		return !withPlus || !IsInsideFolderPlus(nx, ny);
+	}
 
-				// Main folder pocket
-				if (nx >= 0.11f && nx <= 0.89f && ny >= 0.17f && ny <= 0.69f) {
-					solid = true;
-				}
-				// Top-left sloped tab
-				float tabRight = 0.45f - (ny - 0.69f) * 0.60f;
-				if (ny > 0.69f && ny <= 0.83f && nx >= 0.11f && nx <= tabRight) {
-					solid = true;
-				}
-				// Subtle horizontal crease separating back flap from front pocket
-				if (solid && ny >= 0.62f && ny <= 0.665f && nx >= 0.15f && nx <= 0.85f) {
-					solid = false;
-				}
-				// Optional New Folder '+' cutout
-				if (solid && withPlus) {
-					bool vBar = Mathf.Abs(nx - 0.50f) <= 0.045f && ny >= 0.27f && ny <= 0.53f;
-					bool hBar = Mathf.Abs(ny - 0.40f) <= 0.045f && nx >= 0.37f && nx <= 0.63f;
-					if (vBar || hBar) {
-						solid = false;
-					}
-				}
+	private static bool IsInsideFolderSilhouette(float nx, float ny) {
+		bool inPocket = nx >= 0.11f && nx <= 0.89f && ny >= 0.17f && ny <= 0.69f;
+		float tabRight = 0.45f - (ny - 0.69f) * 0.60f;
+		bool inTab = ny > 0.69f && ny <= 0.83f && nx >= 0.11f && nx <= tabRight;
+		return inPocket || inTab;
+	}
 
-				pixels[y * size + x] = solid ? Color.white : Color.clear;
-			}
-		}
-
-		return BakeSprite(size, size, pixels);
+	private static bool IsInsideFolderPlus(float nx, float ny) {
+		bool vBar = Mathf.Abs(nx - 0.50f) <= 0.045f && ny >= 0.27f && ny <= 0.53f;
+		bool hBar = Mathf.Abs(ny - 0.40f) <= 0.045f && nx >= 0.37f && nx <= 0.63f;
+		return vBar || hBar;
 	}
 
 	/// <summary>
 	/// Creates a white document/script page icon sprite with a folded top-right corner and text-line cutouts.
 	/// </summary>
-	public static Sprite CreateDocument(int size = 28) {
+	public static Sprite CreateDocument(int size = 28) => RasteriseMask(size, IsDocumentPixel);
+
+	private static bool IsDocumentPixel(float nx, float ny) {
+		if (nx < 0.20f || nx > 0.80f || ny < 0.12f || ny > 0.88f) return false;
+		// Dog-ear diagonal cut on top-right
+		if ((nx - 0.58f) + (ny - 0.66f) > 0.22f) return false;
+		return !IsDocumentCutout(nx, ny);
+	}
+
+	private static bool IsDocumentCutout(float nx, float ny) {
+		bool inFoldCrease = nx >= 0.55f && ny >= 0.63f && (nx <= 0.60f || ny <= 0.68f);
+		bool inLine1 = InRect(nx, ny, 0.30f, 0.70f, 0.44f, 0.50f);
+		bool inLine2 = InRect(nx, ny, 0.30f, 0.58f, 0.28f, 0.34f);
+		return inFoldCrease || inLine1 || inLine2;
+	}
+
+	private static Sprite RasteriseMask(int size, Func<float, float, bool> isSolid) {
 		ValidateDimensions(size, size);
 		Color[] pixels = new Color[size * size];
-
 		for (int y = 0; y < size; y++) {
 			float ny = (y + 0.5f) / size;
 			for (int x = 0; x < size; x++) {
 				float nx = (x + 0.5f) / size;
-				bool solid = nx >= 0.20f && nx <= 0.80f && ny >= 0.12f && ny <= 0.88f;
-
-				// Dog-ear diagonal cut on top-right
-				if (solid && (nx - 0.58f) + (ny - 0.66f) > 0.22f) {
-					solid = false;
-				}
-				// Dog-ear fold crease cutout
-				if (solid && nx >= 0.55f && ny >= 0.63f) {
-					bool creaseV = nx <= 0.60f;
-					bool creaseH = ny <= 0.68f;
-					if (creaseV || creaseH) {
-						solid = false;
-					}
-				}
-				// Two horizontal code-line cutouts
-				if (solid && ny >= 0.44f && ny <= 0.50f && nx >= 0.30f && nx <= 0.70f) {
-					solid = false;
-				}
-				if (solid && ny >= 0.28f && ny <= 0.34f && nx >= 0.30f && nx <= 0.58f) {
-					solid = false;
-				}
-
-				pixels[y * size + x] = solid ? Color.white : Color.clear;
+				pixels[y * size + x] = isSolid(nx, ny) ? Color.white : Color.clear;
 			}
 		}
 
@@ -512,19 +462,22 @@ public static class ProceduralSprites {
 			float ny = (y + 0.5f) / size;
 			for (int x = 0; x < size; x++) {
 				float nx = (x + 0.5f) / size;
-				float along = vertical ? ny : nx;
-				float across = Mathf.Abs((vertical ? nx : ny) - 0.5f);
-				float t = pointPositive ? (0.82f - along) / 0.64f : (along - 0.18f) / 0.64f;
-				float halfSpan = Mathf.Lerp(0f, 0.42f, Mathf.Clamp01(t));
-				float dist = across - halfSpan;
-				float alpha = (along >= 0.18f && along <= 0.82f)
-					? Mathf.Clamp01(0.5f - dist * size * 0.8f)
-					: 0f;
+				float alpha = SampleTriangleAlpha(nx, ny, size, vertical, pointPositive);
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
 			}
 		}
 
 		return BakeSprite(size, size, pixels);
+	}
+
+	private static float SampleTriangleAlpha(float nx, float ny, int size, bool vertical, bool pointPositive) {
+		float along = vertical ? ny : nx;
+		if (along < 0.18f || along > 0.82f) return 0f;
+		float across = Mathf.Abs((vertical ? nx : ny) - 0.5f);
+		float t = pointPositive ? (0.82f - along) / 0.64f : (along - 0.18f) / 0.64f;
+		float halfSpan = Mathf.Lerp(0f, 0.42f, Mathf.Clamp01(t));
+		float dist = across - halfSpan;
+		return Mathf.Clamp01(0.5f - dist * size * 0.8f);
 	}
 
 	/// <summary>

@@ -123,4 +123,19 @@ public class UiTextFormatterTests {
 		string formatted = UiTextFormatter.FormatMarkdownInPlace(input);
 		Assert.Equal(input, StripKnownTmpTags(formatted));
 	}
+
+	[Fact]
+	public void EscapeRichText_NullEmptyOrSafe_ReturnsUnchanged() {
+		Assert.Equal(string.Empty, UiTextFormatter.EscapeRichText(null));
+		Assert.Equal(string.Empty, UiTextFormatter.EscapeRichText(string.Empty));
+		Assert.Equal("plain text > 0", UiTextFormatter.EscapeRichText("plain text > 0"));
+	}
+
+	[Fact]
+	public void EscapeRichText_EscapesAngleBracketsPreservingVisibleCharacters() {
+		string input = "a < b && <color=red>alert</color>";
+		string escaped = UiTextFormatter.EscapeRichText(input);
+		Assert.Equal("a <noparse><</noparse> b && <noparse><</noparse>color=red>alert<noparse><</noparse>/color>", escaped);
+		Assert.Equal(input, StripKnownTmpTags(escaped));
+	}
 }
