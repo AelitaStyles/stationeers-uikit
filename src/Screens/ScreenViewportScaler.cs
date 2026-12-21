@@ -87,6 +87,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 
 	private Vector2 _lastLossyScale;
 	private bool _applyingApertureFit;
+	private bool _apertureFitApplied;
 	private float _computerConcentricRadiusCanvas;
 
 	/// <summary>
@@ -356,6 +357,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	}
 
 	private void ApplyApertureRectOffsets(RectTransform rootRect, Vector2 targetMin, Vector2 targetMax, float targetLocalZ) {
+		_apertureFitApplied = true;
 		bool offsetsChanged = (rootRect.offsetMin - targetMin).sqrMagnitude > 0.001f
 			|| (rootRect.offsetMax - targetMax).sqrMagnitude > 0.001f;
 		bool zChanged = Mathf.Abs(rootRect.localPosition.z - targetLocalZ) > 0.001f;
@@ -378,10 +380,17 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 	}
 
 	private void ResetApertureOffsetsIfNeeded(RectTransform rootRect) {
+		if (!_apertureFitApplied) {
+			return;
+		}
+		_apertureFitApplied = false;
+
+		Assets.Scripts.Objects.Electrical.Computer hostComputer = GetComponentInParent<Assets.Scripts.Objects.Electrical.Computer>();
+		float defaultZ = hostComputer != null ? hostComputer.ZOffset() : 0f;
 		Vector3 lp = rootRect.localPosition;
 		bool hasOffset = rootRect.offsetMin.sqrMagnitude > 0.001f
 			|| rootRect.offsetMax.sqrMagnitude > 0.001f
-			|| Mathf.Abs(lp.z) > 0.001f;
+			|| Mathf.Abs(lp.z - defaultZ) > 0.001f;
 		if (!hasOffset) {
 			return;
 		}
@@ -390,7 +399,7 @@ public sealed class ScreenViewportScaler : UIBehaviour {
 		try {
 			rootRect.offsetMin = Vector2.zero;
 			rootRect.offsetMax = Vector2.zero;
-			lp.z = 0f;
+			lp.z = defaultZ;
 			rootRect.localPosition = lp;
 		} finally {
 			_applyingApertureFit = false;
