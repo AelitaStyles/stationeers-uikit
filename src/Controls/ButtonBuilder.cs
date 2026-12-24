@@ -27,11 +27,9 @@ public static class ButtonBuilder {
 		GameObject child = UiPrimitives.CreateChild(
 			parent, $"Btn_{text}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
 
-		Sprite surface = style switch {
-			ButtonStyle.Primary => UiAssets.PrimaryButtonSurface,
-			ButtonStyle.Positive => UiAssets.PositiveButtonSurface,
-			_ => UiAssets.ButtonSurface
-		};
+		Sprite surface = style == ButtonStyle.Primary
+			? UiAssets.PrimaryButtonSurface
+			: UiAssets.ButtonSurface;
 
 		Image background = UiPrimitives.ConfigureSlicedImage(
 			child.GetComponent<Image>(), surface, Color.white);

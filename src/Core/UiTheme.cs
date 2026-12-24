@@ -14,10 +14,7 @@ public enum ButtonStyle {
 	Default,
 
 	/// <summary>Stationeers orange primary action button.</summary>
-	Primary,
-
-	/// <summary>Stationeers green positive action button.</summary>
-	Positive
+	Primary
 }
 
 /// <summary>
@@ -98,15 +95,6 @@ public static class UiTheme {
 
 	/// <summary>Primary orange button 1 px outer rim colour.</summary>
 	public static readonly Color PrimaryButtonRim          = Rgb(255, 182, 138, 0.92f);
-
-	/// <summary>Positive green button gradient top-left colour.</summary>
-	public static readonly Color PositiveButtonTopLeft     = Rgb(0, 200, 88, 0.99f);
-
-	/// <summary>Positive green button gradient bottom-right colour.</summary>
-	public static readonly Color PositiveButtonBottomRight = Rgb(0, 139, 60, 0.99f);
-
-	/// <summary>Positive green button 1 px outer rim colour.</summary>
-	public static readonly Color PositiveButtonRim         = Rgb(128, 224, 162, 0.90f);
 
 	/// <summary>Recessed well gradient top-left colour.</summary>
 	public static readonly Color RecessedTopLeft     = Rgb(38, 38, 45, 0.99f);

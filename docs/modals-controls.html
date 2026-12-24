@@ -48,6 +48,7 @@
 						<li><a href="#button-builder"><code>ButtonBuilder</code></a></li>
 						<li><a href="#input-field-builder"><code>InputFieldBuilder</code></a></li>
 						<li><a href="#dropdown-slider-scroll-tile">Dropdown, Slider, Scroll &amp; Tile</a></li>
+						<li><a href="#corner-banner-builder"><code>CornerBannerBuilder</code></a></li>
 					</ul>
 				</li>
 				<li><a href="#components">UI Components</a></li>
@@ -58,7 +59,7 @@
 			<section class="page-intro">
 				<h1>2D Modals &amp; Controls</h1>
 				<p class="lead">
-					Screen-space gameplay modals (<code>src/Controls/</code>) and behaviour components
+					Screen-space gameplay modals (<code>src/Modals/</code>), control builders (<code>src/Controls/</code>), and behaviour components
 					(<code>src/Components/</code>) in <code>Stationeers.UiKit</code>. See
 					<a href="./core.html">Core &amp; Graphics</a> for theme palettes, procedural sprites,
 					and pixel drawing.
@@ -72,7 +73,8 @@
 				<p>
 					Base class for UIKit modals. Registers with <code>MouseModeController</code> (cursor unlock),
 					claims <code>KeyInputState.Typing</code> in <code>KeyManager</code>, disables
-					<code>InventoryManager.EnablePlayerKeys</code> while open, tracks an open-modal stack, and
+					<code>InventoryManager.EnablePlayerKeys</code> while open, suppresses vanilla slot and seat
+					hotkeys via <code>InputWindowBase.IsInputWindow</code>, tracks an open-modal stack, and
 					dispatches Cancel (Escape) and Submit (Enter) on key-up.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-modalwindowbase" class="table-wrapper">
@@ -144,7 +146,7 @@
 							<tr>
 								<td data-label="Member"><code>HasModalInput</code> / <code>CloseModal</code> / <code>ShutdownStaticHooks</code></td>
 								<td data-label="Signature"><code>public bool HasModalInput { get; }</code><br><code>public virtual void CloseModal()</code><br><code>public static void ShutdownStaticHooks()</code></td>
-								<td data-label="Description">Open-state query, overridable close hook for <code>SingletonModalHost&lt;T&gt;</code>, and static event teardown on plugin unload.</td>
+								<td data-label="Description">Open-state query, overridable close hook for <code>SingletonModalHost&lt;T&gt;</code>, and plugin-unload teardown (closes and destroys <code>ConfirmModal</code> and <code>TextPromptModal</code>, unsubscribes static scene-unload hooks, restores player keys, and destroys the persistent modal canvas).</td>
 							</tr>
 						</tbody>
 					</table>
@@ -335,6 +337,11 @@
 								<td data-label="Description">Pushes a dialogue onto the stack and shows it immediately.</td>
 							</tr>
 							<tr>
+								<td data-label="Member"><code>ShowConfirm</code></td>
+								<td data-label="Signature / Fields"><code>public static void ShowConfirm(string title, string message, string confirmLabel, Action onConfirm, string cancelLabel = "Cancel")</code></td>
+								<td data-label="Description">Shorthand for pushing a standard two-button confirm/cancel dialogue (<code>ButtonStyle.Primary</code> confirm, <code>ButtonStyle.Default</code> cancel, <code>CloseOnEscape = true</code>).</td>
+							</tr>
+							<tr>
 								<td data-label="Member"><code>PopCurrent</code></td>
 								<td data-label="Signature / Fields"><code>public static void PopCurrent()</code></td>
 								<td data-label="Description">Closes the topmost dialogue, revealing the previous one or closing the modal if empty.</td>
@@ -347,12 +354,12 @@
 							<tr>
 								<td data-label="Member"><code>Shutdown</code></td>
 								<td data-label="Signature / Fields"><code>public static void Shutdown()</code></td>
-								<td data-label="Description">Closes active dialogues and destroys the host on plugin unload.</td>
+								<td data-label="Description">Closes active dialogues and destroys the host on plugin unload (also called by <code>ModalWindowBase.ShutdownStaticHooks()</code>).</td>
 							</tr>
 							<tr>
 								<td data-label="Member">State properties</td>
-								<td data-label="Signature / Fields"><code>IsOpen</code>, <code>TopTag</code>, <code>IsDispatchingCallback</code>, <code>DispatchingTag</code></td>
-								<td data-label="Description">Inspects open state, caller <code>Tag</code>, and whether a button callback is mid-dispatch.</td>
+								<td data-label="Signature / Fields"><code>TopTag</code>, <code>IsDispatchingCallback</code>, <code>DispatchingTag</code></td>
+								<td data-label="Description">Inspects the topmost dialogue's caller <code>Tag</code> and whether a button callback is mid-dispatch.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>Request</code> fields</td>
@@ -420,7 +427,7 @@
 				<h3 id="button-builder"><code>ButtonBuilder</code> &amp; <code>ButtonStyle</code> <span class="sym-kind">static class</span></h3>
 				<p>
 					<code>ButtonStyle</code>: <code>Default</code> (dark slate), <code>Primary</code>
-					(Stationeers orange), <code>Positive</code> (Stationeers green).
+					(Stationeers orange).
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="tbl-buttonbuilder" class="table-wrapper">
 					<table>
@@ -560,6 +567,32 @@
 								<td data-label="Class &amp; method"><code>TileBuilder.SetSelected</code></td>
 								<td data-label="Signature"><code>public static void SetSelected(Button tile, bool selected)</code></td>
 								<td data-label="Description">Toggles the orange 2 px selection border and updates the icon tile colour block.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="corner-banner-builder"><code>CornerBannerBuilder</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					Builds a non-raycasted, restrained bottom-right <code>ScreenSpaceOverlay</code> HUD status
+					banner styled with <code>UiTheme</code>. Headless-safe (returns <code>(null, null)</code> on
+					batch-mode servers).
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-cornerbanner" class="table-wrapper">
+					<table>
+						<caption id="tbl-cornerbanner">CornerBannerBuilder methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>Create</code></td>
+								<td data-label="Signature"><code>public static (CanvasGroup Group, TMP_Text Label) Create(Transform parent, string name, float width = 360f, float height = 34f, int sortingOrder = 20)</code></td>
+								<td data-label="Description">Creates a bottom-right corner banner beneath <code>parent</code>, initially hidden (<code>alpha = 0</code>), returning its <code>CanvasGroup</code> and right-aligned <code>TMP_Text</code> label.</td>
 							</tr>
 						</tbody>
 					</table>

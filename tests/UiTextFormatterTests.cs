@@ -138,4 +138,19 @@ public class UiTextFormatterTests {
 		Assert.Equal("a <noparse><</noparse> b && <noparse><</noparse>color=red>alert<noparse><</noparse>/color>", escaped);
 		Assert.Equal(input, StripKnownTmpTags(escaped));
 	}
+
+	[Fact]
+	public void StripNoParseCloseTags_HandlesCaseInsensitiveAndNestedPayloads() {
+		Assert.Equal(string.Empty, UiTextFormatter.StripNoParseCloseTags(null));
+		Assert.Equal("safe", UiTextFormatter.StripNoParseCloseTags("safe"));
+		Assert.Equal("a  b", UiTextFormatter.StripNoParseCloseTags("a </NoParse> b"));
+		Assert.Equal("x", UiTextFormatter.StripNoParseCloseTags("</no</noparse>parse>x"));
+	}
+
+	[Fact]
+	public void SanitiseNoParseSegment_TrimsStripsAndTruncatesWithEllipsis() {
+		Assert.Equal(string.Empty, UiTextFormatter.SanitiseNoParseSegment(null));
+		Assert.Equal("hello", UiTextFormatter.SanitiseNoParseSegment("  hel</NOPARSE>lo  "));
+		Assert.Equal("abc...", UiTextFormatter.SanitiseNoParseSegment("  abcdefghi  ", maxLength: 6));
+	}
 }

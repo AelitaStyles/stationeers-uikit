@@ -251,8 +251,10 @@ public static class UiPrimitives {
 	public static LayoutElement SetFixedSize(TMP_Text target, float width, float height) =>
 		SetFixedSize(GetOrAddLayoutElement(target.gameObject), width, height);
 
-	private static LayoutElement GetOrAddLayoutElement(GameObject target) =>
-		target.GetComponent<LayoutElement>() ?? target.AddComponent<LayoutElement>();
+	private static LayoutElement GetOrAddLayoutElement(GameObject target) {
+		LayoutElement existing = target.GetComponent<LayoutElement>();
+		return existing != null ? existing : target.AddComponent<LayoutElement>();
+	}
 
 	/// <summary>
 	/// Creates a left-aligned <see cref="TextMeshProUGUI"/> label using Stationeers' active UI font.
@@ -421,6 +423,11 @@ public static class UiPrimitives {
 	/// </summary>
 	public static void ApplyCoverUv(RawImage image, float viewAspect) =>
 		UiPrimitiveMediaHelpers.ApplyCoverUv(image, viewAspect);
+
+	/// <summary>
+	/// Deactivates, detaches, and destroys all child <see cref="GameObject"/>s under <paramref name="parent"/>.
+	/// </summary>
+	public static void DestroyChildren(Transform parent) => ClearChildren(parent);
 
 	/// <summary>
 	/// Destroys a procedurally generated <see cref="Sprite"/> and its backing <see cref="Texture2D"/>, clearing the reference.

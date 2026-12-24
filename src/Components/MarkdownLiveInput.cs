@@ -158,8 +158,8 @@ public sealed class MarkdownLiveInput : MonoBehaviour {
 	private void UnsubscribeText() {
 		if (_subscribedText != null) {
 			_subscribedText.OnPreRenderText -= RemapCharacterIndices;
-			_subscribedText = null;
 		}
+		_subscribedText = null;
 	}
 
 	/// <summary>

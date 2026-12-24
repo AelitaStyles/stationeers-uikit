@@ -6,23 +6,23 @@ Source package ([StationeersUiKit.props](StationeersUiKit.props)); compiles dire
 
 ## Features
 
-### Gameplay Modals (`src/Controls/`)
+### Gameplay Modals & Controls (`src/Modals/`, `src/Controls/`, `src/Components/`)
 - **Vanilla styling**: Diagonal slate gradients, `1 px` bevel rims, feathered drop shadows, recessed wells, and semantic status text colours (`UiTheme.TextSuccess`, `TextWarning`, `TextDanger`).
 - **Cursor & input**: `ModalWindowBase` (`IModal`) unlocks the cursor via `MouseModeController`, claims `KeyManager` typing state, suppresses gameplay hotkeys, and handles Escape/Enter on key-up. `SingletonModalHost<T>` handles lazy `DontDestroyOnLoad` creation and teardown.
 - **Text entry & Markdown**: `InputFieldBuilder` clones vanilla `InputWindow` fields for working carets and `Ctrl+V`; `TextPromptModal` adds single-line, multi-line, and live Markdown editing (`MarkdownLiveInput`); `ConfirmModal` provides stackable 1-3 button prompts.
-- **Builders**: `ModalBuilder`, `ButtonBuilder`, `InputFieldBuilder`, `DropdownBuilder`, `SliderBuilder`, `ScrollAreaBuilder`, `TileBuilder`, `ConfirmModal`, `TextPromptModal`, `SingletonModalHost<T>`.
+- **Builders**: `ModalBuilder`, `ButtonBuilder`, `InputFieldBuilder`, `DropdownBuilder`, `SliderBuilder`, `ScrollAreaBuilder`, `TileBuilder`, `CornerBannerBuilder`, `ConfirmModal`, `TextPromptModal`, `SingletonModalHost<T>`, `OwnedUnityResourceBag`.
 
-### In-Game Screens (`src/Screens/`)
-- **Styles**: `ScreenStyle.Terminal` (matte charcoal, `2 px` steel panels, Comms-style tabs and config screens), `ScreenStyle.Console` (transparent root for 3D bezel, rounded LCD surfaces, PBR glass sheen, action pads, readouts, gauges), plus `MonochromeLcdBuilder` for dark-ink-on-backlit-LCD device displays.
-- **Screen hosts & overlays**: `CircuitboardScreenHost` (dual live/config Console circuitboards with thread-safe `Motherboard` lookup), `DeviceScreenHost` & `DeviceScreenInputHooks` (flush screens on arbitrary structures/devices), `TabletScreenHost`, `HandheldInspectIk` & `HandheldInspectState`, `VisorOverlayHost` (3D helmet HUD), `SuppressedScreenState` (reversible vanilla UI suppression), `ScreenBootOverlay`, `ScreenKioskIdleView`, and `ScreenLodBridge` (zero-dependency reflection bridge to `InteractiveScreenLod`).
+### In-Game Screens (`src/Screens/{Core,Hosts,Inputs,Layout,Widgets}/`)
+- **Styles**: `ScreenStyle.Terminal` (matte charcoal, `2 px` steel panels, Comms-style tabs and config screens), `ScreenStyle.Console` (transparent root for 3D bezel, rounded LCD surfaces, PBR glass sheen, action pads, readouts, gauges), plus `MonochromeLcdBuilder` and `MonochromeLcdBacklight` for dark-ink-on-backlit-LCD device displays.
+- **Screen hosts & overlays**: `CircuitboardScreenHost` (dual live/config Console circuitboards with thread-safe `Motherboard` lookup), `ManagedCircuitboardHost` (opt-in lazily patched `Circuitboard` lifecycle, save/load, and Console IC10 host), `DeviceScreenHost`, `ScreenSurfaceMeshResolver` & `DeviceScreenInputHooks` (flush screens on arbitrary structures/devices), `TabletScreenHost`, `HandheldInspectIk` & `HandheldInspectState`, `VisorOverlayHost` (3D helmet HUD), `SuppressedScreenState` (reversible vanilla UI suppression), `ScreenBootOverlay`, `ScreenKioskIdleView`, and `ScreenLodBridge` (zero-dependency reflection bridge to `InteractiveScreenLod`).
 - **Multi-size scaling**: `ScreenViewportScaler` adapts to Computers, Consoles, Laptops, Large Consoles (2x2 / 3x3), and Modular Consoles Reloaded (`FitReference` / `PhysicalDensity`, bezel calibration, `OnViewportResized`).
 - **3D crosshair & inline controls**: Step-scrollable lists (`ScreenListBuilder`), `MyGraphicsRaycaster` dropdowns, `ScreenMenuBar` workstation dropdown menus, `ScreenInlineInput` / `InlineTextEditorState` (direct 3D single-line and multi-line editing with undo/redo, selection, mouse-wheel scrolling, optional scrollbar, and code-editor shortcuts), `TextPromptModal` prompt fields, `PaintPaletteHelper` (vanilla + Metallic Paints DLC colour swatches), and colour swatch strips (`ScreenInputBuilder`).
-- **Core utilities (`src/Core/`)**: `UiTextFormatter` (Markdown to TMP rich text), `PixelDrawing` (anti-aliased pixel/SDF primitives including `DrawRectOutline`), `ProceduralSprites` (panels, shadows, and monochrome/file-browser icons), `ProceduralIconCanvas`, `UiAudio`, and `ScreenAudio`.
+- **Core utilities (`src/Core/`)**: `UiTextFormatter` (Markdown to TMP rich text), `PixelDrawing` (anti-aliased pixel/SDF primitives), `ProceduralSprites` (panels, shadows, and monochrome/file-browser icons), `ProceduralIconCanvas`, `UiAudio`, and `ScreenAudio`.
 - **Builders**: `ScreenBuilder`, `ScreenLayoutBuilder`, `ScreenDisplayBuilder` (readouts, gauges, stat tiles, `CreateStatCard`), `ScreenButtonBuilder` (action pads, tabs, `CreateCompactButton`, `CreateCheckbox`, `SetSegmentedActive`), `ScreenMenuBar`, `ScreenListBuilder`, `ScreenInputBuilder`.
 
 ### Teardown & Headless Safety
 - Builders, hosts, and asset caches guard against `UiPrimitives.IsHeadless`.
-- On `WorldManager.ClearWorld` or plugin shutdown, call `DeviceScreenHost.Reset()`, `DeviceScreenInputHooks.Reset()`, `CircuitboardScreenHost.ClearSessionState()`, `ScreenLodBridge.Reset()`, `UiAssets.Reset()`, `ScreenAssets.Reset()`, and `ModalWindowBase.ShutdownStaticHooks()` as needed.
+- On `WorldManager.ClearWorld` or plugin shutdown, call `DeviceScreenHost.Reset()`, `DeviceScreenInputHooks.Reset()`, `CircuitboardScreenHost.ClearSessionState()`, `ManagedCircuitboardHost.Shutdown()`, `ScreenLodBridge.Reset()`, `UiAssets.Reset()`, `ScreenAssets.Reset()`, and `ModalWindowBase.ShutdownStaticHooks()` as needed.
 
 ## Usage
 

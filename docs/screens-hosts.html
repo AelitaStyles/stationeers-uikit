@@ -31,12 +31,18 @@
 		<aside class="page-toc" aria-label="On this page">
 			<p class="page-toc-title">On this page</p>
 			<ul>
-				<li><a href="#device-screen-host"><code>DeviceScreenHost</code> &amp; <code>DeviceScreenInputHooks</code></a></li>
+				<li>
+					<a href="#device-screen-host"><code>DeviceScreenHost</code> &amp; <code>DeviceScreenInputHooks</code></a>
+					<ul>
+						<li><a href="#screen-surface-mesh-resolver"><code>ScreenSurfaceMeshResolver</code></a></li>
+					</ul>
+				</li>
 				<li><a href="#circuitboard-screen-host"><code>CircuitboardScreenHost</code></a></li>
+				<li><a href="#managed-circuitboard-host"><code>ManagedCircuitboardHost</code></a></li>
 				<li><a href="#suppressed-screen-state"><code>SuppressedScreenState</code></a></li>
 				<li><a href="#tablet-screen-host"><code>TabletScreenHost</code></a></li>
 				<li><a href="#visor-overlay-host"><code>VisorOverlayHost</code></a></li>
-				<li><a href="#monochrome-lcd"><code>MonochromeLcdBuilder</code></a></li>
+				<li><a href="#monochrome-lcd"><code>MonochromeLcdBuilder</code> &amp; <code>MonochromeLcdBacklight</code></a></li>
 				<li><a href="#handheld-inspect-ik"><code>HandheldInspectIk</code></a></li>
 				<li><a href="#handheld-inspect-state"><code>HandheldInspectState</code></a></li>
 				<li><a href="#screen-lod-bridge"><code>ScreenLodBridge</code></a></li>
@@ -49,7 +55,7 @@
 				<p class="lead">
 					Screen hosts for arbitrary devices, Console circuitboards, handheld Tablets, helmet
 					Visors, and monochrome LCDs, plus analytical handheld inspect IK and
-					<code>InteractiveScreenLod</code> integration in <code>src/Screens/</code>
+					<code>InteractiveScreenLod</code> integration in <code>src/Screens/Hosts/</code> and <code>src/Screens/Core/</code>
 					(<code>Stationeers.UiKit</code>).
 				</p>
 			</section>
@@ -75,6 +81,31 @@
 					hosts on non-<code>IComputer</code> structures accept 3D crosshair clicks; call
 					<code>DeviceScreenInputHooks.Reset()</code> on plugin unload.
 				</p>
+
+				<h3 id="screen-surface-mesh-resolver"><code>ScreenSurfaceMeshResolver</code> <span class="sym-kind">static class</span></h3>
+				<p>
+					Resolves flush <code>ScreenSurfacePose</code>s directly from a display submesh's triangle
+					geometry in host-local space, useful for double-sided displays (such as door or kiosk panels).
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-meshresolver" class="table-wrapper">
+					<table>
+						<caption id="tbl-meshresolver">ScreenSurfaceMeshResolver static methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>TryResolveSubmeshQuads</code></td>
+								<td data-label="Signature"><code>public static bool TryResolveSubmeshQuads(Mesh mesh, int submeshIndex, Matrix4x4 meshToHost, float surfaceOffsetMeters, float marginMeters, out ScreenSurfacePose sideA, out ScreenSurfacePose sideB)</code></td>
+								<td data-label="Description">Extracts opposing front (<code>+Z</code>) and back (<code>-Z</code>) <code>ScreenSurfacePose</code>s from <code>submeshIndex</code> in host-local space. Returns <code>true</code> when at least one side resolves validly.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
 			<section aria-labelledby="circuitboard-screen-host">
@@ -87,6 +118,58 @@
 					<code>ClearStaleConsoleError</code>, <code>EnsureCanvasTexture</code>, and
 					<code>ClearSessionState()</code>.
 				</p>
+			</section>
+
+			<section aria-labelledby="managed-circuitboard-host">
+				<h2 id="managed-circuitboard-host"><code>ManagedCircuitboardHost</code> <span class="sym-kind">abstract CircuitboardScreenHost</span></h2>
+				<p>
+					Opt-in <code>CircuitboardScreenHost</code> subclass whose <code>Circuitboard</code> lifecycle
+					(<code>Awake</code>, <code>SetMainScreenVisibility</code>, <code>SetMode</code>,
+					<code>Motherboard.OnInsertedToComputer</code>), custom <code>ThingSaveData</code> persistence,
+					and thread-safe Console IC10 logic hooks are lazily patched via Harmony on first subclass
+					construction. Mods that do not subclass <code>ManagedCircuitboardHost</code> incur zero
+					Harmony patches. Call <code>ManagedCircuitboardHost.Shutdown()</code> on plugin unload to
+					unpatch.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-managedboard" class="table-wrapper">
+					<table>
+						<caption id="tbl-managedboard">ManagedCircuitboardHost members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>Shutdown</code></td>
+								<td data-label="Signature"><code>public static void Shutdown()</code></td>
+								<td data-label="Description">Unpatches the lazily installed managed-circuitboard Harmony hooks on plugin unload.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CreateSaveData</code></td>
+								<td data-label="Signature"><code>public virtual ThingSaveData CreateSaveData()</code></td>
+								<td data-label="Description">Returns a custom <code>ThingSaveData</code> subclass instance for <code>SerializeSave</code>, or <code>null</code> to use vanilla save data.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>WriteSavePayload</code> / <code>ReadSavePayload</code></td>
+								<td data-label="Signature"><code>public virtual void WriteSavePayload(ThingSaveData savedData)</code><br><code>public virtual void ReadSavePayload(ThingSaveData saveData)</code></td>
+								<td data-label="Description">Serialises state during <code>InitialiseSaveData</code> and restores state during <code>DeserializeSave</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>CanReadLogic</code> / <code>CanWriteLogic</code></td>
+								<td data-label="Signature"><code>public virtual bool CanReadLogic(LogicType logicType)</code><br><code>public virtual bool CanWriteLogic(LogicType logicType)</code></td>
+								<td data-label="Description">Declares which <code>LogicType</code> values can be read or written via IC10 on the hosting Console.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>GetLogicValue</code> / <code>SetLogicValue</code></td>
+								<td data-label="Signature"><code>public virtual double GetLogicValue(LogicType logicType)</code><br><code>public virtual bool SetLogicValue(LogicType logicType, double value)</code></td>
+								<td data-label="Description">Handles live IC10 logic reads and writes (may run off-thread; never touch Unity objects). <code>SetLogicValue</code> returns <code>true</code> when consumed.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
 			<section aria-labelledby="suppressed-screen-state">
@@ -120,6 +203,11 @@
 								<td data-label="Method"><code>CreateScreen</code></td>
 								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) CreateScreen(Transform parent, string name = "TabletScreen", ScreenStyle style = ScreenStyle.Terminal, float referenceSize = 380f, ScreenScaleMode scaleMode = ScreenScaleMode.FitReference)</code></td>
 								<td data-label="Description">Tablet-proportioned WorldSpace UIKit screen with matte LCD glass overlay.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateCartridgeScreen</code></td>
+								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) CreateCartridgeScreen(Cartridge cartridge, string name, out SuppressedScreenState suppressed, ScreenStyle style = ScreenStyle.Terminal, float referenceSize = 380f)</code></td>
+								<td data-label="Description">Mounts a UIKit screen directly onto <code>cartridge.RectTransform</code>, configures canvas sharpness, and suppresses vanilla children so <code>Tablet.TransferScreen</code> manages parenting across cartridge swaps.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>SoftHideChildren</code></td>
@@ -194,14 +282,51 @@
 				<p>
 					Helpers for dark-ink-on-backlit-LCD WorldSpace displays mounted directly onto a device's coloured
 					LCD mesh face (handheld tools, pipe/cable analysers, industrial status panels).
-					<code>MonochromeLcdBuilder</code> provides <code>DefaultGreenBacklightEmission</code>,
-					<code>CreateHost</code>, <code>CreateSurface</code>, <code>CreateLabel</code>,
-					<code>CreateDivider</code>, <code>CreateBar</code>, <code>CreateIcon</code>,
-					<code>CreateSegmentedBattery</code>, and <code>UpdateSegmentedBattery</code>, while
-					<code>MonochromeLcdBacklight</code> (<code>TryAttach</code>, <code>IsGreenScreenMaterial</code>,
-					<code>IsLit</code>, <code>SetLit</code>, <code>Dispose</code>) manages cloned submesh emission
-					materials, <code>ThingRenderer</code> rebinding, and headless-safe disposal.
 				</p>
+				<div tabindex="0" role="region" aria-labelledby="tbl-monochromelcd" class="table-wrapper">
+					<table>
+						<caption id="tbl-monochromelcd">MonochromeLcdBuilder and MonochromeLcdBacklight API</caption>
+						<thead>
+							<tr>
+								<th scope="col">Class &amp; member</th>
+								<th scope="col">Signature</th>
+								<th scope="col">Description</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Class &amp; member"><code>MonochromeLcdBuilder.DefaultGreenBacklightEmission</code></td>
+								<td data-label="Signature"><code>public static readonly Color DefaultGreenBacklightEmission</code></td>
+								<td data-label="Description">Bright green backlight emission matching Stationeers' <code>ColorGreenEmissive</code> so dark ink stays legible in shadow.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>MonochromeLcdBuilder.CreateHost</code></td>
+								<td data-label="Signature"><code>CreateHost(Transform parent, string name, float referenceHeight = 116f, float dynamicPixelsPerUnit = 10f, ScreenScaleMode scaleMode = ScreenScaleMode.FitReference, bool interactive = false)</code></td>
+								<td data-label="Description">Creates a <code>DeviceScreenHost</code> with dark backdrop, glass overlay, and root padding disabled so ink sits flush over the physical LCD face.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>MonochromeLcdBuilder</code> widgets</td>
+								<td data-label="Signature"><code>CreateSurface(...)</code>, <code>CreateLabel(...)</code>, <code>CreateDivider(...)</code>, <code>CreateBar(...)</code>, <code>CreateIcon(...)</code>, <code>CreateSegmentedBattery(...)</code>, <code>UpdateSegmentedBattery(Image[] segments, float chargeRatio, bool hasBattery = true)</code></td>
+								<td data-label="Description">Vertical LCD surface, single-line ink labels, thin dividers, ghost-track progress bars, aspect-preserved icons, and hollow segmented battery glyphs.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>MonochromeLcdBacklight.IsGreenScreenMaterial</code></td>
+								<td data-label="Signature"><code>public static bool IsGreenScreenMaterial(Material mat)</code></td>
+								<td data-label="Description">Heuristic matching standard green LCD face materials (by name or green-dominant albedo).</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>MonochromeLcdBacklight.TryAttach</code></td>
+								<td data-label="Signature"><code>public static MonochromeLcdBacklight TryAttach(Transform root, Func&lt;Material, bool&gt; materialPredicate = null, Color? emissionOn = null, bool startLit = true)</code></td>
+								<td data-label="Description">Clones the first matching <code>MeshRenderer</code> submesh material under <code>root</code>, applies backlight emission, and binds it through <code>ThingRenderer</code>. Returns <code>null</code> when headless or unmatched.</td>
+							</tr>
+							<tr>
+								<td data-label="Class &amp; member"><code>MonochromeLcdBacklight.SetLit</code> / <code>Dispose</code></td>
+								<td data-label="Signature"><code>public void SetLit(bool lit)</code><br><code>public void Dispose()</code></td>
+								<td data-label="Description">Toggles backlight emission while rebinding if <code>ThingRenderer</code> resets after painting or load; <code>Dispose()</code> restores the original shared material and destroys the clone.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
 			<section aria-labelledby="handheld-inspect-ik">
@@ -227,6 +352,11 @@
 								<td data-label="Description">Call from a late <code>LateUpdate</code> (e.g. <code>[DefaultExecutionOrder(10000)]</code>) after <code>Animator</code>, <code>Human.LateUpdate</code>, and <code>CameraController.LateUpdate</code> have finished for the frame.</td>
 							</tr>
 							<tr>
+								<td data-label="Member"><code>SolveArmToPoint</code></td>
+								<td data-label="Signature"><code>public static bool SolveArmToPoint(Human human, bool isLeftHand, Vector3 targetWristWorldPos, Vector3 elbowHintDir, Quaternion? targetWristWorldRot = null, float blend = 1f)</code></td>
+								<td data-label="Description">Analytically solves a 2-bone arm chain to place the wrist bone at <code>targetWristWorldPos</code> with the elbow bending towards <code>elbowHintDir</code>.</td>
+							</tr>
+							<tr>
 								<td data-label="Member">Default constants</td>
 								<td data-label="Signature"><code>DefaultFirstPersonDistance</code> (0.215 m), <code>DefaultFirstPersonVerticalOffset</code> (0.008 m), <code>DefaultThirdPersonForwardDistance</code> (0.30 m), <code>DefaultThirdPersonVerticalOffset</code> (-0.06 m), <code>DefaultThirdPersonHeadNodWeight</code> (0.55)</td>
 								<td data-label="Description">Defaults for first-person legibility and third-person posture.</td>
@@ -245,10 +375,12 @@
 				<h2 id="handheld-inspect-state"><code>HandheldInspectState</code> <span class="sym-kind">sealed class</span></h2>
 				<p>
 					Higher-level handheld inspect-zoom state tracker wrapping <code>HandheldInspectIk</code> and
-					<code>TabletScreenHost.SetCrosshairHidden</code>, with active-hand checks
-					(<code>IsLocalInspectInputActive</code>, <code>IsLocalActiveHeldTablet</code>,
-					<code>IsLocalActiveHeldItem</code>), smooth transition blending (<code>ApplyHeldItemIk</code>),
-					and an optional <code>Action&lt;long, bool&gt;</code> callback for edge-triggered multiplayer sync.
+					<code>TabletScreenHost.SetCrosshairHidden</code>. Exposes <code>Blend</code>,
+					<code>SetRemoteInspecting</code>, active-hand checks (<code>IsLocalInspectInputActive</code>,
+					<code>IsLocalActiveHeldTablet</code>, <code>IsLocalActiveHeldItem</code>),
+					<code>SyncLocalInspect</code>, <code>SetCrosshairHidden</code>, <code>Reset</code>,
+					smooth transition blending (<code>ApplyHeldItemIk</code>), and an optional
+					<code>Action&lt;long, bool&gt;</code> constructor callback for edge-triggered multiplayer sync.
 				</p>
 			</section>
 
@@ -257,11 +389,11 @@
 				<p>
 					Zero-dependency reflection bridge to <code>InteractiveScreenLod</code>'s
 					<code>ScreenLodApi</code> (<code>ProfileConsole</code> = 0, <code>ProfileSmallDevice</code> = 1,
-					<code>ProfileHandheld</code> = 2, <code>ProfileDoorPanel</code> = 3; <code>IsAvailable</code>,
-					<code>IsActive</code>, <code>RegisterCustomScreen</code>, <code>Unregister</code>,
+					<code>ProfileHandheld</code> = 2; <code>IsActive</code>,
+					<code>RegisterCustomScreen</code>, <code>Unregister</code>,
 					<code>NotifyDirty</code>, and <code>Reset()</code>). Subscribes to
-					<code>AppDomain.AssemblyLoad</code> so late-loaded <code>InteractiveScreenLod</code> is never
-					permanently latched as unavailable.
+					<code>AppDomain.AssemblyLoad</code> (ignoring dynamic assemblies) so late-loaded
+					<code>InteractiveScreenLod</code> is never permanently latched as unavailable.
 				</p>
 			</section>
 		</div>

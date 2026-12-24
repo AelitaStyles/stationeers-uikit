@@ -20,10 +20,11 @@
 	<ItemGroup>
 		<Compile Include="../src/Core/UiTheme.cs" Link="Source/UiTheme.cs" />
 		<Compile Include="../src/Core/UiTextFormatter.cs" Link="Source/UiTextFormatter.cs" />
+		<Compile Include="../src/Core/UiTextFormatter.NoParse.cs" Link="Source/UiTextFormatter.NoParse.cs" />
 		<Compile Include="../src/Core/PixelDrawing.cs" Link="Source/PixelDrawing.cs" />
-		<Compile Include="../src/Screens/ScreenAspectLayout.cs" Link="Source/ScreenAspectLayout.cs" />
-		<Compile Include="../src/Screens/ScreenInlineTextOps.cs" Link="Source/ScreenInlineTextOps.cs" />
-		<Compile Include="../src/Screens/InlineTextEditorState.cs" Link="Source/InlineTextEditorState.cs" />
-		<Compile Include="../src/Controls/ModalResourceBag.cs" Link="Source/ModalResourceBag.cs" />
+		<Compile Include="../src/Screens/Core/ScreenAspectLayout.cs" Link="Source/ScreenAspectLayout.cs" />
+		<Compile Include="../src/Screens/Inputs/ScreenInlineTextOps.cs" Link="Source/ScreenInlineTextOps.cs" />
+		<Compile Include="../src/Screens/Inputs/InlineTextEditorState.cs" Link="Source/InlineTextEditorState.cs" />
+		<Compile Include="../src/Modals/OwnedUnityResourceBag.cs" Link="Source/OwnedUnityResourceBag.cs" />
 	</ItemGroup>
 </Project>

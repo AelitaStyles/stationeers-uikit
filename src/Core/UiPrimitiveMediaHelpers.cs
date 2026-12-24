@@ -79,6 +79,7 @@ internal static class UiPrimitiveMediaHelpers {
 	}
 }
 
+/// <summary>Internal vertical <see cref="ScrollRect"/> configuration helpers backing <see cref="UiPrimitives"/>.</summary>
 internal static class UiPrimitiveScrollHelpers {
 	internal static ScrollRect ConfigureVerticalScrollRect(
 		ScrollRect scrollRect,

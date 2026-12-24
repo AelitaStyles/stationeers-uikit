@@ -17,7 +17,6 @@ public static class UiAssets {
 	private static Sprite _panelSurface;
 	private static Sprite _buttonSurface;
 	private static Sprite _primaryButtonSurface;
-	private static Sprite _positiveButtonSurface;
 	private static Sprite _recessedSurface;
 	private static Sprite _dropdownPopupSurface;
 	private static Sprite _tabFill;
@@ -52,9 +51,6 @@ public static class UiAssets {
 
 	/// <summary>9-sliced Stationeers orange diagonal gradient surface for primary action buttons.</summary>
 	public static Sprite PrimaryButtonSurface  { get { EnsureLoaded(); return _primaryButtonSurface; } }
-
-	/// <summary>9-sliced Stationeers green diagonal gradient surface for positive action buttons.</summary>
-	public static Sprite PositiveButtonSurface { get { EnsureLoaded(); return _positiveButtonSurface; } }
 
 	/// <summary>9-sliced recessed well surface for scroll areas and text inputs.</summary>
 	public static Sprite RecessedSurface      { get { EnsureLoaded(); return _recessedSurface; } }
@@ -146,8 +142,6 @@ public static class UiAssets {
 			64, 64, 6, 1, UiTheme.ButtonTopLeft, UiTheme.ButtonBottomRight, UiTheme.ButtonRim);
 		_primaryButtonSurface = ProceduralSprites.CreateDiagonalGradient(
 			64, 64, 6, 1, UiTheme.PrimaryButtonTopLeft, UiTheme.PrimaryButtonBottomRight, UiTheme.PrimaryButtonRim);
-		_positiveButtonSurface = ProceduralSprites.CreateDiagonalGradient(
-			64, 64, 6, 1, UiTheme.PositiveButtonTopLeft, UiTheme.PositiveButtonBottomRight, UiTheme.PositiveButtonRim);
 		_recessedSurface = ProceduralSprites.CreateRecessedSurface(
 			64, 64, 6, UiTheme.RecessedTopLeft, UiTheme.RecessedBottomRight);
 		_dropdownPopupSurface = ProceduralSprites.CreateRounded(
@@ -187,7 +181,6 @@ public static class UiAssets {
 		UiPrimitives.DestroySprite(ref _panelSurface);
 		UiPrimitives.DestroySprite(ref _buttonSurface);
 		UiPrimitives.DestroySprite(ref _primaryButtonSurface);
-		UiPrimitives.DestroySprite(ref _positiveButtonSurface);
 		UiPrimitives.DestroySprite(ref _recessedSurface);
 		UiPrimitives.DestroySprite(ref _dropdownPopupSurface);
 		UiPrimitives.DestroySprite(ref _windowShadow);

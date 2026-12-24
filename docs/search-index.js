@@ -112,7 +112,7 @@ window.DOCS_INDEX = [
 		"title": "HasModalInput / CloseModal / ShutdownStaticHooks",
 		"page": "Modals & Controls · ModalWindowBase",
 		"href": "./modals-controls.html#modal-window-base",
-		"summary": "Open-state query, overridable close hook for SingletonModalHost<T>, and static event teardown on plugin unload."
+		"summary": "Open-state query, overridable close hook for SingletonModalHost<T>, and plugin-unload teardown (closes and destroys…"
 	},
 	{
 		"title": "SingletonModalHost<T>",
@@ -253,6 +253,12 @@ window.DOCS_INDEX = [
 		"summary": "Pushes a dialogue onto the stack and shows it immediately."
 	},
 	{
+		"title": "ShowConfirm",
+		"page": "Modals & Controls · ConfirmModal",
+		"href": "./modals-controls.html#confirm-modal",
+		"summary": "Shorthand for pushing a standard two-button confirm/cancel dialogue (ButtonStyle.Primary confirm, ButtonStyle.Default…"
+	},
+	{
 		"title": "PopCurrent",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
@@ -268,13 +274,13 @@ window.DOCS_INDEX = [
 		"title": "Shutdown",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Closes active dialogues and destroys the host on plugin unload."
+		"summary": "Closes active dialogues and destroys the host on plugin unload (also called by ModalWindowBase.ShutdownStaticHooks())."
 	},
 	{
 		"title": "State properties",
 		"page": "Modals & Controls · ConfirmModal",
 		"href": "./modals-controls.html#confirm-modal",
-		"summary": "Inspects open state, caller Tag, and whether a button callback is mid-dispatch."
+		"summary": "Inspects the topmost dialogue's caller Tag and whether a button callback is mid-dispatch."
 	},
 	{
 		"title": "Request fields",
@@ -334,7 +340,7 @@ window.DOCS_INDEX = [
 		"title": "ButtonBuilder & ButtonStyle",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#button-builder",
-		"summary": "ButtonStyle: Default (dark slate), Primary (Stationeers orange), Positive (Stationeers green)."
+		"summary": "ButtonStyle: Default (dark slate), Primary (Stationeers orange)."
 	},
 	{
 		"title": "Create",
@@ -457,6 +463,18 @@ window.DOCS_INDEX = [
 		"summary": "Toggles the orange 2 px selection border and updates the icon tile colour block."
 	},
 	{
+		"title": "CornerBannerBuilder",
+		"page": "Modals & Controls",
+		"href": "./modals-controls.html#corner-banner-builder",
+		"summary": "Builds a non-raycasted, restrained bottom-right ScreenSpaceOverlay HUD status banner styled with UiTheme. Headless-safe…"
+	},
+	{
+		"title": "Create",
+		"page": "Modals & Controls · CornerBannerBuilder",
+		"href": "./modals-controls.html#corner-banner-builder",
+		"summary": "Creates a bottom-right corner banner beneath parent, initially hidden (alpha = 0), returning its CanvasGroup and…"
+	},
+	{
 		"title": "UI Components",
 		"page": "Modals & Controls",
 		"href": "./modals-controls.html#components",
@@ -526,7 +544,7 @@ window.DOCS_INDEX = [
 		"title": "ButtonTopLeft → ButtonBottomRight",
 		"page": "Core & Graphics · UiTheme",
 		"href": "./core.html#ui-theme",
-		"summary": "Raised buttons, dropdown triggers, and icon tiles. Also includes PrimaryButton* (orange) and PositiveButton* (green)."
+		"summary": "Raised buttons, dropdown triggers, and icon tiles. Also includes PrimaryButton* (orange)."
 	},
 	{
 		"title": "RecessedTopLeft → RecessedBottomRight",
@@ -595,10 +613,10 @@ window.DOCS_INDEX = [
 		"summary": "Navigation.Mode.None preset preventing buttons, toggles, and scrollbars from sticking in the Selected state after…"
 	},
 	{
-		"title": "CreateChild / ClearChildren / AddFlexSpacer",
+		"title": "CreateChild / ClearChildren / DestroyChildren / AddFlexSpacer",
 		"page": "Core & Graphics · UiPrimitives & UiTextFormatter",
 		"href": "./core.html#core-primitives",
-		"summary": "Hierarchy creation, cleanup, and flexible horizontal row spacers."
+		"summary": "Hierarchy creation, child cleanup (DestroyChildren aliases ClearChildren), and flexible horizontal row spacers."
 	},
 	{
 		"title": "StretchFull / AnchorTopStretch",
@@ -703,10 +721,10 @@ window.DOCS_INDEX = [
 		"summary": "Anti-aliased 2D monochrome (white-on-transparent) rasteriser for drawing runtime icons without PNG assets."
 	},
 	{
-		"title": "Constructors & Create",
+		"title": "Dimensions & constructors",
 		"page": "Core & Graphics · ProceduralIconCanvas",
 		"href": "./core.html#procedural-icon-canvas",
-		"summary": "Allocates a canvas, or creates, draws, and converts to a Sprite in one call."
+		"summary": "Allocates a canvas (exposing pixel dimensions via Width, Height, and Size), or creates, draws, and converts to a Sprite…"
 	},
 	{
 		"title": "Drawing primitives",
@@ -755,6 +773,12 @@ window.DOCS_INDEX = [
 		"page": "Core & Graphics · PixelDrawing",
 		"href": "./core.html#pixel-drawing",
 		"summary": "Punches an anti-aliased transparent circular hole so the underlying UI surface shows through."
+	},
+	{
+		"title": "DistanceToSegment",
+		"page": "Core & Graphics · PixelDrawing",
+		"href": "./core.html#pixel-drawing",
+		"summary": "Returns the shortest Euclidean distance from point to the line segment between start and end."
 	},
 	{
 		"title": "DrawThickLine",
@@ -817,10 +841,10 @@ window.DOCS_INDEX = [
 		"summary": "Standalone full-bleed WorldSpace screen root with a ScreenViewportScaler."
 	},
 	{
-		"title": "SetStyle / SetBackdropColor",
+		"title": "SetBackdropColor",
 		"page": "Screen Layout · ScreenBuilder",
 		"href": "./screens-layout.html#screen-builder",
-		"summary": "Updates backdrop preset or custom rounded surface colour at runtime."
+		"summary": "Updates the rounded surface backdrop colour of a screen root created by Create or Mount at runtime."
 	},
 	{
 		"title": "CreateHeader",
@@ -1069,16 +1093,22 @@ window.DOCS_INDEX = [
 		"summary": "Pairs items into two equal-width columns per row, adding a trailing spacer on odd counts so the final cell stays…"
 	},
 	{
-		"title": "CreateTwoColumnGrid<T> / CreateMultiColumnGrid<T>",
+		"title": "CreateMultiColumnGrid<T>",
 		"page": "Screen Layout · ScreenListBuilder",
 		"href": "./screens-layout.html#screen-lists",
-		"summary": "Lays out items in balanced 2-column or N-column rows, padding trailing rows with flexible spacers and placing any…"
+		"summary": "Lays out items in balanced N-column rows, padding incomplete trailing rows with flexible spacers and placing any isWide…"
 	},
 	{
 		"title": "CreateGridCard / CreateGridSpacer",
 		"page": "Screen Layout · ScreenListBuilder",
 		"href": "./screens-layout.html#screen-lists",
 		"summary": "Flexible-width clickable grid card and balancing spacer cell for odd-length rows."
+	},
+	{
+		"title": "HandleScrollDelta",
+		"page": "Screen Layout · ScreenListBuilder",
+		"href": "./screens-layout.html#screen-lists",
+		"summary": "Applies a mouse-wheel scrollDelta to scroll in pixel steps; returns true if the delta was consumed."
 	},
 	{
 		"title": "ScrollToChild",
@@ -1199,6 +1229,12 @@ window.DOCS_INDEX = [
 		"page": "Screen Inputs · ScreenButtonBuilder",
 		"href": "./screens-inputs.html#screen-buttons",
 		"summary": "Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle."
+	},
+	{
+		"title": "CreateStepperRow",
+		"page": "Screen Inputs · ScreenButtonBuilder",
+		"href": "./screens-inputs.html#screen-buttons",
+		"summary": "Labelled < Value > stepper row for WorldSpace console and fabricator screens; returns the centred value label for live…"
 	},
 	{
 		"title": "CreateCheckbox",
@@ -1357,10 +1393,58 @@ window.DOCS_INDEX = [
 		"summary": "Mounts a flush WorldSpace UIKit screen onto any device or structure's display surface (printer monitor, appliance…"
 	},
 	{
+		"title": "ScreenSurfaceMeshResolver",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#screen-surface-mesh-resolver",
+		"summary": "Resolves flush ScreenSurfacePoses directly from a display submesh's triangle geometry in host-local space, useful for…"
+	},
+	{
+		"title": "TryResolveSubmeshQuads",
+		"page": "Screen Hosts · ScreenSurfaceMeshResolver",
+		"href": "./screens-hosts.html#screen-surface-mesh-resolver",
+		"summary": "Extracts opposing front (+Z) and back (-Z) ScreenSurfacePoses from submeshIndex in host-local space. Returns true when…"
+	},
+	{
 		"title": "CircuitboardScreenHost",
 		"page": "Screen Hosts",
 		"href": "./screens-hosts.html#circuitboard-screen-host",
 		"summary": "Reusable WorldSpace Console Circuitboard base behaviour managing dual live/config ScreenBuilder.Mount viewports…"
+	},
+	{
+		"title": "ManagedCircuitboardHost",
+		"page": "Screen Hosts",
+		"href": "./screens-hosts.html#managed-circuitboard-host",
+		"summary": "Opt-in CircuitboardScreenHost subclass whose Circuitboard lifecycle (Awake, SetMainScreenVisibility, SetMode…"
+	},
+	{
+		"title": "Shutdown",
+		"page": "Screen Hosts · ManagedCircuitboardHost",
+		"href": "./screens-hosts.html#managed-circuitboard-host",
+		"summary": "Unpatches the lazily installed managed-circuitboard Harmony hooks on plugin unload."
+	},
+	{
+		"title": "CreateSaveData",
+		"page": "Screen Hosts · ManagedCircuitboardHost",
+		"href": "./screens-hosts.html#managed-circuitboard-host",
+		"summary": "Returns a custom ThingSaveData subclass instance for SerializeSave, or null to use vanilla save data."
+	},
+	{
+		"title": "WriteSavePayload / ReadSavePayload",
+		"page": "Screen Hosts · ManagedCircuitboardHost",
+		"href": "./screens-hosts.html#managed-circuitboard-host",
+		"summary": "Serialises state during InitialiseSaveData and restores state during DeserializeSave."
+	},
+	{
+		"title": "CanReadLogic / CanWriteLogic",
+		"page": "Screen Hosts · ManagedCircuitboardHost",
+		"href": "./screens-hosts.html#managed-circuitboard-host",
+		"summary": "Declares which LogicType values can be read or written via IC10 on the hosting Console."
+	},
+	{
+		"title": "GetLogicValue / SetLogicValue",
+		"page": "Screen Hosts · ManagedCircuitboardHost",
+		"href": "./screens-hosts.html#managed-circuitboard-host",
+		"summary": "Handles live IC10 logic reads and writes (may run off-thread; never touch Unity objects). SetLogicValue returns true…"
 	},
 	{
 		"title": "SuppressedScreenState",
@@ -1379,6 +1463,12 @@ window.DOCS_INDEX = [
 		"page": "Screen Hosts · TabletScreenHost",
 		"href": "./screens-hosts.html#tablet-screen-host",
 		"summary": "Tablet-proportioned WorldSpace UIKit screen with matte LCD glass overlay."
+	},
+	{
+		"title": "CreateCartridgeScreen",
+		"page": "Screen Hosts · TabletScreenHost",
+		"href": "./screens-hosts.html#tablet-screen-host",
+		"summary": "Mounts a UIKit screen directly onto cartridge.RectTransform, configures canvas sharpness, and suppresses vanilla…"
 	},
 	{
 		"title": "SoftHideChildren",
@@ -1441,6 +1531,42 @@ window.DOCS_INDEX = [
 		"summary": "Helpers for dark-ink-on-backlit-LCD WorldSpace displays mounted directly onto a device's coloured LCD mesh face…"
 	},
 	{
+		"title": "MonochromeLcdBuilder.DefaultGreenBacklightEmission",
+		"page": "Screen Hosts · MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Bright green backlight emission matching Stationeers' ColorGreenEmissive so dark ink stays legible in shadow."
+	},
+	{
+		"title": "MonochromeLcdBuilder.CreateHost",
+		"page": "Screen Hosts · MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Creates a DeviceScreenHost with dark backdrop, glass overlay, and root padding disabled so ink sits flush over the…"
+	},
+	{
+		"title": "MonochromeLcdBuilder widgets",
+		"page": "Screen Hosts · MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Vertical LCD surface, single-line ink labels, thin dividers, ghost-track progress bars, aspect-preserved icons, and…"
+	},
+	{
+		"title": "MonochromeLcdBacklight.IsGreenScreenMaterial",
+		"page": "Screen Hosts · MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Heuristic matching standard green LCD face materials (by name or green-dominant albedo)."
+	},
+	{
+		"title": "MonochromeLcdBacklight.TryAttach",
+		"page": "Screen Hosts · MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Clones the first matching MeshRenderer submesh material under root, applies backlight emission, and binds it through…"
+	},
+	{
+		"title": "MonochromeLcdBacklight.SetLit / Dispose",
+		"page": "Screen Hosts · MonochromeLcdBuilder & MonochromeLcdBacklight",
+		"href": "./screens-hosts.html#monochrome-lcd",
+		"summary": "Toggles backlight emission while rebinding if ThingRenderer resets after painting or load; Dispose() restores the…"
+	},
+	{
 		"title": "HandheldInspectIk",
 		"page": "Screen Hosts",
 		"href": "./screens-hosts.html#handheld-inspect-ik",
@@ -1451,6 +1577,12 @@ window.DOCS_INDEX = [
 		"page": "Screen Hosts · HandheldInspectIk",
 		"href": "./screens-hosts.html#handheld-inspect-ik",
 		"summary": "Call from a late LateUpdate (e.g. [DefaultExecutionOrder(10000)]) after Animator, Human.LateUpdate, and…"
+	},
+	{
+		"title": "SolveArmToPoint",
+		"page": "Screen Hosts · HandheldInspectIk",
+		"href": "./screens-hosts.html#handheld-inspect-ik",
+		"summary": "Analytically solves a 2-bone arm chain to place the wrist bone at targetWristWorldPos with the elbow bending towards…"
 	},
 	{
 		"title": "Default constants",

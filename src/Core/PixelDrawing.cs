@@ -107,6 +107,25 @@ public static class PixelDrawing {
 	}
 
 	/// <summary>
+	/// Returns the shortest Euclidean distance from <paramref name="point"/> to the line segment
+	/// between <paramref name="start"/> and <paramref name="end"/>.
+	/// </summary>
+	public static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end) {
+		Vector2 segment = end - start;
+		float invLenSq = 1f / Mathf.Max(0.0001f, segment.sqrMagnitude);
+		return DistanceToSegment(point, start, segment, invLenSq);
+	}
+
+	/// <summary>
+	/// Fast inner-loop overload accepting precomputed <paramref name="segment"/> (<c>end - start</c>)
+	/// and <paramref name="invLenSq"/> (<c>1 / max(0.0001, segment.sqrMagnitude)</c>).
+	/// </summary>
+	internal static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 segment, float invLenSq) {
+		float t = Mathf.Clamp01(Vector2.Dot(point - start, segment) * invLenSq);
+		return Vector2.Distance(point, start + segment * t);
+	}
+
+	/// <summary>
 	/// Draws an anti-aliased round-capped line segment between <paramref name="start"/> and <paramref name="end"/>.
 	/// </summary>
 	public static void DrawThickLine(Color32[] pixels, int width, int height, Vector2 start, Vector2 end, float radius, Color color) {
@@ -116,14 +135,12 @@ public static class PixelDrawing {
 		int y1 = Mathf.Min(height - 1, Mathf.CeilToInt(Mathf.Max(start.y, end.y) + radius + 2f));
 
 		Vector2 ab = end - start;
-		float abLenSq = Mathf.Max(0.0001f, ab.sqrMagnitude);
+		float invAbLenSq = 1f / Mathf.Max(0.0001f, ab.sqrMagnitude);
 
 		for (int py = y0; py <= y1; py++) {
 			int row = py * width;
 			for (int px = x0; px <= x1; px++) {
-				Vector2 point = new(px + 0.5f, py + 0.5f);
-				float t = Mathf.Clamp01(Vector2.Dot(point - start, ab) / abLenSq);
-				float dist = Vector2.Distance(point, start + ab * t);
+				float dist = DistanceToSegment(new Vector2(px + 0.5f, py + 0.5f), start, ab, invAbLenSq);
 				float cov = Mathf.Clamp01(radius + 0.75f - dist);
 				if (cov > 0.01f) {
 					BlendPixel(pixels, row + px, color, cov);

@@ -71,7 +71,7 @@
 							</tr>
 							<tr>
 								<td data-label="Area">2D Controls &amp; Components</td>
-								<td data-label="Key types"><code><a href="./modals-controls.html#button-builder">ButtonBuilder</a></code>, <code><a href="./modals-controls.html#input-field-builder">InputFieldBuilder</a></code>, <code><a href="./modals-controls.html#dropdown-slider-scroll-tile">DropdownBuilder</a></code>, <code>SliderBuilder</code>, <code>ScrollAreaBuilder</code>, <code>TileBuilder</code>, <code><a href="./modals-controls.html#components">MarkdownLiveInput</a></code></td>
+								<td data-label="Key types"><code><a href="./modals-controls.html#button-builder">ButtonBuilder</a></code>, <code><a href="./modals-controls.html#input-field-builder">InputFieldBuilder</a></code>, <code><a href="./modals-controls.html#dropdown-slider-scroll-tile">DropdownBuilder</a></code>, <code>SliderBuilder</code>, <code>ScrollAreaBuilder</code>, <code>TileBuilder</code>, <code><a href="./modals-controls.html#corner-banner-builder">CornerBannerBuilder</a></code>, <code><a href="./modals-controls.html#components">MarkdownLiveInput</a></code></td>
 								<td data-label="Reference"><a href="./modals-controls.html#controls">Modals &amp; Controls</a></td>
 							</tr>
 							<tr>
@@ -91,7 +91,7 @@
 							</tr>
 							<tr>
 								<td data-label="Area">Screen Hosts, IK &amp; LOD</td>
-								<td data-label="Key types"><code><a href="./screens-hosts.html#device-screen-host">DeviceScreenHost</a></code>, <code>DeviceScreenInputHooks</code>, <code><a href="./screens-hosts.html#circuitboard-screen-host">CircuitboardScreenHost</a></code>, <code><a href="./screens-hosts.html#suppressed-screen-state">SuppressedScreenState</a></code>, <code><a href="./screens-hosts.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens-hosts.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens-hosts.html#monochrome-lcd">MonochromeLcdBuilder</a></code>, <code><a href="./screens-hosts.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens-hosts.html#handheld-inspect-state">HandheldInspectState</a></code>, <code><a href="./screens-hosts.html#screen-lod-bridge">ScreenLodBridge</a></code></td>
+								<td data-label="Key types"><code><a href="./screens-hosts.html#device-screen-host">DeviceScreenHost</a></code>, <code><a href="./screens-hosts.html#screen-surface-mesh-resolver">ScreenSurfaceMeshResolver</a></code>, <code>DeviceScreenInputHooks</code>, <code><a href="./screens-hosts.html#circuitboard-screen-host">CircuitboardScreenHost</a></code>, <code><a href="./screens-hosts.html#managed-circuitboard-host">ManagedCircuitboardHost</a></code>, <code><a href="./screens-hosts.html#suppressed-screen-state">SuppressedScreenState</a></code>, <code><a href="./screens-hosts.html#tablet-screen-host">TabletScreenHost</a></code>, <code><a href="./screens-hosts.html#visor-overlay-host">VisorOverlayHost</a></code>, <code><a href="./screens-hosts.html#monochrome-lcd">MonochromeLcdBuilder</a></code>, <code>MonochromeLcdBacklight</code>, <code><a href="./screens-hosts.html#handheld-inspect-ik">HandheldInspectIk</a></code>, <code><a href="./screens-hosts.html#handheld-inspect-state">HandheldInspectState</a></code>, <code><a href="./screens-hosts.html#screen-lod-bridge">ScreenLodBridge</a></code></td>
 								<td data-label="Reference"><a href="./screens-hosts.html">Screen Hosts</a></td>
 							</tr>
 						</tbody>
@@ -130,16 +130,20 @@
 				<div class="callout callout-tip">
 					<span class="callout-title">Headless dedicated servers</span>
 					<p>
-						<code>ModalBuilder.ResolveCanvasParent</code>, <code>UiAssets.EnsureLoaded</code>,
-						<code>ScreenAssets.EnsureLoaded</code>, <code>TextPromptModal.Show</code>,
-						<code>UiAudio.Attach</code>, <code>ScreenAudio.Attach</code>,
-						<code>OffscreenUiCapture</code>, <code>ScreenGlassOverlay.SetVisible</code>, and
-						<code>VisorOverlayHost.TryCreate</code> guard against <code>UiPrimitives.IsHeadless</code>
-						(or <code>GameManager.IsBatchMode</code>). On world clear or plugin shutdown, call
-						<code>UiAssets.Reset()</code>, <code>ScreenAssets.Reset()</code>,
-						<code>DeviceScreenHost.Reset()</code>, <code>DeviceScreenInputHooks.Reset()</code>,
+						<code>ModalBuilder.ResolveCanvasParent</code>, <code>CornerBannerBuilder.Create</code>,
+						<code>UiAssets.EnsureLoaded</code>, <code>ScreenAssets.EnsureLoaded</code>,
+						<code>TextPromptModal.Show</code>, <code>UiAudio.Attach</code>,
+						<code>ScreenAudio.Attach</code>, <code>OffscreenUiCapture</code>,
+						<code>ScreenGlassOverlay.SetVisible</code>, <code>DeviceScreenHost.Create</code>,
+						<code>MonochromeLcdBacklight.TryAttach</code>, and <code>VisorOverlayHost.TryCreate</code>
+						guard against <code>UiPrimitives.IsHeadless</code> (or <code>GameManager.IsBatchMode</code>).
+						On world clear or plugin shutdown, call <code>UiAssets.Reset()</code>,
+						<code>ScreenAssets.Reset()</code>, <code>DeviceScreenHost.Reset()</code>,
+						<code>DeviceScreenInputHooks.Reset()</code>,
 						<code>CircuitboardScreenHost.ClearSessionState()</code>,
-						<code>ScreenLodBridge.Reset()</code>, and <code>ModalWindowBase.ShutdownStaticHooks()</code>
+						<code>ManagedCircuitboardHost.Shutdown()</code>, <code>ScreenLodBridge.Reset()</code>,
+						and <code>ModalWindowBase.ShutdownStaticHooks()</code> (which also tears down
+						<code>ConfirmModal</code>, <code>TextPromptModal</code>, and the shared modal canvas)
 						as needed.
 					</p>
 				</div>

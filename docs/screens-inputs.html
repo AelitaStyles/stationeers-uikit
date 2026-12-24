@@ -50,7 +50,7 @@
 				<p class="lead">
 					Crosshair-friendly buttons, toggles, dropdowns, direct 3D inline text editing,
 					workstation menu bars, boot/idle overlays, and vector graphics in
-					<code>src/Screens/</code> (<code>Stationeers.UiKit</code>).
+					<code>src/Screens/Inputs/</code> (<code>Stationeers.UiKit</code>).
 				</p>
 			</section>
 
@@ -101,6 +101,11 @@
 								<td data-label="Method"><code>CreateCompactButton</code> / <code>SetSegmentedActive</code></td>
 								<td data-label="Signature"><code>CreateCompactButton(Transform parent, string text, Action onClick, float width = -1f, float height = 22f, float fontSize = 11f, ScreenVariant variant = ScreenVariant.Neutral)</code><br><code>SetSegmentedActive(Button button, bool active)</code></td>
 								<td data-label="Description">Compact flat toolbar/tab button for tablets and dense screens, plus a segmented active-state toggle.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>CreateStepperRow</code></td>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateStepperRow(Transform parent, string title, string initialValue, Action&lt;int&gt; onStep, float height = 30f, float buttonWidth = 34f, float spacing = 6f)</code></td>
+								<td data-label="Description">Labelled <code>&lt; Value &gt;</code> stepper row for WorldSpace console and fabricator screens; returns the centred value label for live updates.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateCheckbox</code></td>
@@ -184,7 +189,7 @@
 				<p>
 					Manages a WorldSpace title label (<code>Label</code>) and toggle button (<code>Button</code>)
 					that swap in place into a <code>ScreenInlineInput</code> (<code>Input</code>) for diegetic
-					renaming without 2D modal popups. Exposes <code>IsEditing</code>, <code>IsFocused</code>,
+					renaming without 2D modal popups. Exposes <code>IsFocused</code>,
 					<code>SetText(string)</code>, <code>Toggle()</code>, <code>Begin()</code>, and
 					<code>Cancel()</code>.
 				</p>
@@ -208,8 +213,8 @@
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> state &amp; callbacks</td>
-								<td data-label="Signature"><code>bool IsFocused</code>, <code>bool CanUndo</code>, <code>bool CanRedo</code>, <code>string Value</code>, <code>string Placeholder</code>, <code>float ScrollOffsetY</code>, <code>int CurrentLineIndex</code>, <code>Action&lt;string&gt; OnValueChanged</code>, <code>Action&lt;string&gt; OnSubmitted</code>, <code>Action&lt;float&gt; OnScrollChanged</code>, <code>Action&lt;int&gt; OnCaretLineChanged</code></td>
-								<td data-label="Description">Inspects live value, focus, undo/redo availability, vertical scroll offset, and caret line index (for syncing external line-number gutters), and subscribes to edit, submit, scroll, and caret-line events.</td>
+								<td data-label="Signature"><code>bool IsFocused</code>, <code>bool CanUndo</code>, <code>bool CanRedo</code>, <code>string Value</code>, <code>string Placeholder</code>, <code>float ScrollOffsetY</code>, <code>int CurrentLineIndex</code>, <code>Action&lt;string&gt; OnValueChanged</code>, <code>Action&lt;string&gt; OnSubmitted</code>, <code>Action OnBlurred</code>, <code>Action&lt;float&gt; OnScrollChanged</code>, <code>Action&lt;int&gt; OnCaretLineChanged</code></td>
+								<td data-label="Description">Inspects live value, focus, undo/redo availability, vertical scroll offset, and caret line index (for syncing external line-number gutters), and subscribes to edit, submit, non-submit blur (Escape, right-click, or clicking outside without edits), scroll, and caret-line events.</td>
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenInlineInput</code> methods</td>

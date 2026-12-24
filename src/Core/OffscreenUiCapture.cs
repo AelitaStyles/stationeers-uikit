@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System;
-using Assets.Scripts;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -29,12 +28,15 @@ public static class OffscreenUiCapture {
 	/// Returns an empty array on headless builds or when <paramref name="src"/> is <c>null</c>.
 	/// </summary>
 	public static byte[] EncodeTextureToPng(Texture2D src, Rect cropRect) {
-		if (GameManager.IsBatchMode || src == null) {
+		if (UiPrimitives.IsHeadless || src == null || src.width <= 0 || src.height <= 0) {
 			return Array.Empty<byte>();
 		}
 
-		int w = Mathf.Max(1, Mathf.RoundToInt(cropRect.width));
-		int h = Mathf.Max(1, Mathf.RoundToInt(cropRect.height));
+		int x = Mathf.Clamp(Mathf.RoundToInt(cropRect.x), 0, src.width - 1);
+		int yTop = Mathf.Clamp(Mathf.RoundToInt(cropRect.y), 0, src.height - 1);
+		int w = Mathf.Clamp(Mathf.RoundToInt(cropRect.width), 1, src.width - x);
+		int h = Mathf.Clamp(Mathf.RoundToInt(cropRect.height), 1, src.height - yTop);
+		int yBottom = src.height - yTop - h;
 
 		RenderTexture rt = RenderTexture.GetTemporary(
 			src.width,
@@ -49,7 +51,7 @@ public static class OffscreenUiCapture {
 			Graphics.Blit(src, rt);
 			RenderTexture.active = rt;
 			readable = new Texture2D(w, h, TextureFormat.RGBA32, mipChain: false);
-			readable.ReadPixels(new Rect(cropRect.x, src.height - cropRect.y - cropRect.height, w, h), 0, 0);
+			readable.ReadPixels(new Rect(x, yBottom, w, h), 0, 0);
 			readable.Apply(updateMipmaps: false);
 			return ImageConversion.EncodeToPNG(readable) ?? Array.Empty<byte>();
 		} finally {
@@ -73,7 +75,7 @@ public static class OffscreenUiCapture {
 		Color? backgroundColor = null,
 		int captureLayer = 31
 	) {
-		if (GameManager.IsBatchMode || prefab == null || width <= 0 || height <= 0) {
+		if (UiPrimitives.IsHeadless || prefab == null || width <= 0 || height <= 0) {
 			return Array.Empty<byte>();
 		}
 

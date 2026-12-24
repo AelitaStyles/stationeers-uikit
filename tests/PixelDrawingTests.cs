@@ -227,4 +227,15 @@ public class PixelDrawingTests {
 
 		Assert.Equal(original, current);
 	}
+
+	[Fact]
+	public void DistanceToSegment_ComputesPerpendicularEndpointsAndDegenerateSegment() {
+		Vector2 a = new(0f, 0f);
+		Vector2 b = new(10f, 0f);
+
+		Assert.Equal(3f, PixelDrawing.DistanceToSegment(new Vector2(5f, 3f), a, b), precision: 4);
+		Assert.Equal(5f, PixelDrawing.DistanceToSegment(new Vector2(-3f, 4f), a, b), precision: 4);
+		Assert.Equal(5f, PixelDrawing.DistanceToSegment(new Vector2(13f, -4f), a, b), precision: 4);
+		Assert.Equal(5f, PixelDrawing.DistanceToSegment(new Vector2(3f, 4f), a, a), precision: 4);
+	}
 }

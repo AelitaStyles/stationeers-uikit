@@ -62,6 +62,9 @@ public sealed class ProceduralIconCanvas {
 		int padPixels = 1,
 		FilterMode filterMode = FilterMode.Bilinear
 	) {
+		if (UiPrimitives.IsHeadless) {
+			return null;
+		}
 		ProceduralIconCanvas canvas = new(width, height);
 		draw?.Invoke(canvas);
 		return canvas.ToSprite(name, filterMode, trimWhitespace, padPixels);
@@ -83,9 +86,11 @@ public sealed class ProceduralIconCanvas {
 	/// Draws a solid anti-aliased circle centred at (<paramref name="cx"/>, <paramref name="cy"/>).
 	/// </summary>
 	public void FillCircle(float cx, float cy, float radius) {
-		for (int y = 0; y < Height; y++) {
-			for (int x = 0; x < Width; x++) {
-				float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+		GetClampedBounds(cx, cy, radius + 1.5f, out int x0, out int y0, out int x1, out int y1);
+		Vector2 centre = new(cx, cy);
+		for (int y = y0; y <= y1; y++) {
+			for (int x = x0; x <= x1; x++) {
+				float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), centre);
 				float cov = Mathf.Clamp01(radius - d + 0.6f);
 				if (cov > 0f) Blend(x, y, cov);
 			}
@@ -96,9 +101,11 @@ public sealed class ProceduralIconCanvas {
 	/// Softly erases (punches out) a circular region centred at (<paramref name="cx"/>, <paramref name="cy"/>).
 	/// </summary>
 	public void ClearCircle(float cx, float cy, float radius) {
-		for (int y = 0; y < Height; y++) {
-			for (int x = 0; x < Width; x++) {
-				float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+		GetClampedBounds(cx, cy, radius + 1.5f, out int x0, out int y0, out int x1, out int y1);
+		Vector2 centre = new(cx, cy);
+		for (int y = y0; y <= y1; y++) {
+			for (int x = x0; x <= x1; x++) {
+				float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), centre);
 				if (d < radius) {
 					float keep = Mathf.Clamp01(d - (radius - 1f));
 					int idx = y * Width + x;
@@ -116,13 +123,12 @@ public sealed class ProceduralIconCanvas {
 		Vector2 a = new(x0, y0);
 		Vector2 b = new(x1, y1);
 		Vector2 ab = b - a;
-		float lenSq = Mathf.Max(0.0001f, ab.sqrMagnitude);
+		float invLenSq = 1f / Mathf.Max(0.0001f, ab.sqrMagnitude);
+		GetClampedSegmentBounds(x0, y0, x1, y1, halfWidth + 1.5f, out int minX, out int minY, out int maxX, out int maxY);
 
-		for (int y = 0; y < Height; y++) {
-			for (int x = 0; x < Width; x++) {
-				Vector2 p = new(x + 0.5f, y + 0.5f);
-				float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq);
-				float d = Vector2.Distance(p, a + ab * t);
+		for (int y = minY; y <= maxY; y++) {
+			for (int x = minX; x <= maxX; x++) {
+				float d = PixelDrawing.DistanceToSegment(new Vector2(x + 0.5f, y + 0.5f), a, ab, invLenSq);
 				if (d < halfWidth + 0.6f) {
 					float keep = Mathf.Clamp01(d - (halfWidth - 0.5f));
 					int idx = y * Width + x;
@@ -137,9 +143,11 @@ public sealed class ProceduralIconCanvas {
 	/// </summary>
 	public void DrawRing(float cx, float cy, float radius, float thickness) {
 		float half = thickness * 0.5f;
-		for (int y = 0; y < Height; y++) {
-			for (int x = 0; x < Width; x++) {
-				float d = Mathf.Abs(Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy)) - radius);
+		GetClampedBounds(cx, cy, radius + half + 1.5f, out int x0, out int y0, out int x1, out int y1);
+		Vector2 centre = new(cx, cy);
+		for (int y = y0; y <= y1; y++) {
+			for (int x = x0; x <= x1; x++) {
+				float d = Mathf.Abs(Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), centre) - radius);
 				float cov = Mathf.Clamp01(half - d + 0.6f);
 				if (cov > 0f) Blend(x, y, cov);
 			}
@@ -154,13 +162,12 @@ public sealed class ProceduralIconCanvas {
 		Vector2 a = new(x0, y0);
 		Vector2 b = new(x1, y1);
 		Vector2 ab = b - a;
-		float lenSq = Mathf.Max(0.0001f, ab.sqrMagnitude);
+		float invLenSq = 1f / Mathf.Max(0.0001f, ab.sqrMagnitude);
+		GetClampedSegmentBounds(x0, y0, x1, y1, halfWidth + 1.5f, out int minX, out int minY, out int maxX, out int maxY);
 
-		for (int y = 0; y < Height; y++) {
-			for (int x = 0; x < Width; x++) {
-				Vector2 p = new(x + 0.5f, y + 0.5f);
-				float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq);
-				float d = Vector2.Distance(p, a + ab * t);
+		for (int y = minY; y <= maxY; y++) {
+			for (int x = minX; x <= maxX; x++) {
+				float d = PixelDrawing.DistanceToSegment(new Vector2(x + 0.5f, y + 0.5f), a, ab, invLenSq);
 				float cov = Mathf.Clamp01(halfWidth - d + 0.6f);
 				if (cov > 0f) Blend(x, y, cov);
 			}
@@ -172,21 +179,39 @@ public sealed class ProceduralIconCanvas {
 	/// [<paramref name="yMin"/>, <paramref name="yMax"/>).
 	/// </summary>
 	public void FillRect(int xMin, int yMin, int xMax, int yMax) {
-		for (int y = yMin; y < yMax; y++) {
-			for (int x = xMin; x < xMax; x++) {
+		int clampedX0 = Mathf.Max(0, xMin);
+		int clampedY0 = Mathf.Max(0, yMin);
+		int clampedX1 = Mathf.Min(Width, xMax);
+		int clampedY1 = Mathf.Min(Height, yMax);
+		for (int y = clampedY0; y < clampedY1; y++) {
+			for (int x = clampedX0; x < clampedX1; x++) {
 				Blend(x, y, 1f);
 			}
 		}
 	}
 
-	/// <summary>
-	/// Draws an axis-aligned rectangular border of <paramref name="thickness"/> pixels inside the given bounds.
-	/// </summary>
-	public void DrawRectOutline(int xMin, int yMin, int xMax, int yMax, int thickness) {
-		FillRect(xMin, yMin, xMax, yMin + thickness);
-		FillRect(xMin, yMax - thickness, xMax, yMax);
-		FillRect(xMin, yMin, xMin + thickness, yMax);
-		FillRect(xMax - thickness, yMin, xMax, yMax);
+	private void GetClampedBounds(float cx, float cy, float extent, out int x0, out int y0, out int x1, out int y1) {
+		x0 = Mathf.Max(0, Mathf.FloorToInt(cx - extent));
+		y0 = Mathf.Max(0, Mathf.FloorToInt(cy - extent));
+		x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(cx + extent));
+		y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(cy + extent));
+	}
+
+	private void GetClampedSegmentBounds(
+		float ax,
+		float ay,
+		float bx,
+		float by,
+		float pad,
+		out int x0,
+		out int y0,
+		out int x1,
+		out int y1
+	) {
+		x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(ax, bx) - pad));
+		y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(ay, by) - pad));
+		x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(Mathf.Max(ax, bx) + pad));
+		y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(Mathf.Max(ay, by) + pad));
 	}
 
 	/// <summary>
@@ -250,6 +275,9 @@ public sealed class ProceduralIconCanvas {
 		bool trimWhitespace = false,
 		int padPixels = 1
 	) {
+		if (UiPrimitives.IsHeadless) {
+			return null;
+		}
 		Rect rect = trimWhitespace
 			? ComputeTightPixelRect(_pixels, Width, Height, alphaThreshold: 16, padPixels: padPixels)
 			: new Rect(0f, 0f, Width, Height);

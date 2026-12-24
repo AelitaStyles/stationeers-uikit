@@ -46,7 +46,7 @@
 				<p class="lead">
 					WorldSpace screen roots, composite layouts, readouts, gauges, scroll lists, multi-size
 					viewport scaling, matte glass overlays, themes, assets, and 3D positional audio in
-					<code>src/Screens/</code> (<code>Stationeers.UiKit</code>).
+					<code>src/Screens/Core/</code>, <code>src/Screens/Layout/</code>, and <code>src/Screens/Widgets/</code> (<code>Stationeers.UiKit</code>).
 				</p>
 			</section>
 
@@ -78,9 +78,9 @@
 								<td data-label="Description">Standalone full-bleed WorldSpace screen root with a <code>ScreenViewportScaler</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Method"><code>SetStyle</code> / <code>SetBackdropColor</code></td>
-								<td data-label="Signature"><code>SetStyle(GameObject screenRoot, ScreenStyle style)</code><br><code>SetBackdropColor(GameObject screenRoot, Color color)</code></td>
-								<td data-label="Description">Updates backdrop preset or custom rounded surface colour at runtime.</td>
+								<td data-label="Method"><code>SetBackdropColor</code></td>
+								<td data-label="Signature"><code>public static void SetBackdropColor(GameObject screenRoot, Color color)</code></td>
+								<td data-label="Description">Updates the rounded surface backdrop colour of a screen root created by <code>Create</code> or <code>Mount</code> at runtime.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateHeader</code></td>
@@ -339,14 +339,19 @@
 								<td data-label="Description">Pairs items into two equal-width columns per row, adding a trailing spacer on odd counts so the final cell stays half-width.</td>
 							</tr>
 							<tr>
-								<td data-label="Method"><code>CreateTwoColumnGrid&lt;T&gt;</code> / <code>CreateMultiColumnGrid&lt;T&gt;</code></td>
-								<td data-label="Signature"><code>CreateTwoColumnGrid&lt;T&gt;(Transform parent, IReadOnlyList&lt;T&gt; items, string rowPrefix, float rowHeight, float spacing, Action&lt;Transform, T&gt; renderCell, int maxItems = int.MaxValue, Predicate&lt;T&gt; isWide = null)</code><br><code>CreateMultiColumnGrid&lt;T&gt;(Transform parent, IReadOnlyList&lt;T&gt; items, int columns, string rowPrefix, float rowHeight, float spacing, Action&lt;Transform, T&gt; renderCell, int maxItems = int.MaxValue, Predicate&lt;T&gt; isWide = null)</code></td>
-								<td data-label="Description">Lays out items in balanced 2-column or N-column rows, padding trailing rows with flexible spacers and placing any <code>isWide</code> items in full-width rows underneath.</td>
+								<td data-label="Method"><code>CreateMultiColumnGrid&lt;T&gt;</code></td>
+								<td data-label="Signature"><code>public static void CreateMultiColumnGrid&lt;T&gt;(Transform parent, IReadOnlyList&lt;T&gt; items, int columns, string rowPrefix, float rowHeight, float spacing, Action&lt;Transform, T&gt; renderCell, int maxItems = int.MaxValue, Predicate&lt;T&gt; isWide = null)</code></td>
+								<td data-label="Description">Lays out items in balanced N-column rows, padding incomplete trailing rows with flexible spacers and placing any <code>isWide</code> items in full-width single-column rows underneath.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>CreateGridCard</code> / <code>CreateGridSpacer</code></td>
 								<td data-label="Signature"><code>CreateGridCard(Transform rowParent, string title, Sprite icon, Action onClick, float height = 30f, float fontSize = 13f, Color? iconColor = null)</code><br><code>CreateGridSpacer(Transform rowParent)</code></td>
 								<td data-label="Description">Flexible-width clickable grid card and balancing spacer cell for odd-length rows.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>HandleScrollDelta</code></td>
+								<td data-label="Signature"><code>public static bool HandleScrollDelta(ScrollRect scroll, Vector2 scrollDelta, float stepPixels = 42f)</code></td>
+								<td data-label="Description">Applies a mouse-wheel <code>scrollDelta</code> to <code>scroll</code> in pixel steps; returns <code>true</code> if the delta was consumed.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>ScrollToChild</code></td>
@@ -436,7 +441,7 @@
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>ScreenAssets</code></td>
-								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>Folder</code>, <code>FolderPlus</code>, <code>Document</code>, <code>ArrowUp</code>, <code>HistoryClock</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code>, <code>Reset()</code></td>
+								<td data-label="Values / Signature"><code>FlatFill</code>, <code>FramedPanel</code>, <code>FramedWell</code>, <code>FocusBorder</code>, <code>DropdownPopup</code>, <code>PadFill</code>, <code>RoundedSurface</code>, <code>PillFill</code>, <code>ChevronUp/Down/Left/Right</code>, <code>Home</code>, <code>ClearCross</code>, <code>SettingsGear</code>, <code>TrashCan</code>, <code>Folder</code>, <code>Document</code>, <code>ArrowUp</code>, <code>HistoryClock</code>, <code>CircleFill</code>, <code>CircleRing</code>, <code>RadialGlow</code>, <code>MatteLcdMaterial</code>, <code>EnsureLoaded()</code>, <code>Reset()</code></td>
 								<td data-label="Description">Lazy-loaded procedural flat sprites, icons, and shared PBR transparent matte LCD material (headless-safe; call <code>Reset()</code> on shutdown).</td>
 							</tr>
 							<tr>

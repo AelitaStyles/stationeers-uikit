@@ -98,7 +98,7 @@
 							<tr>
 								<td data-label="Member"><code>ButtonTopLeft</code> &rarr; <code>ButtonBottomRight</code></td>
 								<td data-label="Value / Signature"><span class="swatch" style="background: rgb(62 62 73)"></span><code>(62,62,73)</code> &rarr; <span class="swatch" style="background: rgb(34 34 40)"></span><code>(34,34,40)</code>, rim <code>(94,94,110)</code></td>
-								<td data-label="Usage">Raised buttons, dropdown triggers, and icon tiles. Also includes <code>PrimaryButton*</code> (orange) and <code>PositiveButton*</code> (green).</td>
+								<td data-label="Usage">Raised buttons, dropdown triggers, and icon tiles. Also includes <code>PrimaryButton*</code> (orange).</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>RecessedTopLeft</code> &rarr; <code>RecessedBottomRight</code></td>
@@ -143,7 +143,7 @@
 							</tr>
 							<tr>
 								<td data-label="Class &amp; member"><code>UiAssets</code> sprites</td>
-								<td data-label="Signature / Properties"><code>WindowShadow</code>, <code>PanelSurface</code>, <code>ButtonSurface</code>, <code>PrimaryButtonSurface</code>, <code>PositiveButtonSurface</code>, <code>RecessedSurface</code>, <code>DropdownPopupSurface</code>, <code>TabFill</code>, <code>ControlFill</code>, <code>AccentOutline</code>, <code>SelectionOutline</code>, <code>TileRim</code>, <code>RoundedMask</code>, <code>TopScrollCue</code>, <code>BottomScrollCue</code>, <code>ScrollbarTrack</code>, <code>ScrollbarHandle</code>, <code>SliderTrack</code>, <code>SliderFill</code>, <code>SliderHandle</code>, <code>SliderValuePill</code>, <code>Checkmark</code>, <code>ChevronDown</code>, <code>SearchIcon</code></td>
+								<td data-label="Signature / Properties"><code>WindowShadow</code>, <code>PanelSurface</code>, <code>ButtonSurface</code>, <code>PrimaryButtonSurface</code>, <code>RecessedSurface</code>, <code>DropdownPopupSurface</code>, <code>TabFill</code>, <code>ControlFill</code>, <code>AccentOutline</code>, <code>SelectionOutline</code>, <code>TileRim</code>, <code>RoundedMask</code>, <code>TopScrollCue</code>, <code>BottomScrollCue</code>, <code>ScrollbarTrack</code>, <code>ScrollbarHandle</code>, <code>SliderTrack</code>, <code>SliderFill</code>, <code>SliderHandle</code>, <code>SliderValuePill</code>, <code>Checkmark</code>, <code>ChevronDown</code>, <code>SearchIcon</code></td>
 								<td data-label="Description">Lazy-loaded procedural 9-sliced surfaces and UI icons (headless-safe). Call <code>EnsureLoaded()</code> to pre-warm or <code>Reset()</code> to destroy generated sprites/textures on shutdown.</td>
 							</tr>
 							<tr>
@@ -180,9 +180,9 @@
 								<td data-label="Description"><code>Navigation.Mode.None</code> preset preventing buttons, toggles, and scrollbars from sticking in the Selected state after clicks.</td>
 							</tr>
 							<tr>
-								<td data-label="Member"><code>CreateChild</code> / <code>ClearChildren</code> / <code>AddFlexSpacer</code></td>
-								<td data-label="Signature"><code>CreateChild(Transform parent, string name, params Type[] components)</code><br><code>ClearChildren(Transform parent)</code><br><code>AddFlexSpacer(Transform parent, string name = "Spacer")</code></td>
-								<td data-label="Description">Hierarchy creation, cleanup, and flexible horizontal row spacers.</td>
+								<td data-label="Member"><code>CreateChild</code> / <code>ClearChildren</code> / <code>DestroyChildren</code> / <code>AddFlexSpacer</code></td>
+								<td data-label="Signature"><code>CreateChild(Transform parent, string name, params Type[] components)</code><br><code>ClearChildren(Transform parent)</code> / <code>DestroyChildren(Transform parent)</code><br><code>AddFlexSpacer(Transform parent, string name = "Spacer")</code></td>
+								<td data-label="Description">Hierarchy creation, child cleanup (<code>DestroyChildren</code> aliases <code>ClearChildren</code>), and flexible horizontal row spacers.</td>
 							</tr>
 							<tr>
 								<td data-label="Member"><code>StretchFull</code> / <code>AnchorTopStretch</code></td>
@@ -298,13 +298,13 @@
 						</thead>
 						<tbody>
 							<tr>
-								<td data-label="Member">Constructors &amp; <code>Create</code></td>
-								<td data-label="Signature"><code>ProceduralIconCanvas(int size = 32)</code> / <code>(int width, int height)</code><br><code>Create(string name, int size, Action&lt;ProceduralIconCanvas&gt; draw, FilterMode filterMode = FilterMode.Bilinear)</code><br><code>Create(string name, int width, int height, Action&lt;ProceduralIconCanvas&gt; draw, bool trimWhitespace = false, int padPixels = 1, FilterMode filterMode = FilterMode.Bilinear)</code></td>
-								<td data-label="Description">Allocates a canvas, or creates, draws, and converts to a <code>Sprite</code> in one call.</td>
+								<td data-label="Member">Dimensions &amp; constructors</td>
+								<td data-label="Signature"><code>int Width</code>, <code>int Height</code>, <code>int Size</code><br><code>ProceduralIconCanvas(int size = 32)</code> / <code>(int width, int height)</code><br><code>Create(string name, int size, Action&lt;ProceduralIconCanvas&gt; draw, FilterMode filterMode = FilterMode.Bilinear)</code><br><code>Create(string name, int width, int height, Action&lt;ProceduralIconCanvas&gt; draw, bool trimWhitespace = false, int padPixels = 1, FilterMode filterMode = FilterMode.Bilinear)</code></td>
+								<td data-label="Description">Allocates a canvas (exposing pixel dimensions via <code>Width</code>, <code>Height</code>, and <code>Size</code>), or creates, draws, and converts to a <code>Sprite</code> in one call.</td>
 							</tr>
 							<tr>
 								<td data-label="Member">Drawing primitives</td>
-								<td data-label="Signature"><code>Blend(x, y, alpha)</code>, <code>FillCircle(cx, cy, r)</code>, <code>ClearCircle(cx, cy, r)</code>, <code>ClearSegment(x0, y0, x1, y1, halfWidth)</code>, <code>DrawRing(cx, cy, r, thickness)</code>, <code>DrawSegment(x0, y0, x1, y1, halfWidth)</code>, <code>FillRect(xMin, yMin, xMax, yMax)</code>, <code>DrawRectOutline(xMin, yMin, xMax, yMax, thickness)</code></td>
+								<td data-label="Signature"><code>Blend(x, y, alpha)</code>, <code>FillCircle(cx, cy, r)</code>, <code>ClearCircle(cx, cy, r)</code>, <code>ClearSegment(x0, y0, x1, y1, halfWidth)</code>, <code>DrawRing(cx, cy, r, thickness)</code>, <code>DrawSegment(x0, y0, x1, y1, halfWidth)</code>, <code>FillRect(xMin, yMin, xMax, yMax)</code></td>
 								<td data-label="Description">Max-alpha coverage drawing plus <code>ClearCircle</code> / <code>ClearSegment</code> for negative-space cutouts.</td>
 							</tr>
 							<tr>
@@ -356,6 +356,11 @@
 								<td data-label="Method"><code>EraseDisc</code></td>
 								<td data-label="Signature"><code>public static void EraseDisc(Color32[] pixels, int width, int height, float centerX, float centerY, float radius)</code></td>
 								<td data-label="Description">Punches an anti-aliased transparent circular hole so the underlying UI surface shows through.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>DistanceToSegment</code></td>
+								<td data-label="Signature"><code>public static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end)</code></td>
+								<td data-label="Description">Returns the shortest Euclidean distance from <code>point</code> to the line segment between <code>start</code> and <code>end</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>DrawThickLine</code></td>

@@ -144,7 +144,7 @@ public static class ProceduralSprites {
 		for (int y = 0; y < size; y++) {
 			for (int x = 0; x < size; x++) {
 				Vector2 point = new(x + 0.5f, y + 0.5f);
-				float dist = Mathf.Min(DistanceToSegment(point, start, corner), DistanceToSegment(point, corner, end));
+				float dist = Mathf.Min(PixelDrawing.DistanceToSegment(point, start, corner), PixelDrawing.DistanceToSegment(point, corner, end));
 				float alpha = Mathf.Clamp01(1f - (dist - halfWidth) * 1.2f);
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
 			}
@@ -203,7 +203,7 @@ public static class ProceduralSprites {
 		for (int y = 0; y < size; y++) {
 			for (int x = 0; x < size; x++) {
 				Vector2 point = new(x + 0.5f, y + 0.5f);
-				float dist = Mathf.Min(DistanceToSegment(point, a1, b1), DistanceToSegment(point, a2, b2));
+				float dist = Mathf.Min(PixelDrawing.DistanceToSegment(point, a1, b1), PixelDrawing.DistanceToSegment(point, a2, b2));
 				float alpha = Mathf.Clamp01(1f - (dist - halfWidth) * 1.2f);
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
 			}
@@ -229,7 +229,7 @@ public static class ProceduralSprites {
 			for (int x = 0; x < size; x++) {
 				Vector2 point = new(x + 0.5f, y + 0.5f);
 				float ringDist = Mathf.Abs(Vector2.Distance(point, center) - ringRadius);
-				float handleDist = DistanceToSegment(point, handleStart, handleEnd);
+				float handleDist = PixelDrawing.DistanceToSegment(point, handleStart, handleEnd);
 				float dist = Mathf.Min(ringDist, handleDist);
 				float alpha = Mathf.Clamp01(halfStroke + 0.7f - dist);
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
@@ -309,16 +309,15 @@ public static class ProceduralSprites {
 	}
 
 	/// <summary>
-	/// Creates a white desktop folder icon sprite, optionally with a centred plus cutout for "New Folder".
+	/// Creates a white desktop folder icon sprite.
 	/// </summary>
-	public static Sprite CreateFolder(int size = 28, bool withPlus = false) =>
-		RasteriseMask(size, (nx, ny) => IsFolderPixel(nx, ny, withPlus));
+	public static Sprite CreateFolder(int size = 28) =>
+		RasteriseMask(size, IsFolderPixel);
 
-	private static bool IsFolderPixel(float nx, float ny, bool withPlus) {
+	private static bool IsFolderPixel(float nx, float ny) {
 		if (!IsInsideFolderSilhouette(nx, ny)) return false;
 		// Subtle horizontal crease separating back flap from front pocket
-		if (ny >= 0.62f && ny <= 0.665f && nx >= 0.15f && nx <= 0.85f) return false;
-		return !withPlus || !IsInsideFolderPlus(nx, ny);
+		return !(ny >= 0.62f && ny <= 0.665f && nx >= 0.15f && nx <= 0.85f);
 	}
 
 	private static bool IsInsideFolderSilhouette(float nx, float ny) {
@@ -326,12 +325,6 @@ public static class ProceduralSprites {
 		float tabRight = 0.45f - (ny - 0.69f) * 0.60f;
 		bool inTab = ny > 0.69f && ny <= 0.83f && nx >= 0.11f && nx <= tabRight;
 		return inPocket || inTab;
-	}
-
-	private static bool IsInsideFolderPlus(float nx, float ny) {
-		bool vBar = Mathf.Abs(nx - 0.50f) <= 0.045f && ny >= 0.27f && ny <= 0.53f;
-		bool hBar = Mathf.Abs(ny - 0.40f) <= 0.045f && nx >= 0.37f && nx <= 0.63f;
-		return vBar || hBar;
 	}
 
 	/// <summary>
@@ -383,8 +376,8 @@ public static class ProceduralSprites {
 			for (int x = 0; x < size; x++) {
 				Vector2 p = new(x + 0.5f, y + 0.5f);
 				float d = Mathf.Min(
-					DistanceToSegment(p, basePt, tip),
-					Mathf.Min(DistanceToSegment(p, tip, wingL), DistanceToSegment(p, tip, wingR))
+					PixelDrawing.DistanceToSegment(p, basePt, tip),
+					Mathf.Min(PixelDrawing.DistanceToSegment(p, tip, wingL), PixelDrawing.DistanceToSegment(p, tip, wingR))
 				);
 				float alpha = Mathf.Clamp01(stroke - d + 0.6f);
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
@@ -410,7 +403,7 @@ public static class ProceduralSprites {
 			for (int x = 0; x < size; x++) {
 				Vector2 p = new(x + 0.5f, y + 0.5f);
 				float dRing = Mathf.Abs(Vector2.Distance(p, centre) - ringR);
-				float dHands = Mathf.Min(DistanceToSegment(p, centre, minHand), DistanceToSegment(p, centre, hrHand));
+				float dHands = Mathf.Min(PixelDrawing.DistanceToSegment(p, centre, minHand), PixelDrawing.DistanceToSegment(p, centre, hrHand));
 				float d = Mathf.Min(dRing, dHands);
 				float alpha = Mathf.Clamp01(stroke - d + 0.6f);
 				pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
@@ -541,15 +534,6 @@ public static class ProceduralSprites {
 			x >= width - borderWidth ||
 			y >= height - borderWidth
 		);
-
-	/// <summary>
-	/// Returns the shortest distance from <paramref name="point"/> to the line segment from <paramref name="start"/> to <paramref name="end"/>.
-	/// </summary>
-	private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end) {
-		Vector2 segment = end - start;
-		float t = Mathf.Clamp01(Vector2.Dot(point - start, segment) / Mathf.Max(0.0001f, segment.sqrMagnitude));
-		return Vector2.Distance(point, start + segment * t);
-	}
 
 	/// <summary>
 	/// Creates a smooth radial white glow sprite fading to transparent at the edges,
