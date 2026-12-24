@@ -65,7 +65,10 @@ public sealed partial class DeviceScreenHost {
 	private bool _lodRegistered;
 	private bool _desiredActive = true;
 
-	/// <summary>Root GameObject carrying the WorldSpace <see cref="Canvas"/>.</summary>
+	/// <summary>Plain non-UI pivot transform holding the resolved world-space mount pose so external <see cref="RectTransform"/> resets cannot displace the screen.</summary>
+	public GameObject Pivot { get; private set; }
+
+	/// <summary>Root GameObject carrying the WorldSpace <see cref="Canvas"/> under <see cref="Pivot"/>.</summary>
 	public GameObject Root { get; private set; }
 
 	/// <summary>Owning device or structure transform used to anchor <see cref="MyGraphicsRaycaster"/>.</summary>
@@ -92,8 +95,8 @@ public sealed partial class DeviceScreenHost {
 	/// <summary>Virtual reference height in UI units.</summary>
 	public float ReferenceHeight { get; private set; }
 
-	/// <summary><c>true</c> while the host's root canvas GameObject is alive.</summary>
-	public bool IsValid => _isAlive && Root != null;
+	/// <summary><c>true</c> while the host's pivot and root canvas GameObjects are alive.</summary>
+	public bool IsValid => _isAlive && Pivot != null && Root != null;
 
 	/// <summary><c>true</c> while this screen is registered with and actively managed by Interactive Screen LOD.</summary>
 	public bool IsManagedByScreenLod => _lodRegistered && ScreenLodBridge.IsActive;
@@ -130,6 +133,7 @@ public sealed partial class DeviceScreenHost {
 	}
 
 	internal static DeviceScreenHost ConstructInternal(
+		GameObject pivot,
 		GameObject root,
 		Transform hostTransform,
 		Canvas canvas,
@@ -141,6 +145,7 @@ public sealed partial class DeviceScreenHost {
 		float referenceHeight,
 		Image backdropImage
 	) => new() {
+		Pivot = pivot,
 		Root = root,
 		HostTransform = hostTransform,
 		Canvas = canvas,
@@ -155,12 +160,18 @@ public sealed partial class DeviceScreenHost {
 
 	/// <summary>
 	/// Positions and scales the WorldSpace canvas to sit flush inside <paramref name="pose"/>.
+	/// Applies the mount pose to the plain <see cref="Pivot"/> transform while keeping
+	/// <see cref="CanvasRect"/> centred at local origin so external <see cref="RectTransform"/>
+	/// anchor/position resets cannot displace the screen.
 	/// </summary>
 	public void ApplyPose(ScreenSurfacePose pose, float minAspect = 0.75f, float maxAspect = 2.2f) {
 		if (!IsValid || !pose.IsValid) return;
 
-		CanvasRect.localPosition = pose.LocalPosition;
-		CanvasRect.localRotation = pose.LocalRotation;
+		Pivot.transform.localPosition = pose.LocalPosition;
+		Pivot.transform.localRotation = pose.LocalRotation;
+		Pivot.transform.localScale = Vector3.one;
+
+		DeviceScreenCanvasFactory.ResetCanvasLocalPose(CanvasRect);
 
 		float aspect = Mathf.Clamp(pose.WidthMeters / Mathf.Max(0.02f, pose.HeightMeters), minAspect, maxAspect);
 		float virtualWidth = ReferenceHeight * aspect;
@@ -321,20 +332,28 @@ public sealed partial class DeviceScreenHost {
 	}
 
 	/// <summary>
-	/// Destroys the mounted WorldSpace canvas and clears references.
+	/// Destroys the mounted pivot, WorldSpace canvas, and clears references.
 	/// </summary>
 	public void Destroy() {
+		GameObject pivot = Pivot;
+		GameObject root = Root;
 		ReleaseRegistrations();
-		if (Root != null) {
-			Object.Destroy(Root);
-		}
 		ClearReferences();
+		if (pivot != null) {
+			Object.Destroy(pivot);
+		} else if (root != null) {
+			Object.Destroy(root);
+		}
 	}
 
 	internal void OnRootDestroyed() {
 		if (!_isAlive) return;
+		GameObject pivot = Pivot;
 		ReleaseRegistrations();
 		ClearReferences();
+		if (pivot != null) {
+			Object.Destroy(pivot);
+		}
 	}
 
 	private void ReleaseRegistrations() {
@@ -353,6 +372,7 @@ public sealed partial class DeviceScreenHost {
 	private void ClearReferences() {
 		_backdropImage = null;
 		HostTransform = null;
+		Pivot = null;
 		Root = null;
 		Canvas = null;
 		CanvasRect = null;
@@ -398,20 +418,21 @@ internal static class DeviceScreenCanvasFactory {
 			throw new ArgumentNullException(nameof(parent));
 		}
 
-		GameObject canvasRoot = CreateCanvasRoot(parent, name, interactive);
+		GameObject pivot = CreatePivot(parent, name);
+		GameObject canvasRoot = CreateCanvasRoot(pivot, name, interactive, out RectTransform canvasRect);
 		Canvas canvas = ConfigureWorldSpaceCanvas(canvasRoot, dynamicPixelsPerUnit);
 
 		float unitScale = 1f / Mathf.Max(1f, referenceHeight);
 		ConfigureInteractiveComponents(canvasRoot, interactive, referenceHeight, unitScale, out MyGraphicsRaycaster raycaster, out BoxCollider screenCollider);
 
-		RectTransform canvasRect = canvasRoot.GetComponent<RectTransform>();
-		canvasRect.pivot = new Vector2(0.5f, 0.5f);
+		ResetCanvasLocalPose(canvasRect);
 		canvasRect.sizeDelta = new Vector2(referenceHeight, referenceHeight);
 		canvasRect.localScale = new Vector3(unitScale, unitScale, unitScale);
 
 		var (screenRoot, content) = ScreenBuilder.Create(
 			"DeviceTerminal", style, referenceSize: referenceHeight, parent: canvasRoot.transform, scaleMode: scaleMode);
 		ScreenViewportScaler viewportScaler = ConfigureViewportScaler(screenRoot, pixelsPerMeter);
+		canvasRoot.SetActive(true);
 
 		Thing ownerThing = parent.GetComponentInParent<Thing>();
 		Transform hostTransform = ownerThing != null ? ownerThing.ThingTransform : parent;
@@ -419,10 +440,18 @@ internal static class DeviceScreenCanvasFactory {
 		Image backdropImage = backdropTf != null ? backdropTf.GetComponent<Image>() : null;
 
 		DeviceScreenHost host = DeviceScreenHost.ConstructInternal(
-			canvasRoot, hostTransform, canvas, canvasRect, raycaster,
+			pivot, canvasRoot, hostTransform, canvas, canvasRect, raycaster,
 			screenCollider, content, viewportScaler, referenceHeight, backdropImage);
 		canvasRoot.AddComponent<DeviceScreenHostLifetime>().Owner = host;
 		return host;
+	}
+
+	internal static void ResetCanvasLocalPose(RectTransform canvasRect) {
+		canvasRect.anchorMin = new Vector2(0.5f, 0.5f);
+		canvasRect.anchorMax = new Vector2(0.5f, 0.5f);
+		canvasRect.pivot = new Vector2(0.5f, 0.5f);
+		canvasRect.localPosition = Vector3.zero;
+		canvasRect.localRotation = Quaternion.identity;
 	}
 
 	internal static void ConfigureColliderDepth(BoxCollider collider, float virtualWidth, float virtualHeight, float scale) {
@@ -435,13 +464,36 @@ internal static class DeviceScreenCanvasFactory {
 
 	internal static void RebuildLayout(RectTransform rect) => LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
 
-	private static GameObject CreateCanvasRoot(Transform parent, string name, bool interactive) {
+	private static GameObject CreatePivot(Transform parent, string name) {
 		string resolvedName = name ?? "StationeersUiKit_DeviceScreen";
-		GameObject canvasRoot = interactive
-			? new(resolvedName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(MyGraphicsRaycaster), typeof(BoxCollider), typeof(InWorldUIScreen))
-			: new(resolvedName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-		canvasRoot.layer = parent.gameObject.layer;
-		canvasRoot.transform.SetParent(parent, worldPositionStays: false);
+		GameObject pivot = new($"{resolvedName}_Pivot");
+		pivot.layer = parent.gameObject.layer;
+		pivot.transform.SetParent(parent, worldPositionStays: false);
+		pivot.transform.localPosition = Vector3.zero;
+		pivot.transform.localRotation = Quaternion.identity;
+		pivot.transform.localScale = Vector3.one;
+		return pivot;
+	}
+
+	private static GameObject CreateCanvasRoot(
+		GameObject pivot,
+		string name,
+		bool interactive,
+		out RectTransform canvasRect
+	) {
+		string resolvedName = name ?? "StationeersUiKit_DeviceScreen";
+		GameObject canvasRoot = new(resolvedName);
+		canvasRoot.SetActive(false);
+		canvasRoot.layer = pivot.layer;
+		canvasRect = canvasRoot.AddComponent<RectTransform>();
+		canvasRect.SetParent(pivot.transform, worldPositionStays: false);
+		canvasRoot.AddComponent<Canvas>();
+		canvasRoot.AddComponent<CanvasScaler>();
+		if (interactive) {
+			canvasRoot.AddComponent<MyGraphicsRaycaster>();
+			canvasRoot.AddComponent<BoxCollider>();
+			canvasRoot.AddComponent<InWorldUIScreen>();
+		}
 		return canvasRoot;
 	}
 
