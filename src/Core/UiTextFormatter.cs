@@ -3,6 +3,7 @@
 
 using System;
 using System.Text;
+using TMPro;
 using UnityEngine;
 
 namespace Stationeers.UiKit;
@@ -54,6 +55,60 @@ public static partial class UiTextFormatter {
 
 		return sb.ToString();
 	}
+
+	/// <summary>
+	/// Switches a centred alignment to <see cref="TextAlignmentOptions.MidlineLeft"/> when
+	/// <paramref name="raw"/> contains structured Markdown (headings with body, bullets, or 3+ lines).
+	/// Explicit non-centred alignments are preserved unchanged.
+	/// </summary>
+	public static TextAlignmentOptions ResolveDisplayAlignment(string raw, TextAlignmentOptions baseAlignment) =>
+		IsCenteredAlignment(baseAlignment) && ShouldLeftAlignMarkdown(raw)
+			? TextAlignmentOptions.MidlineLeft
+			: baseAlignment;
+
+	/// <summary>
+	/// Formats Markdown-lite text into TextMeshPro rich text for display, adding subtle vertical
+	/// spacing around heading lines and left-aligning bullets when centred.
+	/// </summary>
+	public static string FormatMarkdownForDisplay(string raw, TextAlignmentOptions baseAlignment) {
+		string normalized = NormalizeNewlines(raw);
+		if (string.IsNullOrEmpty(normalized)) {
+			return string.Empty;
+		}
+
+		string[] rawLines = normalized.Split('\n');
+		string[] formattedLines = FormatMarkdown(normalized).Split('\n');
+		bool alignBulletsLeft = IsCenteredAlignment(baseAlignment);
+
+		StringBuilder sb = new(normalized.Length + 64);
+		for (int i = 0; i < formattedLines.Length; i++) {
+			if (i > 0) sb.Append('\n');
+			if (NeedsHeadingTopGap(rawLines, i)) {
+				sb.Append("<size=45%>\u00A0</size>\n");
+			}
+			AppendDisplayLine(sb, formattedLines[i], alignBulletsLeft);
+			if (NeedsHeadingBottomGap(rawLines, i)) {
+				sb.Append("\n<size=30%>\u00A0</size>");
+			}
+		}
+		return sb.ToString();
+	}
+
+	private static void AppendDisplayLine(StringBuilder sb, string line, bool alignBulletsLeft) {
+		if (alignBulletsLeft && line.StartsWith("  \u2022 ", StringComparison.Ordinal)) {
+			sb.Append("<align=left>").Append(line).Append("</align>");
+		} else {
+			sb.Append(line);
+		}
+	}
+
+	private static bool IsCenteredAlignment(TextAlignmentOptions alignment) =>
+		alignment is TextAlignmentOptions.Center
+			or TextAlignmentOptions.Top
+			or TextAlignmentOptions.Bottom
+			or TextAlignmentOptions.Baseline
+			or TextAlignmentOptions.Midline
+			or TextAlignmentOptions.Capline;
 
 	/// <summary>
 	/// Formats markdown-lite text in-place for a live <see cref="TMPro.TMP_InputField"/>,

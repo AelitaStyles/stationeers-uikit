@@ -92,6 +92,7 @@ public static class MonochromeLcdBuilder {
 	) {
 		Color ink = muted ? ScreenTheme.LcdInkMuted : ScreenTheme.LcdInk;
 		TextMeshProUGUI lbl = UiPrimitives.CreateLabel(parent, text, size, ink, style);
+		UiAssets.ApplyCleanFont(lbl);
 		lbl.alignment = alignment;
 		lbl.enableWordWrapping = false;
 		lbl.overflowMode = TextOverflowModes.Ellipsis;

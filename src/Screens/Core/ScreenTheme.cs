@@ -60,16 +60,16 @@ public static class ScreenTheme {
 	public static readonly Color LcdBlack         = UiTheme.Rgb(16, 16, 17);
 
 	/// <summary>Dark ink colour for backlit monochrome green LCD displays (Labeller, Analysers).</summary>
-	public static readonly Color LcdInk           = UiTheme.Rgb(16, 28, 13);
+	public static readonly Color LcdInk           = UiTheme.Rgb(6, 14, 5);
 
-	/// <summary>Muted secondary ink colour for backlit monochrome green LCD captions and dividers.</summary>
-	public static readonly Color LcdInkMuted      = new(0.06f, 0.11f, 0.05f, 0.70f);
+	/// <summary>Opaque secondary ink colour for backlit monochrome green LCD captions and dividers (avoids HDR backlight bleed).</summary>
+	public static readonly Color LcdInkMuted      = UiTheme.Rgb(24, 62, 16);
 
 	/// <summary>Faint ghost-segment / bar-track ink colour for backlit monochrome green LCDs.</summary>
-	public static readonly Color LcdInkTrack      = new(0.06f, 0.11f, 0.05f, 0.18f);
+	public static readonly Color LcdInkTrack      = new(0.05f, 0.14f, 0.04f, 0.32f);
 
-	/// <summary>Lit green LCD panel colour for inverted monochrome button/selection glyphs.</summary>
-	public static readonly Color LcdBacklightGreen = UiTheme.Rgb(20, 155, 6);
+	/// <summary>Bright lit green LCD colour for inverted monochrome selection glyphs.</summary>
+	public static readonly Color LcdBacklightGreen = UiTheme.Rgb(155, 255, 115);
 
 	/// <summary>Comms-style framed panel fill colour.</summary>
 	public static readonly Color PanelFill        = UiTheme.Rgb(62, 64, 68);

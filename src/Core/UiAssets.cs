@@ -36,6 +36,8 @@ public static class UiAssets {
 	private static Sprite _checkmark;
 	private static Sprite _chevronDown;
 	private static Sprite _searchIcon;
+	private static TMP_FontAsset _cleanFontSource;
+	private static Material _cleanFontMaterial;
 
 	/// <summary>Active Stationeers UI font from <see cref="Localization.CurrentFont"/>.</summary>
 	public static TMP_FontAsset Font => Localization.CurrentFont;
@@ -124,6 +126,63 @@ public static class UiAssets {
 	}
 
 	/// <summary>
+	/// Applies the active font with a cached shadow-free SDF material (underlay, outline,
+	/// bevel, and glow disabled) for monochrome LCDs and clean flat text displays.
+	/// </summary>
+	public static void ApplyCleanFont(TMP_Text text) {
+		if (text == null) return;
+		TMP_FontAsset font = Font;
+		if (font == null) return;
+		text.font = font;
+		Material clean = GetCleanFontMaterial(font);
+		if (clean != null) {
+			text.fontSharedMaterial = clean;
+		}
+	}
+
+	/// <summary>
+	/// Creates a new shadow-free SDF material cloned from <paramref name="font"/> with underlay,
+	/// outline, bevel, and glow keywords disabled. Caller owns and must destroy the returned material.
+	/// </summary>
+	public static Material CreateCleanFontMaterial(TMP_FontAsset font) {
+		if (UiPrimitives.IsHeadless || font == null || font.material == null) {
+			return null;
+		}
+		Material mat = new(font.material) { hideFlags = HideFlags.HideAndDontSave };
+		mat.DisableKeyword("UNDERLAY_ON");
+		mat.DisableKeyword("UNDERLAY_INNER");
+		mat.DisableKeyword("OUTLINE_ON");
+		mat.DisableKeyword("GLOW_ON");
+		mat.DisableKeyword("BEVEL_ON");
+		return mat;
+	}
+
+	private static Material GetCleanFontMaterial(TMP_FontAsset font) {
+		if (UiPrimitives.IsHeadless || font == null || font.material == null) {
+			return null;
+		}
+		if (_cleanFontMaterial != null && _cleanFontSource == font) {
+			return _cleanFontMaterial;
+		}
+		DestroyCleanFontMaterial();
+		Material mat = CreateCleanFontMaterial(font);
+		if (mat == null) {
+			return null;
+		}
+		_cleanFontSource = font;
+		_cleanFontMaterial = mat;
+		return mat;
+	}
+
+	private static void DestroyCleanFontMaterial() {
+		if (_cleanFontMaterial != null) {
+			Object.Destroy(_cleanFontMaterial);
+			_cleanFontMaterial = null;
+		}
+		_cleanFontSource = null;
+	}
+
+	/// <summary>
 	/// Generates all procedural sprites if they have not been created yet.
 	/// Called automatically on first access to any sprite property.
 	/// </summary>
@@ -201,6 +260,7 @@ public static class UiAssets {
 		UiPrimitives.DestroySprite(ref _checkmark);
 		UiPrimitives.DestroySprite(ref _chevronDown);
 		UiPrimitives.DestroySprite(ref _searchIcon);
+		DestroyCleanFontMaterial();
 		_loaded = false;
 	}
 }
