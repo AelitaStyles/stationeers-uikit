@@ -48,6 +48,18 @@ public static class UiTheme {
 	/// <summary>Secondary text colour for placeholders and section headings.</summary>
 	public static readonly Color TextMuted         = Rgb(166, 172, 184);
 
+	/// <summary>High-contrast dark text used on bright surfaces.</summary>
+	public static readonly Color TextDark          = Rgb(16, 18, 22);
+
+	/// <summary>
+	/// Returns high-contrast ink (<see cref="TextDark"/> on bright backgrounds, <see cref="Color.white"/> on dark)
+	/// for text or monochrome icons placed over user-chosen colours.
+	/// </summary>
+	public static Color GetContrastTextColor(Color background) {
+		float luminance = 0.2126f * background.r + 0.7152f * background.g + 0.0722f * background.b;
+		return luminance > 0.52f ? TextDark : Color.white;
+	}
+
 	/// <summary>Semantic status text colour for positive / nominal states.</summary>
 	public static readonly Color TextSuccess       = Rgb(115, 224, 140);
 

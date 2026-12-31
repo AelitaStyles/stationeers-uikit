@@ -16,7 +16,7 @@ public static class UiPrimitives {
 	/// <summary>
 	/// <c>true</c> when running on a headless/dedicated server where visuals, cameras, and input modals must not run.
 	/// </summary>
-	internal static bool IsHeadless => UiPrimitiveWidgetHelpers.IsHeadless;
+	public static bool IsHeadless => UiPrimitiveWidgetHelpers.IsHeadless;
 
 	/// <summary>
 	/// Disabled uGUI <see cref="Navigation"/> preset so buttons, toggles, and scrollbars do not
@@ -217,6 +217,23 @@ public static class UiPrimitives {
 	) => SetFlexibleWidth(GetOrAddLayoutElement(target.gameObject), flexibleWidth, minWidth, preferredWidth);
 
 	/// <summary>
+	/// Measures the rendered preferred width of <paramref name="label"/> (or <paramref name="text"/> when supplied)
+	/// plus <paramref name="padding"/>, falling back to a character-count estimate if no font is bound.
+	/// </summary>
+	public static float MeasurePreferredTextWidth(
+		TMP_Text label,
+		string text = null,
+		float padding = 4f,
+		float fallbackCharFactor = 0.85f
+	) => UiPrimitiveScrollHelpers.MeasurePreferredTextWidth(label, text, padding, fallbackCharFactor);
+
+	/// <summary>
+	/// Returns <c>true</c> when the mouse pointer currently lies inside <paramref name="rect"/> on its parent canvas.
+	/// </summary>
+	public static bool IsPointerOver(RectTransform rect) =>
+		UiPrimitiveScrollHelpers.IsPointerOver(rect);
+
+	/// <summary>
 	/// Assigns <paramref name="text"/> to <paramref name="label"/> only when it differs from the
 	/// current value, avoiding unnecessary TMP mesh rebuilds on polled UI.
 	/// </summary>
@@ -362,6 +379,26 @@ public static class UiPrimitives {
 		parent, width, inset, trackSprite, trackColor, handleSprite, handleColors);
 
 	/// <summary>
+	/// Creates a fixed-size, non-raycasted square icon participating in a layout group.
+	/// </summary>
+	public static Image CreateInlineIcon(
+		Transform parent,
+		string name,
+		Sprite sprite,
+		float size,
+		Color color
+	) {
+		GameObject go = CreateChild(parent, name, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+		SetFixedSize(go.GetComponent<LayoutElement>(), size, size);
+		Image img = go.GetComponent<Image>();
+		img.sprite = sprite;
+		img.color = color;
+		img.preserveAspect = true;
+		img.raycastTarget = false;
+		return img;
+	}
+
+	/// <summary>
 	/// Creates a vertically centred, non-raycasted square icon anchored along the left (<c>0</c>)
 	/// or right (<c>1</c>) edge of <paramref name="parent"/>.
 	/// </summary>
@@ -395,7 +432,7 @@ public static class UiPrimitives {
 	/// <summary>
 	/// Creates a clickable colour swatch cell with a 2 px border frame and inset solid fill.
 	/// </summary>
-	internal static Image CreateColorSwatchCell(
+	public static Image CreateColorSwatchCell(
 		Transform parent,
 		string name,
 		Color swatchColor,
@@ -423,15 +460,4 @@ public static class UiPrimitives {
 	/// </summary>
 	public static void ApplyCoverUv(RawImage image, float viewAspect) =>
 		UiPrimitiveMediaHelpers.ApplyCoverUv(image, viewAspect);
-
-	/// <summary>
-	/// Deactivates, detaches, and destroys all child <see cref="GameObject"/>s under <paramref name="parent"/>.
-	/// </summary>
-	public static void DestroyChildren(Transform parent) => ClearChildren(parent);
-
-	/// <summary>
-	/// Destroys a procedurally generated <see cref="Sprite"/> and its backing <see cref="Texture2D"/>, clearing the reference.
-	/// </summary>
-	internal static void DestroySprite(ref Sprite sprite) =>
-		UiPrimitiveMediaHelpers.DestroySprite(ref sprite);
 }

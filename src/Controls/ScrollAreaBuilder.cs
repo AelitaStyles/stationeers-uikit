@@ -42,11 +42,11 @@ public static class ScrollAreaBuilder {
 		RectTransform viewport = UiPrimitives.CreateScrollViewport(
 			frame.transform, new Vector2(12f, 12f), new Vector2(-12f, -12f));
 
-		GameObject contentObject = UiPrimitives.CreateChild(
-			viewport, "Content", typeof(RectTransform), typeof(ContentSizeFitter));
-		RectTransform content = UiPrimitives.AnchorTopStretch(contentObject.GetComponent<RectTransform>());
-
+		RectTransform content;
 		if (useGrid) {
+			GameObject contentObject = UiPrimitives.CreateChild(
+				viewport, "Content", typeof(RectTransform), typeof(ContentSizeFitter));
+			content = UiPrimitives.AnchorTopStretch(contentObject.GetComponent<RectTransform>());
 			GridLayoutGroup grid = contentObject.AddComponent<GridLayoutGroup>();
 			grid.cellSize = cellSize == default ? new Vector2(73f, 54f) : cellSize;
 			grid.spacing = new Vector2(8f, 8f);
@@ -54,17 +54,16 @@ public static class ScrollAreaBuilder {
 			grid.childAlignment = TextAnchor.UpperCenter;
 			grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
 			grid.constraintCount = Mathf.Max(1, columns);
+			ContentSizeFitter fitter = contentObject.GetComponent<ContentSizeFitter>();
+			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+			fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
 		} else {
-			UiPrimitives.ConfigureVerticalLayout(
-				contentObject.AddComponent<VerticalLayoutGroup>(),
+			content = UiCanvasHelper.CreateVerticalScrollContent(
+				viewport,
 				spacing: 8f,
 				padding: new RectOffset(2, 2, 2, 2)
 			);
 		}
-
-		ContentSizeFitter fitter = contentObject.GetComponent<ContentSizeFitter>();
-		fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-		fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
 
 		Image topCue = CreateScrollCue(frame.transform, "TopScrollCue", UiAssets.TopScrollCue, isTop: true);
 		Image bottomCue = CreateScrollCue(frame.transform, "BottomScrollCue", UiAssets.BottomScrollCue, isTop: false);

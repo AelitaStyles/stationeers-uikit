@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Controls | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for Controls in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./components.html">Components</a></li>
+					<li><a href="./controls.html" aria-current="page">Controls</a></li>
+					<li><a href="./modals.html">Modals</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#button-builder">ButtonBuilder</a></li>
+				<li><a href="#corner-banner-builder">CornerBannerBuilder</a></li>
+				<li><a href="#dropdown-builder">DropdownBuilder</a></li>
+				<li><a href="#input-field-builder">InputFieldBuilder</a></li>
+				<li><a href="#screen-hud-prompt">ScreenHudPrompt</a></li>
+				<li><a href="#scroll-area-builder">ScrollAreaBuilder</a></li>
+				<li><a href="#slider-builder">SliderBuilder</a></li>
+				<li><a href="#tile-builder">TileBuilder</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Controls</h1>
+				<p class="lead">Public API types in Controls (8 types).</p>
+			</section>
+			<section>
+				<h2 id="button-builder"><code>ButtonBuilder</code></h2>
+				<p class="decl">public static class ButtonBuilder &middot; Stationeers.UiKit &middot; src/Controls/ButtonBuilder.cs</p>
+				<p>Builds bevelled buttons, settings-style pill tab bars, and checkboxes.</p>
+				<div tabindex="0" role="region" aria-labelledby="button-builder-members" class="table-wrapper">
+					<table>
+						<caption id="button-builder-members">ButtonBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static Button Create( Transform parent, string text, Action onClick, float height = 34f, float width = -1f, bool accentBorder = false, ButtonStyle style = ButtonStyle.Default )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a raised bevelled button. Pass <code>width</code> &lt;= 0 to stretch across its parent row.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static GameObject CreateTabBar(Transform parent, string name = &quot;TabBar&quot;)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a horizontal tab bar container that distributes child tabs evenly across its width.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static Button CreateTab(Transform tabBar, string label, Action onClick)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates an inactive pill tab button inside a <code>tabBar</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void SetTabActive(Button tabButton, bool active)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Updates a tab button&#39;s colours to reflect whether it is currently selected.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static Toggle CreateCheckbox(Transform parent, string label, Action&lt;bool&gt; onChanged)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a labelled checkbox toggle.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static Image CreateColorSwatch( Transform parent, Color swatchColor, Action onClick, float height = 26f, float minWidth = 24f )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a colour swatch button with an inset fill and returns its highlightable outer border <code>Image</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void SetLabel(Button button, string text)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Updates the text on a UI button&#39;s child label if present.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="corner-banner-builder"><code>CornerBannerBuilder</code></h2>
+				<p class="decl">public static class CornerBannerBuilder &middot; Stationeers.UiKit &middot; src/Controls/CornerBannerBuilder.cs</p>
+				<p>Builds a non-raycasted, restrained bottom-right HUD status banner styled with <code>UiTheme</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="corner-banner-builder-members" class="table-wrapper">
+					<table>
+						<caption id="corner-banner-builder-members">CornerBannerBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static (CanvasGroup Group, TMP_Text Label) Create( Transform parent, string name, float width = 360f, float height = 34f, int sortingOrder = 20 )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a ScreenSpaceOverlay corner banner beneath <code>parent</code>, initially hidden (<code>alpha = 0</code>), returning its <code>CanvasGroup</code> and right-aligned <code>TMP_Text</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="dropdown-builder"><code>DropdownBuilder</code></h2>
+				<p class="decl">public static class DropdownBuilder &middot; Stationeers.UiKit &middot; src/Controls/DropdownBuilder.cs</p>
+				<p>Builds <code>TMP_Dropdown</code> controls with optional per-option icons, soft-shadowed popups, and pointer-driven item hover highlights.</p>
+				<div tabindex="0" role="region" aria-labelledby="dropdown-builder-members" class="table-wrapper">
+					<table>
+						<caption id="dropdown-builder-members">DropdownBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static TMP_Dropdown Create( Transform parent, IReadOnlyList&lt;(string label, Sprite icon)&gt; options, Action&lt;int&gt; onChanged, float height = 34f )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a dropdown control populated with the given <code>options</code>. Icons are optional per entry; if none are provided, caption and row icon slots are omitted.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void SyncCaptionIcon(TMP_Dropdown dropdown)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Shows or hides the dropdown&#39;s caption icon based on whether the selected option has a sprite. Call this after updating <code>TMP_Dropdown.value</code> via <code>SetValueWithoutNotify</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="input-field-builder"><code>InputFieldBuilder</code></h2>
+				<p class="decl">public static class InputFieldBuilder &middot; Stationeers.UiKit &middot; src/Controls/InputFieldBuilder.cs</p>
+				<p>Builds <code>TMP_InputField</code> controls by cloning Stationeers&#39; live <code>InputWindow</code> prefabs so caret rendering and clipboard paste work reliably.</p>
+				<div tabindex="0" role="region" aria-labelledby="input-field-builder-members" class="table-wrapper">
+					<table>
+						<caption id="input-field-builder-members">InputFieldBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static TMP_InputField Create( Transform parent, string placeholder, int characterLimit, float height = 40f, bool multiLine = false )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a single-line or multi-line text input cloned from <code>InputWindow.Instance</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void SetPlaceholder(TMP_InputField input, string placeholder)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Updates the dim placeholder text on an existing <code>TMP_InputField</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static Image AttachSearchIcon(TMP_InputField input)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Attaches a monochrome magnifying-glass icon to the left side of a <code>TMP_InputField</code> and pads its text viewport so placeholder and typed text clear the icon cleanly.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="screen-hud-prompt"><code>ScreenHudPrompt</code></h2>
+				<p class="decl">public sealed class ScreenHudPrompt &middot; Stationeers.UiKit &middot; src/Controls/ScreenHudPrompt.cs</p>
+				<p>Reusable bottom-centre <code>RenderMode.ScreenSpaceOverlay</code> HUD text prompt (e.g. hold-to-act cues) with lazy canvas creation and automatic resource disposal.</p>
+				<div tabindex="0" role="region" aria-labelledby="screen-hud-prompt-members" class="table-wrapper">
+					<table>
+						<caption id="screen-hud-prompt-members">ScreenHudPrompt Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public ScreenHudPrompt(string canvasName, float fontSize = 18f, int sortingOrder = 50)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a lazy HUD prompt handle with the given overlay canvas name and style.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Show(string text)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Displays <code>text</code> at the bottom centre of the screen.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Hide()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Hides the prompt if currently visible.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Destroy()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Destroys the prompt canvas on teardown.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="scroll-area-builder"><code>ScrollAreaBuilder</code></h2>
+				<p class="decl">public static class ScrollAreaBuilder &middot; Stationeers.UiKit &middot; src/Controls/ScrollAreaBuilder.cs</p>
+				<p>Builds recessed vertical <code>ScrollRect</code> containers with sunken scrollbars and animated top/bottom overflow fade cues.</p>
+				<div tabindex="0" role="region" aria-labelledby="scroll-area-builder-members" class="table-wrapper">
+					<table>
+						<caption id="scroll-area-builder-members">ScrollAreaBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static (ScrollRect scroll, RectTransform content, RectTransform viewport) Create( Transform parent, float height, bool useGrid = false, Vector2 cellSize = default, int columns = 6, bool flexibleHeight = false )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a recessed vertical scroll area using either a <code>VerticalLayoutGroup</code> or a fixed-column <code>GridLayoutGroup</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="slider-builder"><code>SliderBuilder</code></h2>
+				<p class="decl">public static class SliderBuilder &middot; Stationeers.UiKit &middot; src/Controls/SliderBuilder.cs</p>
+				<p>Builds Stationeers Settings-style horizontal sliders with a recessed track, orange active fill, vertical pill handle, and rounded value readout.</p>
+				<div tabindex="0" role="region" aria-labelledby="slider-builder-members" class="table-wrapper">
+					<table>
+						<caption id="slider-builder-members">SliderBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static (Slider slider, TextMeshProUGUI valueLabel) Create( Transform parent, float minValue, float maxValue, float initialValue, Action&lt;float&gt; onChanged, Func&lt;float, string&gt; formatValue = null, bool wholeNumbers = false, float height = 28f, float valuePillWidth = 58f )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a horizontal slider paired with a live numeric readout pill.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="tile-builder"><code>TileBuilder</code></h2>
+				<p class="decl">public static class TileBuilder &middot; Stationeers.UiKit &middot; src/Controls/TileBuilder.cs</p>
+				<p>Builds selectable icon tiles and rounded cover-fill picture preview tiles.</p>
+				<div tabindex="0" role="region" aria-labelledby="tile-builder-members" class="table-wrapper">
+					<table>
+						<caption id="tile-builder-members">TileBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static Button CreateIcon(Transform parent, Texture2D icon, string fallbackLabel, Action onClick)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a raised tile showing <code>icon</code> fitted inside the tile, or an uppercase text label if <code>icon</code> is <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static (Button tile, RawImage preview) CreatePicture( Transform parent, Texture2D preview, float tileAspect, Action onClick )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a rounded edge-to-edge picture tile cropped to cover <code>tileAspect</code> without distortion.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void ApplyCoverUvRect(RawImage target, Texture texture, float containerAspect)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Sets <code>RawImage.uvRect</code> so <code>texture</code> centre-crops to fill a container with the given width-to-height aspect ratio.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void SetSelected(Button tile, bool selected)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Toggles a tile&#39;s orange selection border and updates its colour block on icon tiles.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

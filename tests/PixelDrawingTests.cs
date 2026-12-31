@@ -238,4 +238,19 @@ public class PixelDrawingTests {
 		Assert.Equal(5f, PixelDrawing.DistanceToSegment(new Vector2(13f, -4f), a, b), precision: 4);
 		Assert.Equal(5f, PixelDrawing.DistanceToSegment(new Vector2(3f, 4f), a, a), precision: 4);
 	}
+
+	[Fact]
+	public void DrawRectOutline_DrawsOnlyBorderPixels() {
+		Color32[] pixels = new Color32[16];
+		PixelDrawing.DrawRectOutline(pixels, 4, 4, 0, 0, 4, 4, Color.white, thickness: 1);
+
+		Assert.Equal(255, pixels[0].a);
+		Assert.Equal(255, pixels[3].a);
+		Assert.Equal(255, pixels[12].a);
+		Assert.Equal(255, pixels[15].a);
+		Assert.Equal(0, pixels[5].a);
+		Assert.Equal(0, pixels[6].a);
+		Assert.Equal(0, pixels[9].a);
+		Assert.Equal(0, pixels[10].a);
+	}
 }

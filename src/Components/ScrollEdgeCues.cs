@@ -59,9 +59,16 @@ public sealed class ScrollEdgeCues : MonoBehaviour {
 	/// </summary>
 	private static void UpdateCue(Image cue, ref float alpha, float target, float step) {
 		if (cue == null) return;
-		alpha = Mathf.MoveTowards(alpha, target, step);
-		cue.enabled = alpha > VisibilityEpsilon;
-		if (cue.enabled) {
+		float next = Mathf.MoveTowards(alpha, target, step);
+		bool shouldEnable = next > VisibilityEpsilon;
+		if (Mathf.Approximately(next, alpha) && cue.enabled == shouldEnable) {
+			return;
+		}
+		alpha = next;
+		if (cue.enabled != shouldEnable) {
+			cue.enabled = shouldEnable;
+		}
+		if (shouldEnable) {
 			cue.color = new Color(1f, 1f, 1f, alpha);
 		}
 	}

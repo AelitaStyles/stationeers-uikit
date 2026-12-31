@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Modals | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for Modals in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./components.html">Components</a></li>
+					<li><a href="./controls.html">Controls</a></li>
+					<li><a href="./modals.html" aria-current="page">Modals</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#confirm-modal">ConfirmModal</a></li>
+				<li><a href="#confirm-modal-request">ConfirmModal.Request</a></li>
+				<li><a href="#modal-builder">ModalBuilder</a></li>
+				<li><a href="#modal-window-base">ModalWindowBase</a></li>
+				<li><a href="#singleton-modal-host">SingletonModalHost&lt;T&gt;</a></li>
+				<li><a href="#text-prompt-modal">TextPromptModal</a></li>
+				<li><a href="#text-prompt-modal-request">TextPromptModal.Request</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Modals</h1>
+				<p class="lead">Public API types in Modals (7 types).</p>
+			</section>
+			<section>
+				<h2 id="confirm-modal"><code>ConfirmModal</code></h2>
+				<p class="decl">public sealed class ConfirmModal : ModalWindowBase &middot; Stationeers.UiKit &middot; src/Modals/ConfirmModal.cs</p>
+				<p>Reusable UIKit confirmation and choice modal supporting 1-3 buttons, nested dialogue stacks, optional Escape dismissal, and caller-defined lifecycle hooks.</p>
+				<div tabindex="0" role="region" aria-labelledby="confirm-modal-members" class="table-wrapper">
+					<table>
+						<caption id="confirm-modal-members">ConfirmModal Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>protected override string InputStateKey</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override bool CanCloseOnEscape</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string TopTag</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>Request.Tag</code> of the topmost active dialogue, or <code>null</code> when closed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsDispatchingCallback</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> while a button callback is currently executing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string DispatchingTag</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>Request.Tag</code> of the dialogue whose button callback is currently executing, or <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Push(Request request)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Pushes a confirmation request onto the modal stack and displays it.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void ShowConfirm( string title, string message, string confirmLabel, Action onConfirm, string cancelLabel = &quot;Cancel&quot; )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Shorthand for pushing a standard two-button confirm/cancel dialogue.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void PopCurrent()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Pops the current dialogue, showing the next stacked request or closing the modal if empty.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void CloseAll()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes all stacked dialogues and invokes each request&#39;s <code>Request.OnClosed</code> hook.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Shutdown()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes any active dialogues and destroys the persistent modal host on plugin unload.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void OnEscapePressed()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void OnSceneUnloaded()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public override void CloseModal()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void OnDestroy()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="confirm-modal-request"><code>ConfirmModal.Request</code></h2>
+				<p class="decl">public struct Request &middot; Stationeers.UiKit &middot; src/Modals/ConfirmModal.cs</p>
+				<p>Payload describing a queued confirmation or choice dialogue.</p>
+				<div tabindex="0" role="region" aria-labelledby="confirm-modal-request-members" class="table-wrapper">
+					<table>
+						<caption id="confirm-modal-request-members">ConfirmModal.Request Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public string Title { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Modal header title (defaults to <code>&quot;CONFIRM&quot;</code> when blank).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Message { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Body message displayed above the action buttons.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Button1Text { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Label for the first button.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action Button1Action { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Callback invoked when the first button is clicked.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public ButtonStyle Button1Style { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Visual style for the first button.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Button2Text { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Label for the optional second button.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action Button2Action { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Callback invoked when the second button is clicked.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public ButtonStyle Button2Style { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Visual style for the optional second button.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Button3Text { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Label for the optional third button.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action Button3Action { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Callback invoked when the third button is clicked.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public ButtonStyle Button3Style { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Visual style for the optional third button.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool CloseOnEscape { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Whether pressing Escape dismisses this dialogue.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action OnEscape { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional callback invoked when this dialogue is dismissed via Escape.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Texture HeaderIcon { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional icon texture displayed to the left of the header title.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Color HeaderIconColor { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Tint colour for <code>HeaderIcon</code> (defaults to <code>Color.white</code> when alpha is 0).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Tag { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional caller-defined tag exposed via <code>TopTag</code> and <code>DispatchingTag</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action OnShown { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional callback invoked whenever this request becomes the active top dialogue.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action OnClosed { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional callback invoked when this request is popped, dismissed, or cleared.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="modal-builder"><code>ModalBuilder</code></h2>
+				<p class="decl">public static class ModalBuilder &middot; Stationeers.UiKit &middot; src/Modals/ModalBuilder.cs</p>
+				<p>Builds modal windows, headers, section labels, and horizontal layout rows.</p>
+				<div tabindex="0" role="region" aria-labelledby="modal-builder-members" class="table-wrapper">
+					<table>
+						<caption id="modal-builder-members">ModalBuilder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static Canvas ModalCanvas</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">The dedicated modal <code>Canvas</code>, or <code>null</code> if no modal has been created yet.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static Transform ResolveCanvasParent()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns a dedicated, always-active <code>RenderMode.ScreenSpaceOverlay</code> <code>Canvas</code> for UIKit modals so they never accidentally parent under an inactive sub-canvas, zero-alpha <code>CanvasGroup</code>, or 3D world-space console screen.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static (GameObject root, RectTransform content) Create( string name, float width, float height, bool autoFitHeight = false )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a centred modal window over a dimmed full-screen backdrop. Returns the backdrop <code>root</code> (toggle this to show or hide the modal) and the vertical-layout <code>content</code> panel to add child controls to.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateHeader(Transform parent, string title)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates an uppercase bold modal title row.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static GameObject CreateRow(Transform parent, string name, float height, float spacing = 8f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a fixed-height horizontal layout row for grouping buttons or inline controls.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateSectionHeader(Transform parent, string text)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a muted uppercase section heading label.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static GameObject CreateSection(Transform parent, string name, float spacing = 5f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a non-expanding vertical section container with consistent spacing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static GameObject CreateFlexPane(Transform parent, string name, float spacing = 8f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a flexible vertical pane that fills remaining modal height.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static GameObject CreateRecessedBox(Transform parent, string name, float minHeight, bool flexibleHeight = false)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a recessed dark panel using <code>UiAssets.RecessedSurface</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateOverlayLabel(Transform parent, string text, float paddingX = 20f, float paddingY = 12f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a centred, non-raycasted muted status or empty-state label stretched across <code>parent</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static TextMeshProUGUI CreateStatusBanner(Transform parent, string name = &quot;StatusBanner&quot;, float height = 24f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a compact recessed status banner label for transient feedback or validation warnings.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static Button CreateCancelConfirmFooter(Transform parent, Action onCancel, Action onConfirm)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a standard Cancel / Confirm modal footer row and returns the Confirm button.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="modal-window-base"><code>ModalWindowBase</code></h2>
+				<p class="decl">public abstract class ModalWindowBase : MonoBehaviour, IModal &middot; Stationeers.UiKit &middot; src/Modals/ModalWindowBase.cs</p>
+				<p>Base class for Stationeers modal windows. Unlocks the cursor via <code>MouseModeController</code>, claims typing input in <code>KeyManager</code>, blocks stray gameplay hotkeys while open, and handles Cancel (Escape) and optional Submit (Enter) on key release to match vanilla modals.</p>
+				<div tabindex="0" role="region" aria-labelledby="modal-window-base-members" class="table-wrapper">
+					<table>
+						<caption id="modal-window-base-members">ModalWindowBase Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public virtual bool UnlockCursor</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Tells <code>MouseModeController</code> to keep the mouse cursor unlocked while this modal is open.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract string InputStateKey { get; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Unique key passed to <code>KeyManager</code> while this modal holds typing input.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual bool CanCloseOnEscape</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Whether pressing the Cancel key (Escape by default) calls <code>OnEscapePressed</code>. Defaults to <code>true</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected bool IsModalInputAcquired { get; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> while this modal is registered with <code>MouseModeController</code> and <code>KeyManager</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected bool IsTopModal</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> when this modal is at the top of the open modal stack.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsAnyModalOpen</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> while any UIKit modal or <code>ScreenInlineInput</code> currently holds input focus.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsAnyModalOrCursorActive()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> if any UIKit modal, vanilla modal or window, or non-Alt unlocked cursor is currently active. Useful for deferring startup popups until the player is not interacting with another window.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected void AcquireModalInput()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Unlocks the cursor, claims typing input, and pushes this modal onto the open stack. Call when showing the modal.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected void ReleaseModalInput()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Restores cursor lock, releases typing input, and removes this modal from the open stack. Call when hiding the modal.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract void OnEscapePressed()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Called when the user releases the Cancel key (Escape by default) while this modal is topmost and <code>CanCloseOnEscape</code> is <code>true</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual void OnSceneUnloaded()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Called when a Unity scene unloads while this modal is open (for example on multiplayer disconnect, kick, or returning to the main menu). Defaults to <code>OnEscapePressed</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual void OnSubmitPressed()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Called when the user releases Return or KeypadEnter while this modal is topmost, no dropdown or higher vanilla popup is open, and no multi-line input field is focused. Override to handle Enter-to-submit.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual void Update()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Polls for Enter-to-submit on key release.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual void LateUpdate()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Dispatches any Cancel key release queued during <code>Update</code> and tracks open dropdowns.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool HasModalInput</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns <code>true</code> while this modal holds modal input focus.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public virtual void CloseModal()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes this modal and releases its modal input lock. Override in subclasses that also hide a root GameObject.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual void OnDestroy()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Releases cursor lock and input state if the modal is destroyed while open.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void ShutdownStaticHooks()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Unsubscribes static scene-unload hooks, closes and destroys built-in singleton modals, destroys the persistent modal canvas, and restores player keys on plugin shutdown.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="singleton-modal-host"><code>SingletonModalHost&lt;T&gt;</code></h2>
+				<p class="decl">public sealed class SingletonModalHost&lt;T&gt; where T : ModalWindowBase &middot; Stationeers.UiKit &middot; src/Modals/SingletonModalHost.cs</p>
+				<p>Reusable singleton lifecycle host for <code>ModalWindowBase</code> subclasses, managing lazy <code>DontDestroyOnLoad</code> instantiation, world-clear reset, and safe destruction.</p>
+				<div tabindex="0" role="region" aria-labelledby="singleton-modal-host-members" class="table-wrapper">
+					<table>
+						<caption id="singleton-modal-host-members">SingletonModalHost&lt;T&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public SingletonModalHost(string hostObjectName)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a singleton modal host with the given <code>GameObject</code> name.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public T Current</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns the current instance if created and alive, or <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool IsOpen</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns <code>true</code> if the hosted modal exists and currently holds modal input.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public T GetOrCreate()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns the singleton modal instance, lazily creating a <code>DontDestroyOnLoad</code> host <code>GameObject</code> on non-headless builds.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void NotifyDestroyed(T instance)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears the cached reference when the modal destroys itself.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Reset()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes and destroys the hosted modal (call on <code>WorldManager.ClearWorld</code> or shutdown).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="text-prompt-modal"><code>TextPromptModal</code></h2>
+				<p class="decl">public sealed class TextPromptModal : ModalWindowBase &middot; Stationeers.UiKit &middot; src/Modals/TextPromptModal.cs</p>
+				<p>Reusable UIKit text entry modal supporting single-line input, multi-line input, and in-place live Markdown editing with a formatting toolbar.</p>
+				<div tabindex="0" role="region" aria-labelledby="text-prompt-modal-members" class="table-wrapper">
+					<table>
+						<caption id="text-prompt-modal-members">TextPromptModal Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>protected override string InputStateKey</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsOpen</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> while the text prompt modal is currently open.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void OnEscapePressed()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public override void CloseModal()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void OnSubmitPressed()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void Update()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected override void OnDestroy()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Show(Request request)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Opens the text prompt modal using a <code>Request</code> options object.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Show( string title, string initialValue, Action&lt;string&gt; onConfirm, string placeholder = &quot;Enter text...&quot;, bool multiLine = false, bool markdown = false, int characterLimit = 0, Component owner = null, TMP_InputField.ContentType contentType = TMP_InputField.ContentType.Standard, Action onCancel = null, Action&lt;string&gt; onValueChanged = null, bool selectAll = false )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Opens the text prompt modal. Pass <code>owner</code> to automatically close the modal if the owning world object or screen is disabled or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Close()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes the prompt modal silently without invoking cancel or confirm callbacks.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Cancel()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Cancels and closes the prompt modal if open, invoking any registered cancel callback.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void CloseIfOwner(Component owner)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes the prompt modal if it is currently open and owned by <code>owner</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Shutdown()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Closes any open prompt and destroys the persistent modal host on plugin unload.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="text-prompt-modal-request"><code>TextPromptModal.Request</code></h2>
+				<p class="decl">public sealed class Request &middot; Stationeers.UiKit &middot; src/Modals/TextPromptModal.cs</p>
+				<p>Options object for <code>Show(Request)</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="text-prompt-modal-request-members" class="table-wrapper">
+					<table>
+						<caption id="text-prompt-modal-request-members">TextPromptModal.Request Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public string Title { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Modal title heading.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string InitialValue { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Initial text value.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action&lt;string&gt; OnConfirm { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Callback invoked with the confirmed text.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Placeholder { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Placeholder text shown when empty.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool MultiLine { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Whether multi-line editing is enabled.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool Markdown { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Whether live Markdown editing is enabled.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int CharacterLimit { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Maximum character count (0 = unlimited).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Component Owner { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Owning world component whose disable/destroy auto-closes this modal.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public TMP_InputField.ContentType ContentType { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">TMP input content type.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action OnCancel { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional cancel callback.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Action&lt;string&gt; OnValueChanged { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional live change callback.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool SelectAll { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Whether to select all initial text on open.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

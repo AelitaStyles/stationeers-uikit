@@ -66,16 +66,8 @@ internal static class UiPrimitiveMediaHelpers {
 	internal static void ApplyCoverUv(RawImage image, float viewAspect) {
 		if (image == null || image.texture == null || image.texture.height <= 0) return;
 		float texAspect = (float)image.texture.width / image.texture.height;
-		var (x, y, w, h) = ScreenAspectClassifier.ComputeCoverUv(viewAspect, texAspect);
+		var (x, y, w, h) = UiMediaLayout.ComputeCoverUv(viewAspect, texAspect);
 		image.uvRect = new Rect(x, y, w, h);
-	}
-
-	internal static void DestroySprite(ref Sprite sprite) {
-		if (sprite == null) return;
-		Texture2D tex = sprite.texture;
-		UnityEngine.Object.Destroy(sprite);
-		if (tex != null) UnityEngine.Object.Destroy(tex);
-		sprite = null;
 	}
 }
 
@@ -101,6 +93,33 @@ internal static class UiPrimitiveScrollHelpers {
 			scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 		}
 		return scrollRect;
+	}
+
+	internal static float MeasurePreferredTextWidth(TMPro.TMP_Text label, string text, float padding, float fallbackCharFactor) {
+		if (label == null) {
+			return 0f;
+		}
+		string sample = text ?? label.text ?? string.Empty;
+		if (sample.Length == 0) {
+			return 0f;
+		}
+		float measured = label.font != null ? label.GetPreferredValues(sample).x : 0f;
+		if (measured <= 0f) {
+			measured = sample.Length * label.fontSize * fallbackCharFactor;
+		}
+		return Mathf.Ceil(measured) + padding;
+	}
+
+	internal static bool IsPointerOver(RectTransform rect) {
+		if (rect == null || !rect.gameObject.activeInHierarchy) {
+			return false;
+		}
+		Canvas canvas = rect.GetComponentInParent<Canvas>();
+		Camera cam = null;
+		if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay) {
+			cam = canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
+		}
+		return RectTransformUtility.RectangleContainsScreenPoint(rect, Input.mousePosition, cam);
 	}
 
 	internal static Scrollbar CreateVerticalScrollbar(

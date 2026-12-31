@@ -11,6 +11,7 @@ namespace Stationeers.UiKit;
 /// Lazy-loaded procedural sprite and font registry shared by all controls.
 /// </summary>
 public static class UiAssets {
+	private static readonly OwnedUnityResourceBag OwnedSprites = new();
 	private static bool _loaded;
 
 	private static Sprite _windowShadow;
@@ -111,9 +112,7 @@ public static class UiAssets {
 	/// <summary>Anti-aliased white magnifying-glass icon for search inputs.</summary>
 	public static Sprite SearchIcon           { get { EnsureLoaded(); return _searchIcon; } }
 
-	/// <summary>
-	/// Applies Stationeers' active font and default SDF material to <paramref name="text"/>.
-	/// </summary>
+	/// <summary>Applies Stationeers' active font and default SDF material to <paramref name="text"/>.</summary>
 	public static void ApplyFont(TextMeshProUGUI text) {
 		if (text == null) return;
 		TMP_FontAsset font = Font;
@@ -195,40 +194,40 @@ public static class UiAssets {
 		}
 
 		// 3-tier luminance surfaces: modal panel, raised buttons/tiles, and recessed wells.
-		_panelSurface = ProceduralSprites.CreateDiagonalGradient(
-			96, 96, 9, 1, UiTheme.PanelTopLeft, UiTheme.PanelBottomRight, UiTheme.PanelRim);
-		_buttonSurface = ProceduralSprites.CreateDiagonalGradient(
-			64, 64, 6, 1, UiTheme.ButtonTopLeft, UiTheme.ButtonBottomRight, UiTheme.ButtonRim);
-		_primaryButtonSurface = ProceduralSprites.CreateDiagonalGradient(
-			64, 64, 6, 1, UiTheme.PrimaryButtonTopLeft, UiTheme.PrimaryButtonBottomRight, UiTheme.PrimaryButtonRim);
-		_recessedSurface = ProceduralSprites.CreateRecessedSurface(
-			64, 64, 6, UiTheme.RecessedTopLeft, UiTheme.RecessedBottomRight);
-		_dropdownPopupSurface = ProceduralSprites.CreateRounded(
-			48, 48, 6, 1, UiTheme.DropdownPopupFill, UiTheme.DropdownPopupRim);
+		_panelSurface = Track(ProceduralSprites.CreateDiagonalGradient(
+			96, 96, 9, 1, UiTheme.PanelTopLeft, UiTheme.PanelBottomRight, UiTheme.PanelRim));
+		_buttonSurface = Track(ProceduralSprites.CreateDiagonalGradient(
+			64, 64, 6, 1, UiTheme.ButtonTopLeft, UiTheme.ButtonBottomRight, UiTheme.ButtonRim));
+		_primaryButtonSurface = Track(ProceduralSprites.CreateDiagonalGradient(
+			64, 64, 6, 1, UiTheme.PrimaryButtonTopLeft, UiTheme.PrimaryButtonBottomRight, UiTheme.PrimaryButtonRim));
+		_recessedSurface = Track(ProceduralSprites.CreateRecessedSurface(
+			64, 64, 6, UiTheme.RecessedTopLeft, UiTheme.RecessedBottomRight));
+		_dropdownPopupSurface = Track(ProceduralSprites.CreateRounded(
+			48, 48, 6, 1, UiTheme.DropdownPopupFill, UiTheme.DropdownPopupRim));
 
-		_windowShadow = ProceduralSprites.CreateSoftShadow(80, 80, innerRadius: 9, feather: 14);
-		_tabFill = ProceduralSprites.CreateRounded(24, 24, 5, 0, Color.white, Color.white);
-		_controlFill = ProceduralSprites.CreateRounded(32, 32, 4, 0, Color.white, Color.clear);
-		_accentOutline = ProceduralSprites.CreateHollowBorder(24, 24, 5, 1, Color.white);
-		_selectionOutline = ProceduralSprites.CreateHollowBorder(32, 32, 6, 2, Color.white);
-		_tileRim = ProceduralSprites.CreateHollowBorder(32, 32, 6, 1, UiTheme.TileRim);
-		_roundedMask = ProceduralSprites.CreateRounded(32, 32, 6, 0, Color.white, Color.white);
+		_windowShadow = Track(ProceduralSprites.CreateSoftShadow(80, 80, innerRadius: 9, feather: 14));
+		_tabFill = Track(ProceduralSprites.CreateRounded(24, 24, 5, 0, Color.white, Color.white));
+		_controlFill = Track(ProceduralSprites.CreateRounded(32, 32, 4, 0, Color.white, Color.clear));
+		_accentOutline = Track(ProceduralSprites.CreateHollowBorder(24, 24, 5, 1, Color.white));
+		_selectionOutline = Track(ProceduralSprites.CreateHollowBorder(32, 32, 6, 2, Color.white));
+		_tileRim = Track(ProceduralSprites.CreateHollowBorder(32, 32, 6, 1, UiTheme.TileRim));
+		_roundedMask = Track(ProceduralSprites.CreateRounded(32, 32, 6, 0, Color.white, Color.white));
 
-		_topScrollCue = ProceduralSprites.CreateVerticalFade(48, 42, radius: 5, maxAlpha: 0.85f, darkAtTop: true);
-		_bottomScrollCue = ProceduralSprites.CreateVerticalFade(48, 42, radius: 5, maxAlpha: 0.85f, darkAtTop: false);
+		_topScrollCue = Track(ProceduralSprites.CreateVerticalFade(48, 42, radius: 5, maxAlpha: 0.85f, darkAtTop: true));
+		_bottomScrollCue = Track(ProceduralSprites.CreateVerticalFade(48, 42, radius: 5, maxAlpha: 0.85f, darkAtTop: false));
 
-		_scrollbarTrack = ProceduralSprites.CreateRounded(16, 16, 4, 0, UiTheme.ScrollbarTrack, Color.clear);
-		_scrollbarHandle = ProceduralSprites.CreateVerticalGradient(
-			16, 32, 4, 1, UiTheme.ScrollbarHandleTop, UiTheme.ScrollbarHandleBottom, UiTheme.ScrollbarHandleRim);
+		_scrollbarTrack = Track(ProceduralSprites.CreateRounded(16, 16, 4, 0, UiTheme.ScrollbarTrack, Color.clear));
+		_scrollbarHandle = Track(ProceduralSprites.CreateVerticalGradient(
+			16, 32, 4, 1, UiTheme.ScrollbarHandleTop, UiTheme.ScrollbarHandleBottom, UiTheme.ScrollbarHandleRim));
 
-		_sliderTrack = ProceduralSprites.CreateRounded(24, 12, 3, 0, UiTheme.SliderTrack, Color.clear);
-		_sliderFill = ProceduralSprites.CreateRounded(24, 12, 3, 0, Color.white, Color.clear);
-		_sliderHandle = ProceduralSprites.CreateRounded(16, 32, 4, 1, Color.white, UiTheme.SliderHandleRim);
-		_sliderValuePill = ProceduralSprites.CreateRounded(32, 32, 5, 0, UiTheme.SliderValueFill, Color.clear);
+		_sliderTrack = Track(ProceduralSprites.CreateRounded(24, 12, 3, 0, UiTheme.SliderTrack, Color.clear));
+		_sliderFill = Track(ProceduralSprites.CreateRounded(24, 12, 3, 0, Color.white, Color.clear));
+		_sliderHandle = Track(ProceduralSprites.CreateRounded(16, 32, 4, 1, Color.white, UiTheme.SliderHandleRim));
+		_sliderValuePill = Track(ProceduralSprites.CreateRounded(32, 32, 5, 0, UiTheme.SliderValueFill, Color.clear));
 
-		_checkmark = ProceduralSprites.CreateCheckmark(48);
-		_chevronDown = ProceduralSprites.CreateTriangleDown(16);
-		_searchIcon = ProceduralSprites.CreateSearchIcon(32);
+		_checkmark = Track(ProceduralSprites.CreateCheckmark(48));
+		_chevronDown = Track(ProceduralSprites.CreateTriangleDown(16));
+		_searchIcon = Track(ProceduralSprites.CreateSearchIcon(32));
 
 		_loaded = true;
 	}
@@ -237,30 +236,33 @@ public static class UiAssets {
 	/// Destroys all procedurally generated UI sprites and textures so they are rebuilt cleanly on next use.
 	/// </summary>
 	public static void Reset() {
-		UiPrimitives.DestroySprite(ref _panelSurface);
-		UiPrimitives.DestroySprite(ref _buttonSurface);
-		UiPrimitives.DestroySprite(ref _primaryButtonSurface);
-		UiPrimitives.DestroySprite(ref _recessedSurface);
-		UiPrimitives.DestroySprite(ref _dropdownPopupSurface);
-		UiPrimitives.DestroySprite(ref _windowShadow);
-		UiPrimitives.DestroySprite(ref _tabFill);
-		UiPrimitives.DestroySprite(ref _controlFill);
-		UiPrimitives.DestroySprite(ref _accentOutline);
-		UiPrimitives.DestroySprite(ref _selectionOutline);
-		UiPrimitives.DestroySprite(ref _tileRim);
-		UiPrimitives.DestroySprite(ref _roundedMask);
-		UiPrimitives.DestroySprite(ref _topScrollCue);
-		UiPrimitives.DestroySprite(ref _bottomScrollCue);
-		UiPrimitives.DestroySprite(ref _scrollbarTrack);
-		UiPrimitives.DestroySprite(ref _scrollbarHandle);
-		UiPrimitives.DestroySprite(ref _sliderTrack);
-		UiPrimitives.DestroySprite(ref _sliderFill);
-		UiPrimitives.DestroySprite(ref _sliderHandle);
-		UiPrimitives.DestroySprite(ref _sliderValuePill);
-		UiPrimitives.DestroySprite(ref _checkmark);
-		UiPrimitives.DestroySprite(ref _chevronDown);
-		UiPrimitives.DestroySprite(ref _searchIcon);
+		OwnedSprites.DestroyAll();
+		_panelSurface = null;
+		_buttonSurface = null;
+		_primaryButtonSurface = null;
+		_recessedSurface = null;
+		_dropdownPopupSurface = null;
+		_windowShadow = null;
+		_tabFill = null;
+		_controlFill = null;
+		_accentOutline = null;
+		_selectionOutline = null;
+		_tileRim = null;
+		_roundedMask = null;
+		_topScrollCue = null;
+		_bottomScrollCue = null;
+		_scrollbarTrack = null;
+		_scrollbarHandle = null;
+		_sliderTrack = null;
+		_sliderFill = null;
+		_sliderHandle = null;
+		_sliderValuePill = null;
+		_checkmark = null;
+		_chevronDown = null;
+		_searchIcon = null;
 		DestroyCleanFontMaterial();
 		_loaded = false;
 	}
+
+	private static Sprite Track(Sprite sprite) => OwnedSprites.TrackSprite(sprite);
 }

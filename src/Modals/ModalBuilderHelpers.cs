@@ -10,28 +10,16 @@ namespace Stationeers.UiKit;
 /// Internal canvas and framed-panel construction helpers backing <see cref="ModalBuilder"/>.
 /// </summary>
 internal static class ModalBuilderHelpers {
-	internal static Canvas CreateModalCanvas() {
-		GameObject canvasGo = new(
+	internal static Canvas CreateModalCanvas() =>
+		UiCanvasHelper.CreateOverlayCanvas(
 			"StationeersUiKit_ModalCanvas",
-			typeof(RectTransform),
-			typeof(Canvas),
-			typeof(CanvasScaler),
-			typeof(GraphicRaycaster)
+			sortingOrder: 500,
+			parent: null,
+			dontDestroyOnLoad: true,
+			addScaler: true,
+			addRaycaster: true,
+			enableTexCoord1: true
 		);
-		UnityEngine.Object.DontDestroyOnLoad(canvasGo);
-
-		Canvas canvas = canvasGo.GetComponent<Canvas>();
-		canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-		canvas.sortingOrder = 500;
-		canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
-
-		CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-		scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-		scaler.referenceResolution = new Vector2(1920f, 1080f);
-		scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-		scaler.matchWidthOrHeight = 0.5f;
-		return canvas;
-	}
 
 	internal static (GameObject root, RectTransform content) CreateModalPanel(
 		Transform canvasParent,

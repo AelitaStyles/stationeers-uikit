@@ -140,6 +140,23 @@ public static class ModalBuilder {
 		UiPrimitives.CreateCenteredLabel(parent, text, 13f, UiTheme.TextMuted, paddingX: paddingX, paddingY: paddingY);
 
 	/// <summary>
+	/// Creates a compact recessed status banner label for transient feedback or validation warnings.
+	/// </summary>
+	public static TextMeshProUGUI CreateStatusBanner(Transform parent, string name = "StatusBanner", float height = 24f) {
+		GameObject box = CreateRecessedBox(parent, name, height);
+		TextMeshProUGUI label = UiWidgets.CreateSingleLineLabel(
+			box.transform,
+			string.Empty,
+			12f,
+			UiTheme.TextMuted,
+			FontStyles.Normal,
+			TextAlignmentOptions.MidlineLeft
+		);
+		UiPrimitives.StretchFull(label.rectTransform, 8f, 2f);
+		return label;
+	}
+
+	/// <summary>
 	/// Creates a standard Cancel / Confirm modal footer row and returns the Confirm button.
 	/// </summary>
 	public static Button CreateCancelConfirmFooter(Transform parent, Action onCancel, Action onConfirm) {

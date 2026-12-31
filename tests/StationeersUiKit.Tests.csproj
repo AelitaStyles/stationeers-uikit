@@ -1,30 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Copyright (c) 2026 Aelita Styles
+  SPDX-License-Identifier: MIT
+-->
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
-		<RollForward>Major</RollForward>
-		<LangVersion>latest</LangVersion>
-		<IsPackable>false</IsPackable>
-		<Nullable>disable</Nullable>
-		<ImplicitUsings>disable</ImplicitUsings>
+		<TestKitUnityGraphics>true</TestKitUnityGraphics>
+		<TestKitUnityUi>true</TestKitUnityUi>
 	</PropertyGroup>
 
-	<ItemGroup>
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
-		<PackageReference Include="xunit" Version="2.9.3" />
-		<PackageReference Include="xunit.runner.visualstudio" Version="3.0.2">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-	</ItemGroup>
+	<Import Project="../../stationeers-testkit/StationeersTestKit.props" />
 
 	<ItemGroup>
 		<Compile Include="../src/Core/UiTheme.cs" Link="Source/UiTheme.cs" />
 		<Compile Include="../src/Core/UiTextFormatter.cs" Link="Source/UiTextFormatter.cs" />
 		<Compile Include="../src/Core/UiTextFormatter.NoParse.cs" Link="Source/UiTextFormatter.NoParse.cs" />
+		<Compile Include="../src/Core/UiTextFormatter.Checklist.cs" Link="Source/UiTextFormatter.Checklist.cs" />
+		<Compile Include="../src/Core/TimedStatusMessage.cs" Link="Source/TimedStatusMessage.cs" />
+		<Compile Include="../src/Core/UiMediaLayout.cs" Link="Source/UiMediaLayout.cs" />
 		<Compile Include="../src/Core/PixelDrawing.cs" Link="Source/PixelDrawing.cs" />
-		<Compile Include="../src/Screens/Core/ScreenAspectLayout.cs" Link="Source/ScreenAspectLayout.cs" />
-		<Compile Include="../src/Screens/Inputs/ScreenInlineTextOps.cs" Link="Source/ScreenInlineTextOps.cs" />
-		<Compile Include="../src/Screens/Inputs/InlineTextEditorState.cs" Link="Source/InlineTextEditorState.cs" />
-		<Compile Include="../src/Modals/OwnedUnityResourceBag.cs" Link="Source/OwnedUnityResourceBag.cs" />
+		<Compile Include="../src/Core/InlineTextOps.cs" Link="Source/InlineTextOps.cs" />
+		<Compile Include="../src/Core/OwnedUnityResourceBag.cs" Link="Source/OwnedUnityResourceBag.cs" />
 	</ItemGroup>
 </Project>

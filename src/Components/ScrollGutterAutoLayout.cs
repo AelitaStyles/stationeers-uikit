@@ -12,16 +12,16 @@ namespace Stationeers.UiKit;
 /// </summary>
 internal sealed class ScrollGutterAutoLayout : MonoBehaviour {
 	/// <summary>Scroll container monitored for vertical overflow.</summary>
-	public ScrollRect Scroll;
+	public ScrollRect Scroll { get; set; }
 
 	/// <summary>Optional step-button column shown only while content overflows the viewport.</summary>
-	public GameObject StepColumn;
+	public GameObject StepColumn { get; set; }
 
 	/// <summary>Viewport right offset applied when no scrollbar is visible.</summary>
-	public float CollapsedRightOffset;
+	public float CollapsedRightOffset { get; set; }
 
 	/// <summary>Viewport right offset applied while scrolling or a scrollbar is active.</summary>
-	public float ExpandedRightOffset = -12f;
+	public float ExpandedRightOffset { get; set; } = -12f;
 
 	private float _lastContentHeight = -1f;
 	private float _lastViewportHeight = -1f;

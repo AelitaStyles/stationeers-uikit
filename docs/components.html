@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Components | Stationeers UI Kit</title>
+	<meta name="description" content="API reference for Components in Stationeers UI Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers UI Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./components.html" aria-current="page">Components</a></li>
+					<li><a href="./controls.html">Controls</a></li>
+					<li><a href="./modals.html">Modals</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#dropdown-item-hover">DropdownItemHover</a></li>
+				<li><a href="#markdown-live-input">MarkdownLiveInput</a></li>
+				<li><a href="#scroll-edge-cues">ScrollEdgeCues</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Components</h1>
+				<p class="lead">Public API types in Components (3 types).</p>
+			</section>
+			<section>
+				<h2 id="dropdown-item-hover"><code>DropdownItemHover</code></h2>
+				<p class="decl">public sealed class DropdownItemHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler &middot; Stationeers.UiKit &middot; src/Components/DropdownItemHover.cs</p>
+				<p>Drives hover background highlighting on cloned <code>TMPro.TMP_Dropdown</code> items. Unity&#39;s <code>ColorBlock</code> with a transparent normal colour gets culled by <code>CanvasRenderer</code> on runtime-cloned items, so hover tinting is applied directly.</p>
+				<div tabindex="0" role="region" aria-labelledby="dropdown-item-hover-members" class="table-wrapper">
+					<table>
+						<caption id="dropdown-item-hover-members">DropdownItemHover Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public Image Background</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Row background graphic tinted on pointer enter and exit.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Color NormalColor</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Background colour when not hovered.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Color HoverColor</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Background colour while hovered.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnPointerEnter(PointerEventData eventData)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnPointerExit(PointerEventData eventData)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">-</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="markdown-live-input"><code>MarkdownLiveInput</code></h2>
+				<p class="decl">public sealed class MarkdownLiveInput : MonoBehaviour &middot; Stationeers.UiKit &middot; src/Components/MarkdownLiveInput.cs</p>
+				<p>Renders lightweight Markdown in-place inside a <code>TMP_InputField</code> (e.g. typing <code># Heading</code> enlarges and bolds that line directly in the input) while keeping <code>TMP_InputField.text</code> pure Markdown and remapping <code>characterInfo.index</code> 1-to-1 so caret placement, selection, and arrow-key navigation remain accurate.</p>
+				<div tabindex="0" role="region" aria-labelledby="markdown-live-input-members" class="table-wrapper">
+					<table>
+						<caption id="markdown-live-input-members">MarkdownLiveInput Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public bool IsEnabled</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Enables or disables live in-place Markdown formatting on this input field.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void ApplyFormatting()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Re-applies in-place Markdown formatting to <code>TMP_InputField.textComponent</code> and remaps <code>characterInfo.index</code> to match raw character offsets.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="scroll-edge-cues"><code>ScrollEdgeCues</code></h2>
+				<p class="decl">public sealed class ScrollEdgeCues : MonoBehaviour &middot; Stationeers.UiKit &middot; src/Components/ScrollEdgeCues.cs</p>
+				<p>Smoothly fades top and bottom edge overlays on a <code>UnityEngine.UI.ScrollRect</code> whenever content overflows past the visible viewport.</p>
+				<div tabindex="0" role="region" aria-labelledby="scroll-edge-cues-members" class="table-wrapper">
+					<table>
+						<caption id="scroll-edge-cues-members">ScrollEdgeCues Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public ScrollRect ScrollRect</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Target scroll container monitored for vertical overflow.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Image TopCueImage</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Fade overlay shown along the top edge when scrolled below the top.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Image BottomCueImage</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Fade overlay shown along the bottom edge when more content lies below.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers UI Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

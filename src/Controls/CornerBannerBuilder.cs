@@ -26,12 +26,18 @@ public static class CornerBannerBuilder {
 			return (null, null);
 		}
 
-		GameObject canvasGo = new(name);
-		canvasGo.transform.SetParent(parent, worldPositionStays: false);
-
-		Canvas canvas = canvasGo.AddComponent<Canvas>();
-		canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-		canvas.sortingOrder = sortingOrder;
+		Canvas canvas = UiCanvasHelper.CreateOverlayCanvas(
+			name,
+			sortingOrder: sortingOrder,
+			parent: parent,
+			dontDestroyOnLoad: false,
+			addScaler: false,
+			addRaycaster: false
+		);
+		if (canvas == null) {
+			return (null, null);
+		}
+		GameObject canvasGo = canvas.gameObject;
 
 		CanvasGroup group = canvasGo.AddComponent<CanvasGroup>();
 		group.interactable = false;

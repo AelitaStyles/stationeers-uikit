@@ -220,38 +220,4 @@ public static partial class UiTextFormatter {
 		}
 		return -1;
 	}
-
-	/// <summary>
-	/// Escapes literal <c>&lt;</c> characters in <paramref name="input"/> using <c>&lt;noparse&gt;</c>
-	/// so user text renders safely inside rich-text TMP labels while preserving a 1-to-1 visible character count.
-	/// </summary>
-	public static string EscapeRichText(string input) {
-		if (string.IsNullOrEmpty(input) || input.IndexOf('<') < 0) {
-			return input ?? string.Empty;
-		}
-
-		StringBuilder sb = new(input.Length + 32);
-		AppendEscaped(sb, input, 0, input.Length);
-		return sb.ToString();
-	}
-
-	/// <summary>
-	/// Appends a slice of <paramref name="text"/> while escaping literal <c>&lt;</c> characters for TMP.
-	/// </summary>
-	private static void AppendEscaped(StringBuilder sb, string text, int start, int count) {
-		for (int i = 0; i < count; i++) {
-			AppendEscapedChar(sb, text[start + i]);
-		}
-	}
-
-	/// <summary>
-	/// Appends a single character, wrapping <c>&lt;</c> in <c>&lt;noparse&gt;</c> so user text cannot inject TMP tags.
-	/// </summary>
-	private static void AppendEscapedChar(StringBuilder sb, char c) {
-		if (c == '<') {
-			sb.Append("<noparse><</noparse>");
-		} else {
-			sb.Append(c);
-		}
-	}
 }

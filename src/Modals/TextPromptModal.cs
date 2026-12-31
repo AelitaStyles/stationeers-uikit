@@ -76,6 +76,53 @@ public sealed class TextPromptModal : ModalWindowBase {
 		Host.NotifyDestroyed(this);
 	}
 
+	/// <summary>Options object for <see cref="Show(Request)"/>.</summary>
+	public sealed class Request {
+		/// <summary>Modal title heading.</summary>
+		public string Title { get; set; }
+		/// <summary>Initial text value.</summary>
+		public string InitialValue { get; set; }
+		/// <summary>Callback invoked with the confirmed text.</summary>
+		public Action<string> OnConfirm { get; set; }
+		/// <summary>Placeholder text shown when empty.</summary>
+		public string Placeholder { get; set; } = "Enter text...";
+		/// <summary>Whether multi-line editing is enabled.</summary>
+		public bool MultiLine { get; set; }
+		/// <summary>Whether live Markdown editing is enabled.</summary>
+		public bool Markdown { get; set; }
+		/// <summary>Maximum character count (0 = unlimited).</summary>
+		public int CharacterLimit { get; set; }
+		/// <summary>Owning world component whose disable/destroy auto-closes this modal.</summary>
+		public Component Owner { get; set; }
+		/// <summary>TMP input content type.</summary>
+		public TMP_InputField.ContentType ContentType { get; set; } = TMP_InputField.ContentType.Standard;
+		/// <summary>Optional cancel callback.</summary>
+		public Action OnCancel { get; set; }
+		/// <summary>Optional live change callback.</summary>
+		public Action<string> OnValueChanged { get; set; }
+		/// <summary>Whether to select all initial text on open.</summary>
+		public bool SelectAll { get; set; }
+	}
+
+	/// <summary>Opens the text prompt modal using a <see cref="Request"/> options object.</summary>
+	public static void Show(Request request) {
+		if (request == null) return;
+		Show(
+			request.Title,
+			request.InitialValue,
+			request.OnConfirm,
+			request.Placeholder,
+			request.MultiLine,
+			request.Markdown,
+			request.CharacterLimit,
+			request.Owner,
+			request.ContentType,
+			request.OnCancel,
+			request.OnValueChanged,
+			request.SelectAll
+		);
+	}
+
 	/// <summary>
 	/// Opens the text prompt modal. Pass <paramref name="owner"/> to automatically close the modal
 	/// if the owning world object or screen is disabled or destroyed.

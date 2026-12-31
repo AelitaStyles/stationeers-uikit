@@ -29,22 +29,12 @@ public static class TileBuilder {
 			child.GetComponent<Button>(), background, UiTheme.TileColors(selected: false), onClick);
 
 		if (icon != null) {
-			GameObject frame = UiPrimitives.CreateChild(child.transform, "IconFrame", typeof(RectTransform));
-			RectTransform frameRect = frame.GetComponent<RectTransform>();
-			frameRect.anchorMin = new Vector2(0.14f, 0.14f);
-			frameRect.anchorMax = new Vector2(0.86f, 0.86f);
-			frameRect.offsetMin = Vector2.zero;
-			frameRect.offsetMax = Vector2.zero;
-
-			GameObject iconObject = UiPrimitives.CreateChild(frame.transform, "Icon", typeof(RectTransform), typeof(RawImage));
-			RawImage rawImage = iconObject.GetComponent<RawImage>();
+			float aspect = icon.height > 0 ? (float)icon.width / icon.height : 1f;
+			var (slot, _, rawImage) = UiPrimitives.CreateAspectRawImageSlot(child.transform, "Icon", aspect);
+			slot.anchorMin = new Vector2(0.14f, 0.14f);
+			slot.anchorMax = new Vector2(0.86f, 0.86f);
 			rawImage.texture = icon;
 			rawImage.color = UiTheme.TextPrimary;
-			rawImage.raycastTarget = false;
-
-			AspectRatioFitter fitter = iconObject.AddComponent<AspectRatioFitter>();
-			fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-			fitter.aspectRatio = icon.height > 0 ? (float)icon.width / icon.height : 1f;
 		} else {
 			UiPrimitives.CreateCenteredLabel(
 				child.transform,
@@ -103,14 +93,15 @@ public static class TileBuilder {
 	/// </summary>
 	public static void ApplyCoverUvRect(RawImage target, Texture texture, float containerAspect) {
 		if (target == null) return;
-		target.uvRect = texture == null
-			? new Rect(0f, 0f, 1f, 1f)
-			: ComputeCoverUvRect(texture.width, texture.height, containerAspect);
+		if (texture == null || texture.width <= 0 || texture.height <= 0) {
+			target.uvRect = new Rect(0f, 0f, 1f, 1f);
+			return;
+		}
+		var (x, y, w, h) = UiMediaLayout.ComputeCoverUv(containerAspect, (float)texture.width / texture.height);
+		target.uvRect = new Rect(x, y, w, h);
 	}
 
-	/// <summary>
-	/// Toggles a tile's orange selection border and updates its colour block on icon tiles.
-	/// </summary>
+	/// <summary>Toggles a tile's orange selection border and updates its colour block on icon tiles.</summary>
 	public static void SetSelected(Button tile, bool selected) {
 		if (tile == null) return;
 		Transform border = tile.transform.Find(SelectionBorderName);
@@ -122,20 +113,6 @@ public static class TileBuilder {
 		}
 	}
 
-	/// <summary>
-	/// Computes a centred cover-crop UV rectangle matching <paramref name="containerAspect"/> without stretching.
-	/// </summary>
-	private static Rect ComputeCoverUvRect(int textureWidth, int textureHeight, float containerAspect) {
-		if (textureWidth <= 0 || textureHeight <= 0) {
-			return new Rect(0f, 0f, 1f, 1f);
-		}
-		var (x, y, w, h) = ScreenAspectClassifier.ComputeCoverUv(containerAspect, (float)textureWidth / textureHeight);
-		return new Rect(x, y, w, h);
-	}
-
-	/// <summary>
-	/// Adds a hidden 2 px orange selection outline overlay to <paramref name="tileTransform"/>.
-	/// </summary>
 	private static void AddSelectionBorder(Transform tileTransform) {
 		Image border = UiPrimitives.CreateStretchedImage(
 			tileTransform, SelectionBorderName, UiAssets.SelectionOutline, UiTheme.AccentOrange);
